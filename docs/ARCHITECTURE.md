@@ -20,7 +20,7 @@ Solo-maintainable web app, mobile-first guest experience, link-based guest acces
 - Hosting and operations complexity for a solo maintainer.
 
 ## Logical components
-1. Invitation and public guest web experience.
+1. Public guest web experience, entered from the separate invitation's garden link (D-014).
 2. Garden renderer and input layer.
 3. Realtime presence and movement channel.
 4. Persistent application API and database.

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b39-71a9-8a86-79a3dd93f550",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/GAME_DESIGN.md"
+  },
+  "sha256": "0becb692120d24081d601599116a74f621f25acda9c094ba6d8f6ff9a7d72443",
+  "bytes": 1539,
+  "indexed_at": "2026-12-07T06:20:23.712Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 1539,
+    "truncated": false,
+    "source_revision": "0becb692120d24081d601599116a74f621f25acda9c094ba6d8f6ff9a7d72443"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b39-71a9-8a86-79a3dd93f550/content.md",
+  "content_sha256": "0becb692120d24081d601599116a74f621f25acda9c094ba6d8f6ff9a7d72443",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

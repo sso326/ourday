@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b2e-73c7-bb86-52a837a86bb4",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/ARCHITECTURE.md"
+  },
+  "sha256": "8f05f3f502536d755c8604c1e515f86896b181f6633c4cea8e0dde625e5b00df",
+  "bytes": 1703,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 1703,
+    "truncated": false,
+    "source_revision": "8f05f3f502536d755c8604c1e515f86896b181f6633c4cea8e0dde625e5b00df"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b2e-73c7-bb86-52a837a86bb4/content.md",
+  "content_sha256": "8f05f3f502536d755c8604c1e515f86896b181f6633c4cea8e0dde625e5b00df",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

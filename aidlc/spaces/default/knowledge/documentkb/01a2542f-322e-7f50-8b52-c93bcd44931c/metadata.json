@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "01a2542f-322e-7f50-8b52-c93bcd44931c",
+  "source": {
+    "kind": "managed",
+    "path": "documents/DECISIONS.md"
+  },
+  "sha256": "e825df143a4e06c14c938fd276d3e892f52d84a5d3dfc338fcd9ddd53b1fc72e",
+  "bytes": 1194,
+  "indexed_at": "2026-12-08T05:45:08.891Z",
+  "extraction": {
+    "state": "unsupported_type",
+    "detectedType": "removed"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "copied_from": {
+    "path": "docs/DECISIONS.md",
+    "sha256": "e825df143a4e06c14c938fd276d3e892f52d84a5d3dfc338fcd9ddd53b1fc72e"
+  },
+  "removed_at": "2026-12-08T05:46:51.018Z",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "01a2542f-322a-7fc1-a1c3-c6d917a198c0",
+  "source": {
+    "kind": "managed",
+    "path": "documents/PRD.md"
+  },
+  "sha256": "d0db3276b5b9686c27318b34d105ad53258e09a99d0cf5473217df5d909c85e2",
+  "bytes": 3676,
+  "indexed_at": "2026-12-08T05:45:08.891Z",
+  "extraction": {
+    "state": "unsupported_type",
+    "detectedType": "removed"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "copied_from": {
+    "path": "docs/PRD.md",
+    "sha256": "d0db3276b5b9686c27318b34d105ad53258e09a99d0cf5473217df5d909c85e2"
+  },
+  "removed_at": "2026-12-08T05:46:51.018Z",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

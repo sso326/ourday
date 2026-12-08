@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUR DAY · Festival 검토안</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --ivory: #F5F0E6; --paper: #FFFCF6; --ink: #594F48; --muted: #6E6A62; --line: #DDD5C6; --border: #8E8475;
+    --forest: #526B50; --forest-deep: #3E5440; --success: #3E6B45; --success-surface: #E3EDDD;
+    --warning: #8A5A12; --warning-surface: #F6EACB; --info: #3F6378; --info-surface: #DFE9EE;
+    --serif: "MaruBuri", "Gowun Batang", serif;
+    --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px 40px 64px; background: var(--ivory); color: var(--ink); font: 400 16px/1.7 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 1520px; margin: 0 auto; }
+  .status { display: inline-block; margin: 0 0 16px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 14px; background: var(--paper); }
+  h1 { font: 700 32px/1.35 var(--serif); margin: 0 0 12px; text-wrap: balance; }
+  h2 { font: 700 24px/1.4 var(--serif); margin: 56px 0 16px; }
+  h3 { font: 600 20px/1.4 var(--sans); margin: 14px 0 2px; }
+  .lede { font-size: 18px; max-width: 36em; margin: 0; }
+  .meta { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 6px 0 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .cap { width: 390px; }
+  .phone { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 28px; outline: 8px solid #2F2A26; background: var(--ivory); }
+  .admin { padding: 20px; display: flex; flex-direction: column; gap: 16px; height: 100%; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .bar b { font: 600 17px/1.4 var(--sans); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font: 500 14px/1.5 var(--sans); }
+  .chip.idle { background: var(--paper); border: 1px solid var(--border); }
+  .chip.live { background: var(--success-surface); color: var(--success); border: 1px solid var(--success); }
+  .chip svg { width: 14px; height: 14px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card .ch { margin: 0 0 8px; font: 600 15px/1.5 var(--sans); color: var(--muted); }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 15px; }
+  .stat strong { font-weight: 600; }
+  .ok { color: var(--success); font-weight: 500; }
+  .thumbs { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; align-items: end; }
+  .thumbs img { width: 100%; display: block; border-radius: 8px; outline: 1px solid var(--line); image-rendering: pixelated; }
+  .thumbs span { font-size: 13px; color: var(--muted); }
+  .hold { margin-top: auto; position: relative; height: 64px; border-radius: 16px; background: var(--forest); color: var(--paper); display: grid; place-items: center; font: 600 18px/1.3 var(--sans); overflow: hidden; }
+  .hold i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: rgba(255,252,246,.18); }
+  .hold-end { height: 52px; border-radius: 12px; border: 1px solid var(--border); background: var(--paper); display: grid; place-items: center; font: 600 16px/1.3 var(--sans); }
+  .btn2 { height: 52px; border-radius: 12px; border: 2px solid var(--forest-deep); background: var(--paper); display: grid; place-items: center; font: 600 17px/1.3 var(--sans); color: var(--forest-deep); }
+  .count { text-align: center; margin: 120px 0 0; }
+  .count .n { font: 700 120px/1 var(--serif); color: var(--forest-deep); }
+  .count p { margin: 12px 0 0; font: 600 20px/1.4 var(--sans); }
+  .msg { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+  .msg:first-of-type { border-top: 0; }
+  .msg button { flex: none; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--paper); font: 500 14px var(--sans); color: var(--ink); }
+  .px { display: block; image-rendering: pixelated; }
+  .banner { position: absolute; left: 16px; right: 16px; top: 64px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 16px; padding: 16px 18px; }
+  .banner p { margin: 0; }
+  .banner .t { font: 700 24px/1.4 var(--serif); margin-bottom: 4px; }
+  .banner .b { margin-top: 12px; height: 48px; border-radius: 12px; background: var(--forest); color: var(--paper); display: grid; place-items: center; font: 600 16px var(--sans); }
+  .pill { position: absolute; top: 14px; right: 14px; padding: 6px 12px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 999px; font: 500 14px/1.5 var(--sans); }
+  .venue-wrap { width: 960px; height: 540px; overflow: hidden; border-radius: 12px; outline: 6px solid #2F2A26; }
+  .venue { position: relative; width: 1920px; height: 1080px; transform: scale(.5); transform-origin: 0 0; }
+  .venue img { display: block; }
+  .vplate { position: absolute; background: var(--paper); border: 2px solid var(--forest-deep); border-radius: 24px; color: var(--ink); }
+  table { border-collapse: collapse; width: 100%; background: var(--paper); border-radius: 12px; overflow: hidden; outline: 1px solid var(--line); }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  th { font-weight: 600; background: #EFE9DC; }
+  tr:last-child td { border-bottom: 0; }
+  ul.tight { margin: 0; padding-left: 20px; }
+  ul.tight li { margin: 0 0 6px; }
+  svg.i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+  @media (max-width: 720px) {
+    body { padding: 32px 16px 48px; }
+    .cap { width: 100%; }
+    .phone { zoom: .88; }
+    .venue-wrap { zoom: .37; }
+    table, thead, tbody, tr, th, td { display: block; width: auto; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    tr:last-child { border-bottom: 0; }
+    td, td:first-child { padding: 2px 0; border: 0; white-space: normal; }
+    td[data-h]::before { content: attr(data-h); display: block; font-size: 13px; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="status">Proposed · 신부·신랑 공동 검토 전</p>
+  <h1>OUR DAY Festival: 매화가 피는 순간을 함께</h1>
+  <p class="lede">예식 날 관리자가 Festival을 시작하면, 두 사람의 매화가 활짝 피고 하객 휴대폰과 식장 화면에 같은 순간이 나타납니다. 시작은 실수로 눌리지 않게, 잘못 눌러도 곧바로 되돌릴 수 있게 만듭니다.</p>
+  <p class="meta">정원 그림은 viewport 검토의 견본(Batch 01 초안과 개념 스프라이트)입니다. 하객 수·접속 수·메시지·이름은 모두 예시이고, 버튼 문구는 제안입니다.</p>
+
+  <h2>관리자 화면: 실수로 시작되지 않게 (F32)</h2>
+  <div class="row">
+    <div class="cap">
+      <div class="phone"><div class="admin">
+        <div class="bar"><b>OUR DAY 관리</b><span class="chip idle"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="none" stroke="#594F48" stroke-width="2"/></svg>Festival 전</span></div>
+        <div class="card">
+          <p class="ch">지금 정원</p>
+          <div class="stat"><span>단계</span><strong>봄</strong><span>하객 꽃</span><strong>182송이</strong><span>지금 정원에</span><strong>34명</strong><span>식장 화면</span><span class="ok"><svg class="i" viewBox="0 0 14 14"><path d="M2 7.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>연결됨</span></div>
+        </div>
+        <div class="card">
+          <p class="ch">시작하면 이렇게 바뀌어요</p>
+          <div class="thumbs">
+            <div><img src="../garden-viewport/phone-festival-390x844.png" alt="하객 휴대폰 미리보기"><span>하객 휴대폰</span></div>
+            <div><img src="../garden-viewport/venue-1920x1080.png" alt="식장 화면 미리보기"><span>식장 화면</span></div>
+          </div>
+        </div>
+        <p class="meta" style="margin:0">2초 동안 누르고 있으면 5초 뒤에 시작해요. 그 사이에 취소할 수 있어요.</p>
+        <div class="hold"><i></i>길게 눌러 Festival 시작</div>
+      </div></div>
+      <h3>1. 시작 전</h3>
+      <p class="meta">시작하면 무엇이 바뀌는지 미리 보여 줍니다. 버튼은 한 번 누르는 게 아니라 2초 동안 눌러야 하고, 누르는 동안 채워지는 막대가 보입니다.</p>
+    </div>
+    <div class="cap">
+      <div class="phone"><div class="admin">
+        <div class="bar"><b>OUR DAY 관리</b><span class="chip idle"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="none" stroke="#594F48" stroke-width="2"/></svg>Festival 전</span></div>
+        <div class="count"><div class="n">5</div><p>초 뒤 Festival이 시작돼요</p><p class="meta">하객 34명의 휴대폰과 식장 화면에 동시에 나타나요.</p></div>
+        <div style="margin-top:auto" class="btn2">취소</div>
+      </div></div>
+      <h3>2. 5초 카운트다운</h3>
+      <p class="meta">손을 떼면 바로 시작하지 않고 5초를 셉니다. 화면에서 가장 큰 버튼은 '취소'입니다.</p>
+    </div>
+    <div class="cap">
+      <div class="phone"><div class="admin">
+        <div class="bar"><b>OUR DAY 관리</b><span class="chip live"><svg viewBox="0 0 14 14"><path d="M2 7.5l3 3 7-7" fill="none" stroke="#3E6B45" stroke-width="2"/></svg>Festival 진행 중</span></div>
+        <div class="btn2">되돌리기 · 0:52 남음</div>
+        <div class="card">
+          <p class="ch">식장 화면에 나오는 꽃 메시지</p>
+          <div class="msg"><span><strong>신부 이모님</strong><br>두 사람, 오래오래 이 봄처럼.</span><button>숨기기</button></div>
+          <div class="msg"><span><strong>대학 동기 ○○</strong><br>오늘 정말 축하해!</span><button>숨기기</button></div>
+          <div class="msg"><span><strong>회사 선배 ○○</strong><br>행복하게 잘 살아요.</span><button>숨기기</button></div>
+        </div>
+        <div class="card"><div class="stat"><span>지금 정원에</span><strong>61명</strong><span>식장 화면</span><span class="ok"><svg class="i" viewBox="0 0 14 14"><path d="M2 7.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>연결됨</span></div></div>
+        <div class="hold-end" style="margin-top:auto">길게 눌러 Festival 끝내기</div>
+      </div></div>
+      <h3>3. 진행 중</h3>
+      <p class="meta">상태는 아이콘·글자·색으로 늘 위에 보입니다. 시작 후 1분 동안은 되돌릴 수 있습니다. 식장 화면에 나갈 메시지는 바로 숨길 수 있습니다.</p>
+    </div>
+  </div>
+
+  <h2>하객 휴대폰과 식장 화면 (F24)</h2>
+  <div class="row">
+    <div class="cap">
+      <div class="phone">
+        <img class="px" src="../garden-viewport/phone-festival-390x844.png" width="390" height="844" alt="만개한 매화 아래의 정원">
+        <span class="pill">청첩장 보기</span>
+        <div class="banner">
+          <p class="t">지금 두 사람의 매화가 피었어요</p>
+          <p class="meta" style="margin:0">식장 화면에도 이 정원이 나오고 있어요.</p>
+          <div class="b">매화 보러 가기</div>
+        </div>
+      </div>
+      <h3>하객 휴대폰</h3>
+      <p class="meta">정원에 있던 하객에게는 종이 알림이 한 번 뜨고, 매화가 피는 장면이 2초쯤 이어집니다. 움직임 줄이기에서는 바로 만개 상태로 바뀝니다. 나중에 들어온 하객은 처음부터 만개한 정원을 봅니다.</p>
+    </div>
+    <div>
+      <div class="venue-wrap"><div class="venue">
+        <img src="../garden-viewport/venue-1920x1080.png" width="1920" height="1080" alt="식장 화면: 정원 전체와 만개한 매화">
+        <div class="vplate" style="left:72px;top:60px;padding:20px 32px">
+          <p style="margin:0;font:700 56px/1.3 var(--serif)">두 사람의 정원</p>
+          <p style="margin:4px 0 0;font:500 34px/1.4 var(--sans);color:var(--muted)">2027년 2월 27일 · 마리아쥬스퀘어</p>
+        </div>
+        <div class="vplate" style="right:72px;top:300px;width:720px;padding:28px 32px">
+          <p style="margin:0;font:600 34px/1.4 var(--sans)">신부 이모님의 꽃</p>
+          <p style="margin:10px 0 0;font:400 38px/1.5 var(--serif)">두 사람, 오래오래 이 봄처럼.</p>
+        </div>
+        <div class="vplate" style="left:72px;bottom:72px;padding:18px 28px;font:600 34px/1.4 var(--sans)">하객 꽃 182송이 · 지금 61명이 정원에</div>
+        <div class="vplate" style="right:72px;bottom:72px;width:240px;height:280px;padding:20px;text-align:center">
+          <div style="width:196px;height:196px;margin:0 auto;border:3px dashed var(--border);border-radius:12px;display:grid;place-items:center;font:500 26px/1.3 var(--sans);color:var(--muted)">QR 자리</div>
+          <p style="margin:10px 0 0;font:600 28px/1.3 var(--sans)">정원에 들어오기</p>
+        </div>
+      </div></div>
+      <h3>식장 화면 (1920×1080, 이 페이지에서는 절반 크기)</h3>
+      <p class="meta" style="max-width:960px">정원 전체 위에 종이 패널 네 개를 올립니다. 제목, 꽃 메시지 한 개씩(8초마다 바뀜, 관리자가 숨길 수 있음), 꽃과 접속 수, 정원 입장 QR입니다. 패널 글자는 34px 이상이라 몇 미터 떨어져서도 읽힙니다. QR은 실제 주소가 정해지면 넣습니다.</p>
+    </div>
+  </div>
+
+  <h2>상태 흐름</h2>
+  <table>
+    <thead><tr><th>상태</th><th>관리자</th><th>하객 휴대폰</th><th>식장 화면</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Festival 전</strong></td><td data-h="관리자">미리보기와 '길게 눌러 시작'</td><td data-h="하객 휴대폰">평소 정원(그날 단계)</td><td data-h="식장 화면">정원 전체 + "곧 두 사람의 매화가 핍니다" + QR</td></tr>
+      <tr><td><strong>카운트다운 5초</strong></td><td data-h="관리자">큰 숫자와 '취소'</td><td data-h="하객 휴대폰">변화 없음</td><td data-h="식장 화면">변화 없음</td></tr>
+      <tr><td><strong>시작 순간</strong></td><td data-h="관리자">"Festival 진행 중"으로 바뀜</td><td data-h="하객 휴대폰">종이 알림 한 번, 매화가 피는 장면</td><td data-h="식장 화면">매화가 피는 장면, 꽃잎이 길에 내려앉음</td></tr>
+      <tr><td><strong>진행 중</strong></td><td data-h="관리자">되돌리기(1분), 메시지 숨기기, '길게 눌러 끝내기'</td><td data-h="하객 휴대폰">만개한 정원, 꽃 심기 그대로</td><td data-h="식장 화면">꽃 메시지를 하나씩 보여 줌</td></tr>
+      <tr><td><strong>되돌리기</strong></td><td data-h="관리자">시작 전 상태로 돌아감</td><td data-h="하객 휴대폰">알림을 아직 안 본 하객에게는 보내지 않음, 정원 단계 복원</td><td data-h="식장 화면">Festival 전 화면으로 돌아감</td></tr>
+      <tr><td><strong>끝</strong></td><td data-h="관리자">"Festival 끝남"</td><td data-h="하객 휴대폰">만개한 정원 유지(뒤의 Memory Garden)</td><td data-h="식장 화면">"와 주셔서 고맙습니다" 정지 화면</td></tr>
+    </tbody>
+  </table>
+
+  <h2>두 분이 정할 것</h2>
+  <ul class="tight">
+    <li>당일 버튼을 누를 사람: 두 사람은 예식 중이라 누를 수 없을 가능성이 큽니다. 운영자에게 관리자 링크를 따로 줄지 <span class="meta">[미정]</span></li>
+    <li>시작 시점: 입장, 성혼선언, 행진 중 언제 매화가 필지 <span class="meta">[미정]</span></li>
+    <li>식장 화면에 꽃 메시지를 바로 내보낼지, 관리자가 승인한 것만 내보낼지 (견본은 바로 내보내고 숨길 수 있게 함) <span class="meta">[제안]</span></li>
+    <li>하객 사진을 식장 화면에 띄울지 (동의와 검토 방식이 먼저 정해져야 함) <span class="meta">[미정]</span></li>
+    <li>소리나 음악 사용 여부 (견본은 소리 없음) <span class="meta">[제안]</span></li>
+  </ul>
+</main>
+</body>
+</html>

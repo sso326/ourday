@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b31-7664-a5d6-3e9a78ca3e90",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/DATA_MODEL.md"
+  },
+  "sha256": "a2baa680dc939a36d7cd73a79c9b8aacd6a38a51e15c18fcbf5a353b0fb4b7a4",
+  "bytes": 1622,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 1622,
+    "truncated": false,
+    "source_revision": "a2baa680dc939a36d7cd73a79c9b8aacd6a38a51e15c18fcbf5a353b0fb4b7a4"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b31-7664-a5d6-3e9a78ca3e90/content.md",
+  "content_sha256": "a2baa680dc939a36d7cd73a79c9b8aacd6a38a51e15c18fcbf5a353b0fb4b7a4",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

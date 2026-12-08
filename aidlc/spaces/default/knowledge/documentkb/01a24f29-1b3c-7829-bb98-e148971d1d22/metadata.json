@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b3c-7829-bb98-e148971d1d22",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/INCEPTION_START.md"
+  },
+  "sha256": "25493432b6b5f61137406c844a3c61ce42a645326d41c4245575ebf5d2eee970",
+  "bytes": 6940,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 6916,
+    "truncated": false,
+    "source_revision": "25493432b6b5f61137406c844a3c61ce42a645326d41c4245575ebf5d2eee970"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b3c-7829-bb98-e148971d1d22/content.md",
+  "content_sha256": "25493432b6b5f61137406c844a3c61ce42a645326d41c4245575ebf5d2eee970",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

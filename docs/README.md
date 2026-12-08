@@ -13,4 +13,10 @@
 - [Decision log](DECISIONS.md) — decisions, assumptions and open questions
 
 ## Baseline integrity
-These are initial working documents based on the project context available during repository setup. They are not represented as a verbatim reproduction of the complete previously drafted PRD v1.1. Reconcile the full PRD before treating this set as a complete requirements baseline.
+These are initial working documents based on the project context available during repository setup. There is no separate planning PDF or full PRD v1.1 text, so this set is the only source material. It becomes a complete requirements baseline only after Inception fills its gaps and both the Product Owner and Technical Lead approve it.
+
+## Design and assets
+- [DESIGN.md](../DESIGN.md) — visual design system (Proposed)
+- [PRODUCT.md](../PRODUCT.md) — product purpose, users and constraints (Proposed)
+- [Asset production guide](ASSET_PRODUCTION_GUIDE.md) — asset specification and workflow
+- [Asset catalog](../assets/asset-catalog.json) — registered assets and approval status

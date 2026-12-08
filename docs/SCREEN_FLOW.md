@@ -1,18 +1,18 @@
 # Screen flow
 
 ## Guest journey
-1. Invitation landing page.
-2. Wedding information, schedule and venue.
-3. Garden introduction.
-4. Nickname and avatar selection.
-5. Shared garden: movement and interactions.
-6. Interaction panel: flower, message, mission and optional photo.
-7. Guest memory card / post-event archive.
+The mobile invitation is a separate service (D-014). The guest journey in OUR DAY starts at its garden link.
+
+1. Garden link from the invitation.
+2. In front of the wedding arch: avatar and nickname selection (no separate entry screen).
+3. Through the arch into the shared garden: movement and interactions.
+4. Interaction panel: flower, message, mission and optional photo.
+5. Guest memory card / post-event archive.
 
 ## Couple / admin journey
 1. Admin access.
 2. Wedding setup.
-3. Invitation content management.
+3. Wedding information shown in OUR DAY: date, venue and the invitation link.
 4. Garden theme and configuration.
 5. Guest contributions and moderation.
 6. Festival mode control.

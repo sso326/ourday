@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b34-7558-bacd-9515a372f861",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/DECISIONS.md"
+  },
+  "sha256": "cc78e052778400dfab64968df215630abea80c373f63dd6b75543ddd781c9160",
+  "bytes": 2623,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 2617,
+    "truncated": false,
+    "source_revision": "cc78e052778400dfab64968df215630abea80c373f63dd6b75543ddd781c9160"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b34-7558-bacd-9515a372f861/content.md",
+  "content_sha256": "cc78e052778400dfab64968df215630abea80c373f63dd6b75543ddd781c9160",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

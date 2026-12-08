@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "01a25498-332c-72f6-948c-2adb4fde7ffe",
+  "source": {
+    "kind": "managed",
+    "path": "documents/asset-catalog.json"
+  },
+  "sha256": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4",
+  "bytes": 8800,
+  "indexed_at": "2026-12-08T07:39:50.420Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 8800,
+    "truncated": false,
+    "source_revision": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a25498-332c-72f6-948c-2adb4fde7ffe/content.md",
+  "content_sha256": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4",
+  "copied_from": {
+    "path": "assets/asset-catalog.json",
+    "sha256": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4"
+  },
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

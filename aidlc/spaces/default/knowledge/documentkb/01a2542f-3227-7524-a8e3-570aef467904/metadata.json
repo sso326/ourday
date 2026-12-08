@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "01a2542f-3227-7524-a8e3-570aef467904",
+  "source": {
+    "kind": "managed",
+    "path": "documents/README.md"
+  },
+  "sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945",
+  "bytes": 1335,
+  "indexed_at": "2026-12-08T05:45:08.891Z",
+  "extraction": {
+    "state": "unsupported_type",
+    "detectedType": "removed"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "copied_from": {
+    "path": "docs/README.md",
+    "sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945"
+  },
+  "removed_at": "2026-12-08T05:46:51.018Z",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

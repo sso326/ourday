@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "01a25498-3324-71ac-b616-0f03a170b075",
+  "source": {
+    "kind": "managed",
+    "path": "documents/DESIGN.md"
+  },
+  "sha256": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a",
+  "bytes": 30188,
+  "indexed_at": "2026-12-08T07:39:50.420Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 29809,
+    "truncated": false,
+    "source_revision": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a25498-3324-71ac-b616-0f03a170b075/content.md",
+  "content_sha256": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a",
+  "copied_from": {
+    "path": "DESIGN.md",
+    "sha256": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a"
+  },
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b37-7e66-94b0-688ac0cc5afb",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/DEVELOPMENT_ROADMAP.md"
+  },
+  "sha256": "6cca4bccbe324cc1fa7694c0bbd7727ce3555d06d4869e5bc2381cfb5909820f",
+  "bytes": 1606,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 1596,
+    "truncated": false,
+    "source_revision": "6cca4bccbe324cc1fa7694c0bbd7727ce3555d06d4869e5bc2381cfb5909820f"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b37-7e66-94b0-688ac0cc5afb/content.md",
+  "content_sha256": "6cca4bccbe324cc1fa7694c0bbd7727ce3555d06d4869e5bc2381cfb5909820f",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

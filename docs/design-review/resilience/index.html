@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUR DAY · 연결 상태와 장애 화면 검토안</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --ivory: #F5F0E6; --paper: #FFFCF6; --ink: #594F48; --muted: #6E6A62; --line: #DDD5C6; --border: #8E8475;
+    --forest: #526B50; --forest-deep: #3E5440;
+    --success: #3E6B45; --success-surface: #E3EDDD; --warning: #8A5A12; --warning-surface: #F6EACB;
+    --error: #A23E36; --error-surface: #F7E1DC; --info: #3F6378; --info-surface: #DFE9EE;
+    --serif: "MaruBuri", "Gowun Batang", serif;
+    --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: #E3EDDD; color: #3E5440; }
+  body { margin: 0; padding: 48px 40px 64px; background: var(--ivory); color: var(--ink); font: 400 16px/1.7 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 1520px; margin: 0 auto; }
+  .status { display: inline-block; margin: 0 0 16px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 14px; background: var(--paper); }
+  h1 { font: 700 32px/1.35 var(--serif); margin: 0 0 12px; text-wrap: balance; }
+  h2 { font: 700 24px/1.4 var(--serif); margin: 64px 0 8px; }
+  h2 + .meta { margin: 0 0 20px; max-width: 60em; }
+  h3 { font: 600 20px/1.4 var(--sans); margin: 14px 0 2px; }
+  .lede { font-size: 18px; max-width: 36em; margin: 0; }
+  .meta { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 6px 0 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .cap { width: 390px; }
+  .phone { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 28px; outline: 8px solid #2F2A26; background: var(--ivory); }
+  .px { display: block; image-rendering: pixelated; }
+  .faded { filter: saturate(.35) brightness(1.04); }
+
+  /* overlays shared with the viewport and festival review pages */
+  .pill { position: absolute; top: 14px; right: 14px; padding: 6px 12px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 999px; font: 500 14px/1.5 var(--sans); }
+  .dock { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; gap: 8px; padding: 8px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 16px; }
+  .dock span { flex: 1; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 600 15px/1.2 var(--sans); }
+  .dock .primary { background: var(--forest); color: var(--paper); }
+  .dock .secondary { border: 1px solid var(--border); }
+  .dock .off { background: #E8E2D6; color: #8B887F; }
+
+  /* connection chip: icon + words + colour */
+  .conn { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 10px; border-radius: 999px; font: 600 14px/1.5 var(--sans); }
+  .conn svg { width: 16px; height: 16px; flex: none; }
+  .conn.warn { background: var(--warning-surface); color: var(--warning); border: 1px solid var(--warning); }
+  .conn.err { background: var(--error-surface); color: var(--error); border: 1px solid var(--error); }
+
+  /* toast above the dock */
+  .toast { position: absolute; left: 12px; right: 12px; bottom: 96px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font: 500 15px/1.5 var(--sans); }
+  .toast svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+  .toast.ok { background: var(--success-surface); border: 1px solid var(--success); color: var(--forest-deep); }
+  .toast.info { background: var(--info-surface); border: 1px solid var(--info); color: #2F4B5B; }
+
+  /* bottom sheet */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 20px 24px; background: var(--paper); border-top: 1px solid var(--forest-deep); border-radius: 20px 20px 0 0; }
+  .sheet .t { margin: 0; font: 600 20px/1.4 var(--sans); display: flex; gap: 8px; align-items: center; }
+  .sheet .t svg { width: 22px; height: 22px; flex: none; }
+  .sheet p { margin: 6px 0 0; font-size: 16px; line-height: 1.6; }
+  .btns { display: grid; gap: 8px; margin-top: 16px; }
+  .b1, .b2 { height: 52px; border-radius: 12px; display: grid; place-items: center; font: 600 17px/1.3 var(--sans); }
+  .b1 { background: var(--forest); color: var(--paper); }
+  .b2 { background: var(--paper); border: 1px solid var(--border); color: var(--ink); }
+  .field { margin-top: 14px; }
+  .field label { display: block; font: 500 15px/1.5 var(--sans); margin-bottom: 6px; }
+  .field .in { height: 52px; border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; display: flex; align-items: center; font-size: 17px; background: var(--paper); }
+  .err-line { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; background: var(--error-surface); border: 1px solid var(--error); border-radius: 12px; color: var(--error); font: 500 15px/1.5 var(--sans); }
+  .err-line svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+
+  /* static fallback page */
+  .static { padding: 24px 20px; height: 100%; display: flex; flex-direction: column; }
+  .static .brand { font: 700 15px/1.4 var(--serif); letter-spacing: .02em; color: var(--forest-deep); margin: 0 0 20px; }
+  .static .ht { font: 700 24px/1.4 var(--serif); margin: 0; }
+  .static .snap { margin: 18px 0 6px; border-radius: 12px; overflow: hidden; outline: 1px solid var(--line); }
+  .static .snap img { width: 100%; display: block; image-rendering: pixelated; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card .ch { margin: 0 0 6px; font: 600 15px/1.5 var(--sans); color: var(--muted); }
+  .card .big { font: 600 18px/1.5 var(--sans); margin: 0; }
+
+  /* admin */
+  .admin { padding: 20px; display: flex; flex-direction: column; gap: 16px; height: 100%; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .bar b { font: 600 17px/1.4 var(--sans); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font: 500 14px/1.5 var(--sans); }
+  .chip.live { background: var(--success-surface); color: var(--success); border: 1px solid var(--success); }
+  .chip svg { width: 14px; height: 14px; }
+  .alert { background: var(--error-surface); border: 1px solid var(--error); border-radius: 16px; padding: 16px; }
+  .alert .t { display: flex; gap: 8px; align-items: center; margin: 0; font: 600 17px/1.4 var(--sans); color: var(--error); }
+  .alert .t svg { width: 20px; height: 20px; flex: none; }
+  .alert p { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--ink); }
+  .alert ol { margin: 8px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 15px; }
+  .stat strong { font-weight: 600; }
+  .ok { color: var(--success); font-weight: 500; }
+  .bad { color: var(--error); font-weight: 600; }
+
+  table { border-collapse: collapse; width: 100%; max-width: 1180px; background: var(--paper); border-radius: 12px; overflow: hidden; outline: 1px solid var(--line); }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  th { font-weight: 600; background: #EFE9DC; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .tag { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  ul.tight { margin: 0; padding-left: 20px; max-width: 60em; }
+  ul.tight li { margin: 0 0 6px; }
+  svg.i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+  @media (max-width: 720px) {
+    body { padding: 32px 16px 48px; }
+    .cap { width: 100%; }
+    .phone { zoom: .88; }
+    .venue-wrap { zoom: .37; }
+    table, thead, tbody, tr, th, td { display: block; width: auto; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    tr:last-child { border-bottom: 0; }
+    td, td:first-child { padding: 2px 0; border: 0; white-space: normal; }
+    td[data-h]::before { content: attr(data-h); display: block; font-size: 13px; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="status">Proposed · 신부·신랑 공동 검토 전</p>
+  <h1>정원이 멈춰도 예식 정보는 남게</h1>
+  <p class="lede">연결이 흔들려도 하객이 적은 이름과 꽃은 사라지지 않고, 서버가 멈춰도 예식 날짜와 장소는 늘 보입니다. 상태는 아이콘·글자·색 세 가지로 알리고, 아무 일이 없을 때는 아무것도 띄우지 않습니다.</p>
+  <p class="meta">정원 그림은 viewport 검토의 견본입니다. 이름·숫자·시각은 예시이고, 버튼 문구는 제안입니다.</p>
+
+  <h2>연결 상태 세 가지 (F33)</h2>
+  <p class="meta">연결이 잘 되고 있을 때는 상태 표시가 없습니다. 끊긴 뒤 다시 연결되면 "다시 연결됐어요"를 3초 보여 주고 사라집니다. 문제가 있을 때만 왼쪽 위에 상태 칩이 나타나고, 오른쪽 위 "청첩장 보기"는 어느 상태에서나 그대로 둡니다.</p>
+  <div class="row">
+    <div class="cap">
+      <div class="phone">
+        <img class="px" src="../garden-viewport/phone-heart-390x844.png" width="390" height="844" alt="연결된 정원, 매화 아래에 선 내 아바타">
+        <span class="pill">청첩장 보기</span>
+        <div class="toast ok"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#3E6B45" stroke-width="2"/><path d="M6 10.2l2.8 2.8L14 7.6" fill="none" stroke="#3E6B45" stroke-width="2"/></svg><span>꽃을 심었어요. 정원에 저장됐어요.</span></div>
+        <div class="dock"><span class="secondary">전체 보기</span><span class="primary">꽃 심기</span><span class="secondary">내 꽃</span></div>
+      </div>
+      <h3>1. 연결됨</h3>
+      <p class="meta">상태 칩이 없습니다. 꽃을 심거나 메시지를 남기면 저장이 끝난 뒤에만 "저장됐어요"라고 알립니다. 저장 전에 성공처럼 보이게 하지 않습니다.</p>
+    </div>
+    <div class="cap">
+      <div class="phone">
+        <img class="px" src="../garden-viewport/phone-heart-390x844.png" width="390" height="844" alt="다시 연결하는 중인 정원">
+        <span class="conn warn"><svg viewBox="0 0 16 16"><path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3" fill="none" stroke="#8A5A12" stroke-width="2" stroke-linecap="round"/><path d="M11.8 1.6v3h-3" fill="none" stroke="#8A5A12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>다시 연결하는 중</span>
+        <span class="pill">청첩장 보기</span>
+        <div class="toast info"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#3F6378" stroke-width="2"/><path d="M10 9v5" stroke="#3F6378" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6" r="1.2" fill="#3F6378"/></svg><span>꽃 1송이를 이 휴대폰에 적어 뒀어요. 연결되면 바로 심을게요.</span></div>
+        <div class="dock"><span class="secondary">전체 보기</span><span class="primary">꽃 심기</span><span class="secondary">내 꽃</span></div>
+      </div>
+      <h3>2. 다시 연결하는 중</h3>
+      <p class="meta">정원은 그대로 쓸 수 있습니다. 걷기와 둘러보기는 되고, 꽃은 휴대폰에 먼저 적어 둡니다. 다른 하객은 마지막 위치에 멈춰 보입니다. 이 상태가 30초를 넘으면 3번으로 바뀝니다.</p>
+    </div>
+    <div class="cap">
+      <div class="phone">
+        <img class="px faded" src="../garden-viewport/phone-heart-390x844.png" width="390" height="844" alt="연결이 끊겨 흐려진 정원">
+        <span class="conn err"><svg viewBox="0 0 16 16"><path d="M2 2l12 12" stroke="#A23E36" stroke-width="2" stroke-linecap="round"/><path d="M1.5 6.2A9.5 9.5 0 0 1 5 4.2M7.6 3.6A9.5 9.5 0 0 1 14.5 6.2M4 9a6 6 0 0 1 3-1.6M8 12.6h.01" fill="none" stroke="#A23E36" stroke-width="2" stroke-linecap="round"/></svg>연결 끊김</span>
+        <span class="pill">청첩장 보기</span>
+        <div class="sheet">
+          <p class="t">인터넷 연결이 끊겼어요</p>
+          <p>적어 둔 꽃 1송이는 지워지지 않아요. 연결되면 정원에 심어져요.</p>
+          <p class="meta">10초마다 저절로 다시 연결해 봐요.</p>
+          <div class="btns"><div class="b1">지금 다시 연결하기</div><div class="b2">예식 정보 보기</div></div>
+        </div>
+      </div>
+      <h3>3. 연결 끊김</h3>
+      <p class="meta">정원을 흐리게 두고 아래 시트로 무슨 일인지와 할 수 있는 일을 보여 줍니다. '예식 정보 보기'는 휴대폰에 저장해 둔 날짜·장소 카드라서 연결 없이도 열립니다.</p>
+    </div>
+  </div>
+
+  <h2>들어오지 못했을 때, 서버가 멈췄을 때</h2>
+  <p class="meta">하객이 한 일은 다시 시키지 않습니다. 적은 이름은 남기고, 서버가 아예 멈추면 정원 대신 정적인 안내 페이지로 물러납니다. 이 페이지는 정원 서버와 따로 배포해서 서버가 멈춰도 열립니다.</p>
+  <div class="row">
+    <div class="cap">
+      <div class="phone">
+        <img class="px" src="../garden-viewport/phone-entry-390x844.png" width="390" height="844" style="margin-top:-170px" alt="아치 앞의 입장 장면">
+        <span class="pill">청첩장 보기</span>
+        <div class="sheet">
+          <div class="field" style="margin-top:0"><label>정원에서 쓸 이름</label><div class="in">정숙 이모</div></div>
+          <div class="err-line"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="none" stroke="#A23E36" stroke-width="2"/><path d="M9 5v5" stroke="#A23E36" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="13" r="1.1" fill="#A23E36"/></svg><span>정원에 들어가지 못했어요. 연결이 약한 것 같아요. 적은 이름은 그대로 있어요.</span></div>
+          <div class="btns"><div class="b1">다시 시도</div></div>
+        </div>
+      </div>
+      <h3>입장 실패</h3>
+      <p class="meta">아치 앞 장면은 그대로 두고, 이름 칸 아래에 이유와 다음 행동을 씁니다. 이름은 휴대폰에 남아 있어서 새로 고쳐도 다시 적을 필요가 없습니다.</p>
+    </div>
+    <div class="cap">
+      <div class="phone"><div class="static">
+        <p class="brand">OUR DAY</p>
+        <p class="ht">정원이 잠시 쉬고 있어요</p>
+        <p style="margin:8px 0 0">정원 서버에 문제가 생겨 고치고 있어요. 그동안 심어진 꽃은 안전하게 남아 있어요.</p>
+        <div class="snap"><img src="../garden-viewport/venue-1920x1080.png" alt="마지막으로 저장된 정원 전체 모습"></div>
+        <p class="meta" style="margin:0 0 16px">마지막으로 저장한 정원 · 꽃 182송이</p>
+        <div class="card">
+          <p class="ch">예식 정보</p>
+          <p class="big">2027년 2월 27일 토요일 오후 ○시</p>
+          <p class="big">마리아쥬스퀘어</p>
+        </div>
+        <div class="btns" style="margin-top:auto"><div class="b1">청첩장 보기</div><div class="b2">정원 다시 열어 보기</div></div>
+        <p class="meta" style="text-align:center">1분마다 저절로 다시 확인해요.</p>
+      </div></div>
+      <h3>서버 장애: 정적 안내 페이지</h3>
+      <p class="meta">정원 주소가 열리지 않으면 이 페이지가 대신 나옵니다. 마지막으로 저장한 정원 그림과 예식 정보, 청첩장 링크만 있습니다. 예식 시각은 확정되면 넣습니다.</p>
+    </div>
+    <div class="cap">
+      <div class="phone"><div class="admin">
+        <div class="bar"><b>OUR DAY 관리</b><span class="chip live"><svg viewBox="0 0 14 14"><path d="M2 7.5l3 3 7-7" fill="none" stroke="#3E6B45" stroke-width="2"/></svg>Festival 진행 중</span></div>
+        <div class="alert">
+          <p class="t"><svg viewBox="0 0 20 20"><path d="M10 2.5L18 17H2z" fill="none" stroke="#A23E36" stroke-width="2" stroke-linejoin="round"/><path d="M10 8v4" stroke="#A23E36" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.4" r="1.1" fill="#A23E36"/></svg>식장 화면 연결 끊김 · 2분째</p>
+          <p>식장 화면은 마지막 장면을 그대로 보여 주고 있어요. 하객에게 오류 화면은 보이지 않아요.</p>
+          <ol>
+            <li>식장 노트북의 와이파이를 확인해 주세요.</li>
+            <li>5분 안에 돌아오지 않으면 노트북에서 <strong>F</strong> 키를 눌러 저장해 둔 만개 정원 화면으로 바꿔 주세요.</li>
+          </ol>
+        </div>
+        <div class="card"><div class="stat"><span>지금 정원에</span><strong>58명</strong><span>식장 화면</span><span class="bad"><svg class="i" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>끊김</span><span>하객 휴대폰</span><span class="ok"><svg class="i" viewBox="0 0 14 14"><path d="M2 7.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>정상</span></div></div>
+        <div class="b2" style="margin-top:auto">식장 화면 다시 연결하기</div>
+      </div></div>
+      <h3>관리자: 식장 화면이 끊겼을 때</h3>
+      <p class="meta">식장에는 오류 대신 마지막 장면이 남습니다. 관리자에게는 몇 분째인지와 해야 할 일을 순서대로 보여 줍니다. 식장 노트북에는 전날 저장한 정지 화면을 넣어 둡니다.</p>
+    </div>
+  </div>
+
+  <h2 id="edge">입력과 숫자의 경계</h2>
+  <p class="meta">하객이 넣는 글과 정원의 숫자가 끝까지 갔을 때 어떻게 보이는지 정합니다.</p>
+  <table>
+    <thead><tr><th>상황</th><th>처리</th><th>상태</th></tr></thead>
+    <tbody>
+      <tr><td>이름 길이</td><td data-h="처리">1–10자. 빈칸이면 '정원으로' 버튼을 비활성으로 두고 "이름을 한 글자 이상 적어 주세요"를 글자로 보여 줍니다. 11자째는 입력되지 않고 남은 글자 수를 보여 줍니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>이름에 이모지·기호</td><td data-h="처리">허용합니다. 정원 위 라벨은 본문 서체(Pretendard)로 쓰므로 픽셀 서체에 없는 글자도 깨지지 않습니다. 앞뒤 공백은 지우고, 줄바꿈은 받지 않습니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>정원 위 이름표</td><td data-h="처리">15px 한 줄, 최대 10자라 휴대폰 화면 안에 들어갑니다. 아바타가 가장자리에 있으면 이름표를 안쪽으로 밀어 잘리지 않게 합니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>꽃 메시지 길이</td><td data-h="처리">1–60자. 식장 화면의 메시지 판은 너비 720px, 34px 글자로 세 줄까지 써서 60자가 다 들어갑니다. 휴대폰 꽃 카드는 줄바꿈으로 모두 보여 줍니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>같은 이름</td><td data-h="처리">막지 않습니다. 꽃 카드에 심은 날(D-n)을 함께 써서 구분합니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>부적절한 말</td><td data-h="처리">거르는 방식은 정하지 않았습니다. 식장 화면에서는 관리자가 바로 숨길 수 있습니다.</td><td class="tag" data-h="상태">[미정]</td></tr>
+      <tr><td>여러 번 누르기</td><td data-h="처리">'꽃 심기'를 누르면 저장이 끝날 때까지 버튼을 비활성으로 두고 "심는 중"을 보여 줍니다. 같은 꽃이 두 번 심어지지 않게 서버도 막습니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>하객 한 명의 꽃 수</td><td data-h="처리">한 송이인지 여러 송이인지 정하지 않았습니다.</td><td class="tag" data-h="상태">[미정]</td></tr>
+      <tr><td>정원 첫 하객</td><td data-h="처리">"첫 번째로 오셨어요"를 보여 줍니다. 꽃 수는 0송이로 쓰지 않고 이 문장으로 대신합니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>꽃 자리가 다 찼을 때</td><td data-h="처리">226자리를 넘으면 맵을 옆으로 넓힐지, 바깥 화단을 열지 정하지 않았습니다. 하객 수가 정해지면 다시 봅니다.</td><td class="tag" data-h="상태">[미정]</td></tr>
+      <tr><td>느린 연결</td><td data-h="처리">아치와 바닥을 먼저 그리고, 다른 하객과 꽃은 받는 대로 나타납니다. 정원을 가리는 로딩 화면은 쓰지 않습니다. 4G에서 첫 장면이 3초 안에 보이는 것을 목표로 합니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>관리자 링크</td><td data-h="처리">추측하기 어려운 주소에 PIN을 더합니다. 하객 링크로는 관리자 화면에 들어갈 수 없고, 들어가려 하면 "관리자만 볼 수 있는 화면이에요"와 정원으로 돌아가는 버튼을 보여 줍니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>Festival 중 끊겼던 하객</td><td data-h="처리">다시 연결되면 바로 만개한 정원을 봅니다. 시작한 지 10분이 안 됐으면 "지금 두 사람의 매화가 피었어요" 알림을 한 번 보여 줍니다.</td><td class="tag" data-h="상태">[제안]</td></tr>
+    </tbody>
+  </table>
+
+  <h2>예식 당일 대체 운영안</h2>
+  <p class="meta">화면만으로는 장애를 막을 수 없어서, 당일에 사람이 할 일을 함께 정합니다.</p>
+  <table>
+    <thead><tr><th>무엇이 멈췄나</th><th>하객이 보는 것</th><th>운영자가 할 일</th><th>상태</th></tr></thead>
+    <tbody>
+      <tr><td>하객 한 명의 연결</td><td data-h="하객이 보는 것">다시 연결 중 → 연결 끊김 시트. 적어 둔 꽃은 연결되면 심어짐</td><td data-h="운영자가 할 일">할 일 없음</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>정원 서버</td><td data-h="하객이 보는 것">정적 안내 페이지(마지막 정원 그림, 예식 정보, 청첩장 링크)</td><td data-h="운영자가 할 일">복구 담당자에게 연락. 식장 화면은 저장해 둔 정지 화면으로 전환</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>식장 화면 연결</td><td data-h="하객이 보는 것">마지막 장면 유지, 오류 화면 없음</td><td data-h="운영자가 할 일">5분 안에 안 돌아오면 노트북에서 F 키로 정지 화면 전환</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>Festival 시작 버튼</td><td data-h="하객이 보는 것">변화 없음</td><td data-h="운영자가 할 일">식장 노트북에서 저장해 둔 만개 정원 화면을 직접 띄움. 하객 휴대폰은 서버가 돌아온 뒤 만개로 바뀜</td><td class="tag" data-h="상태">[제안]</td></tr>
+      <tr><td>식장 와이파이</td><td data-h="하객이 보는 것">하객 휴대폰은 각자 데이터로 접속</td><td data-h="운영자가 할 일">식장 노트북은 휴대폰 핫스팟으로 예비 연결</td><td class="tag" data-h="상태">[제안]</td></tr>
+    </tbody>
+  </table>
+  <p class="meta">정지 화면 두 장(Festival 전, 만개)은 예식 전날 밤과 당일 아침에 정원을 찍어 노트북에 저장합니다.</p>
+
+  <h2>두 분이 정할 것</h2>
+  <ul class="tight">
+    <li>당일 장애를 지켜볼 운영자와 복구 담당자, 연락 방법 <span class="meta">[미정]</span></li>
+    <li>식장 와이파이를 쓸 수 있는지, 식장 화면을 어떤 기기로 띄울지 <span class="meta">[미정]</span></li>
+    <li>정적 안내 페이지를 어디에 따로 둘지 (배포 방식과 함께 결정) <span class="meta">[미정]</span></li>
+    <li>부적절한 말 거르기 방식과 하객 한 명이 심을 수 있는 꽃 수 <span class="meta">[미정]</span></li>
+    <li>다른 기기로 다시 온 하객의 신원을 어떻게 이을지 (PRD의 열린 결정) <span class="meta">[미정]</span></li>
+  </ul>
+</main>
+</body>
+</html>

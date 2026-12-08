@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a25498-3334-7011-be30-d2ec90e4d1e4",
+  "source": {
+    "kind": "managed",
+    "path": "documents/surfaces/garden-entry.md"
+  },
+  "sha256": "a700fdceef4cce8e0ac1af2e94e3cff0f2574bd50d835b0e03ac0f1b77457d26",
+  "bytes": 5528,
+  "indexed_at": "2026-12-08T07:39:50.420Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 2766,
+    "truncated": false,
+    "source_revision": "a700fdceef4cce8e0ac1af2e94e3cff0f2574bd50d835b0e03ac0f1b77457d26"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a25498-3334-7011-be30-d2ec90e4d1e4/content.md",
+  "content_sha256": "a700fdceef4cce8e0ac1af2e94e3cff0f2574bd50d835b0e03ac0f1b77457d26",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

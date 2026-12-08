@@ -1,0 +1,30 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/design-review/typography/specimen.html",
+          "docs/design-review/garden-identity/index.html",
+          "docs/design-review/garden-viewport/index.html",
+          "docs/design-review/festival/index.html",
+          "docs/design-review/resilience/index.html"
+        ],
+        "createdAt": "2026-12-07T09:41:12.455Z",
+        "reason": "brief-pinned palette: ivory #F5F0E6 / paper #FFFCF6 are DESIGN.md seed tokens and ASSET_PRODUCTION_GUIDE §2.2 names a warm ivory palette; specimen renders those tokens"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design-review/festival/index.html"
+        ],
+        "createdAt": "2026-12-08T06:21:26.099Z",
+        "reason": "assistant triage: L157 is the venue-screen bezel (venue-wrap outline) around a full-bleed 1920x1080 screenshot; the image is meant to touch the frame edge like a display"
+      }
+    ]
+  }
+}

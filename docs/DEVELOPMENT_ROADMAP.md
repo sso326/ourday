@@ -3,16 +3,16 @@
 **Target event:** 2027-02-27
 
 ## M0 — Inception and foundation
-- Import and verify full PRD v1.1.
+- Complete and approve the draft PRD baseline (no separate full PRD v1.1 exists).
 - Confirm MVP and acceptance criteria.
 - Compare custom garden with platform options.
 - Decide stack, realtime model, guest session and hosting.
 - Document architecture risks and data protection.
 
-## M1 — Invitation
-- Responsive mobile invitation.
-- Wedding information, schedule and venue.
-- Guest entry flow and admin editing.
+## M1 — Garden entry
+- The mobile invitation is a separate service (D-014); OUR DAY starts at its garden link.
+- Guest entry in front of the wedding arch, with wedding date, venue and invitation link reachable.
+- Admin editing of the wedding information shown in OUR DAY.
 
 ## M2 — Garden MVP
 - Garden scene and mobile controls.

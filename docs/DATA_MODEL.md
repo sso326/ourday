@@ -8,7 +8,7 @@
 | weddings | Wedding configuration and tenant boundary |
 | wedding_members | Admin/member relationship |
 | wedding_profiles | Couple and display profile |
-| invitation_contents | Invitation sections and content |
+| wedding_info | Date, venue and the external invitation link shown in OUR DAY (the invitation itself is a separate service, D-014) |
 | themes | Garden theme definitions |
 | guests | Guest identity and activity profile |
 | guest_access_tokens | Guest link/session access |

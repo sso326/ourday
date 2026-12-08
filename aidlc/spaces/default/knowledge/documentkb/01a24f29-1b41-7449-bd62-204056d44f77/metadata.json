@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b41-7449-bd62-204056d44f77",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/README.md"
+  },
+  "sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945",
+  "bytes": 1335,
+  "indexed_at": "2026-12-08T05:46:16.736Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 1311,
+    "truncated": false,
+    "source_revision": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b41-7449-bd62-204056d44f77/content.md",
+  "content_sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

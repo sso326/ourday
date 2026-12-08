@@ -45,3 +45,6 @@ aidlc/diagnostics/
 .aidlc/base-source-listing.tsv
 .claude/settings.local.json
 # END AI-DLC:gitignore
+
+# Impeccable: per-session hook cache (local absolute paths)
+.impeccable/hook.cache.json

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b3f-7a7d-b73a-16260cf02794",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/PRD.md"
+  },
+  "sha256": "c451bd39007a0c35a06019b783500559d9a3f30fa8244dc753d7e1d8c54c47fd",
+  "bytes": 4059,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 3933,
+    "truncated": false,
+    "source_revision": "c451bd39007a0c35a06019b783500559d9a3f30fa8244dc753d7e1d8c54c47fd"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b3f-7a7d-b73a-16260cf02794/content.md",
+  "content_sha256": "c451bd39007a0c35a06019b783500559d9a3f30fa8244dc753d7e1d8c54c47fd",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

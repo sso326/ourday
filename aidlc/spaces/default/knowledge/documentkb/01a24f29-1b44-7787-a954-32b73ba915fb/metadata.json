@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b44-7787-a954-32b73ba915fb",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/SCREEN_FLOW.md"
+  },
+  "sha256": "afcee411f28166b06c438a62888e7f0aeb028719f7b88e42561f652605e6e383",
+  "bytes": 1051,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 1051,
+    "truncated": false,
+    "source_revision": "afcee411f28166b06c438a62888e7f0aeb028719f7b88e42561f652605e6e383"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b44-7787-a954-32b73ba915fb/content.md",
+  "content_sha256": "afcee411f28166b06c438a62888e7f0aeb028719f7b88e42561f652605e6e383",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

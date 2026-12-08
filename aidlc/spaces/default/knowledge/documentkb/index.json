@@ -1,0 +1,556 @@
+{
+  "schema_version": 1,
+  "documents": [
+    {
+      "id": "01a24f29-1b2e-73c7-bb86-52a837a86bb4",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/ARCHITECTURE.md"
+      },
+      "sha256": "8f05f3f502536d755c8604c1e515f86896b181f6633c4cea8e0dde625e5b00df",
+      "bytes": 1703,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1703,
+        "truncated": false,
+        "source_revision": "8f05f3f502536d755c8604c1e515f86896b181f6633c4cea8e0dde625e5b00df"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b2e-73c7-bb86-52a837a86bb4/content.md",
+      "content_sha256": "8f05f3f502536d755c8604c1e515f86896b181f6633c4cea8e0dde625e5b00df"
+    },
+    {
+      "id": "01a24f29-1b31-7664-a5d6-3e9a78ca3e90",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/DATA_MODEL.md"
+      },
+      "sha256": "a2baa680dc939a36d7cd73a79c9b8aacd6a38a51e15c18fcbf5a353b0fb4b7a4",
+      "bytes": 1622,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1622,
+        "truncated": false,
+        "source_revision": "a2baa680dc939a36d7cd73a79c9b8aacd6a38a51e15c18fcbf5a353b0fb4b7a4"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b31-7664-a5d6-3e9a78ca3e90/content.md",
+      "content_sha256": "a2baa680dc939a36d7cd73a79c9b8aacd6a38a51e15c18fcbf5a353b0fb4b7a4"
+    },
+    {
+      "id": "01a24f29-1b34-7558-bacd-9515a372f861",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/DECISIONS.md"
+      },
+      "sha256": "cc78e052778400dfab64968df215630abea80c373f63dd6b75543ddd781c9160",
+      "bytes": 2623,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 2617,
+        "truncated": false,
+        "source_revision": "cc78e052778400dfab64968df215630abea80c373f63dd6b75543ddd781c9160"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b34-7558-bacd-9515a372f861/content.md",
+      "content_sha256": "cc78e052778400dfab64968df215630abea80c373f63dd6b75543ddd781c9160"
+    },
+    {
+      "id": "01a24f29-1b37-7e66-94b0-688ac0cc5afb",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/DEVELOPMENT_ROADMAP.md"
+      },
+      "sha256": "6cca4bccbe324cc1fa7694c0bbd7727ce3555d06d4869e5bc2381cfb5909820f",
+      "bytes": 1606,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1596,
+        "truncated": false,
+        "source_revision": "6cca4bccbe324cc1fa7694c0bbd7727ce3555d06d4869e5bc2381cfb5909820f"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b37-7e66-94b0-688ac0cc5afb/content.md",
+      "content_sha256": "6cca4bccbe324cc1fa7694c0bbd7727ce3555d06d4869e5bc2381cfb5909820f"
+    },
+    {
+      "id": "01a24f29-1b39-71a9-8a86-79a3dd93f550",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/GAME_DESIGN.md"
+      },
+      "sha256": "0becb692120d24081d601599116a74f621f25acda9c094ba6d8f6ff9a7d72443",
+      "bytes": 1539,
+      "indexed_at": "2026-12-07T06:20:23.712Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1539,
+        "truncated": false,
+        "source_revision": "0becb692120d24081d601599116a74f621f25acda9c094ba6d8f6ff9a7d72443"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b39-71a9-8a86-79a3dd93f550/content.md",
+      "content_sha256": "0becb692120d24081d601599116a74f621f25acda9c094ba6d8f6ff9a7d72443"
+    },
+    {
+      "id": "01a24f29-1b3c-7829-bb98-e148971d1d22",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/INCEPTION_START.md"
+      },
+      "sha256": "25493432b6b5f61137406c844a3c61ce42a645326d41c4245575ebf5d2eee970",
+      "bytes": 6940,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 6916,
+        "truncated": false,
+        "source_revision": "25493432b6b5f61137406c844a3c61ce42a645326d41c4245575ebf5d2eee970"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b3c-7829-bb98-e148971d1d22/content.md",
+      "content_sha256": "25493432b6b5f61137406c844a3c61ce42a645326d41c4245575ebf5d2eee970"
+    },
+    {
+      "id": "01a24f29-1b3f-7a7d-b73a-16260cf02794",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/PRD.md"
+      },
+      "sha256": "c451bd39007a0c35a06019b783500559d9a3f30fa8244dc753d7e1d8c54c47fd",
+      "bytes": 4059,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 3933,
+        "truncated": false,
+        "source_revision": "c451bd39007a0c35a06019b783500559d9a3f30fa8244dc753d7e1d8c54c47fd"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b3f-7a7d-b73a-16260cf02794/content.md",
+      "content_sha256": "c451bd39007a0c35a06019b783500559d9a3f30fa8244dc753d7e1d8c54c47fd"
+    },
+    {
+      "id": "01a24f29-1b41-7449-bd62-204056d44f77",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/README.md"
+      },
+      "sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945",
+      "bytes": 1335,
+      "indexed_at": "2026-12-08T05:46:16.736Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1311,
+        "truncated": false,
+        "source_revision": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b41-7449-bd62-204056d44f77/content.md",
+      "content_sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945"
+    },
+    {
+      "id": "01a24f29-1b44-7787-a954-32b73ba915fb",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/SCREEN_FLOW.md"
+      },
+      "sha256": "afcee411f28166b06c438a62888e7f0aeb028719f7b88e42561f652605e6e383",
+      "bytes": 1051,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1051,
+        "truncated": false,
+        "source_revision": "afcee411f28166b06c438a62888e7f0aeb028719f7b88e42561f652605e6e383"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b44-7787-a954-32b73ba915fb/content.md",
+      "content_sha256": "afcee411f28166b06c438a62888e7f0aeb028719f7b88e42561f652605e6e383"
+    },
+    {
+      "id": "01a24f29-1b47-73d0-af38-a53e38ea2a3e",
+      "source": {
+        "kind": "managed",
+        "path": "documents/docs/USER_STORIES.md"
+      },
+      "sha256": "99a26ee26f686e41b341c50daad799ac689139ff715c48a0f85518d96bf51cdf",
+      "bytes": 1267,
+      "indexed_at": "2026-12-08T07:39:25.284Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1267,
+        "truncated": false,
+        "source_revision": "99a26ee26f686e41b341c50daad799ac689139ff715c48a0f85518d96bf51cdf"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a24f29-1b47-73d0-af38-a53e38ea2a3e/content.md",
+      "content_sha256": "99a26ee26f686e41b341c50daad799ac689139ff715c48a0f85518d96bf51cdf"
+    },
+    {
+      "id": "01a2542f-3225-7341-bae6-ec60d700f30e",
+      "source": {
+        "kind": "managed",
+        "path": "documents/INCEPTION_START.md"
+      },
+      "sha256": "6dc76be35d914a6ba8e0a981d4b8bd6969e41da05532c90d5679bd89db55702d",
+      "bytes": 6862,
+      "indexed_at": "2026-12-08T05:45:08.891Z",
+      "extraction": {
+        "state": "unsupported_type",
+        "detectedType": "removed"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "copied_from": {
+        "path": "docs/INCEPTION_START.md",
+        "sha256": "6dc76be35d914a6ba8e0a981d4b8bd6969e41da05532c90d5679bd89db55702d"
+      },
+      "removed_at": "2026-12-08T05:46:51.018Z"
+    },
+    {
+      "id": "01a2542f-3227-7524-a8e3-570aef467904",
+      "source": {
+        "kind": "managed",
+        "path": "documents/README.md"
+      },
+      "sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945",
+      "bytes": 1335,
+      "indexed_at": "2026-12-08T05:45:08.891Z",
+      "extraction": {
+        "state": "unsupported_type",
+        "detectedType": "removed"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "copied_from": {
+        "path": "docs/README.md",
+        "sha256": "cd201f5dee66a961ad9d0781c646320a3e6fdd23da04625ebc0e9d6a337df945"
+      },
+      "removed_at": "2026-12-08T05:46:51.018Z"
+    },
+    {
+      "id": "01a2542f-322a-7fc1-a1c3-c6d917a198c0",
+      "source": {
+        "kind": "managed",
+        "path": "documents/PRD.md"
+      },
+      "sha256": "d0db3276b5b9686c27318b34d105ad53258e09a99d0cf5473217df5d909c85e2",
+      "bytes": 3676,
+      "indexed_at": "2026-12-08T05:45:08.891Z",
+      "extraction": {
+        "state": "unsupported_type",
+        "detectedType": "removed"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "copied_from": {
+        "path": "docs/PRD.md",
+        "sha256": "d0db3276b5b9686c27318b34d105ad53258e09a99d0cf5473217df5d909c85e2"
+      },
+      "removed_at": "2026-12-08T05:46:51.018Z"
+    },
+    {
+      "id": "01a2542f-322c-71a3-bbb9-bafb308e7362",
+      "source": {
+        "kind": "managed",
+        "path": "documents/DEVELOPMENT_ROADMAP.md"
+      },
+      "sha256": "65905d814a35cf16ff41234f1be33bdf23c62dca13fe00c8504468f165dd2cd5",
+      "bytes": 1466,
+      "indexed_at": "2026-12-08T05:45:08.891Z",
+      "extraction": {
+        "state": "unsupported_type",
+        "detectedType": "removed"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "copied_from": {
+        "path": "docs/DEVELOPMENT_ROADMAP.md",
+        "sha256": "65905d814a35cf16ff41234f1be33bdf23c62dca13fe00c8504468f165dd2cd5"
+      },
+      "removed_at": "2026-12-08T05:46:51.018Z"
+    },
+    {
+      "id": "01a2542f-322e-7f50-8b52-c93bcd44931c",
+      "source": {
+        "kind": "managed",
+        "path": "documents/DECISIONS.md"
+      },
+      "sha256": "e825df143a4e06c14c938fd276d3e892f52d84a5d3dfc338fcd9ddd53b1fc72e",
+      "bytes": 1194,
+      "indexed_at": "2026-12-08T05:45:08.891Z",
+      "extraction": {
+        "state": "unsupported_type",
+        "detectedType": "removed"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "copied_from": {
+        "path": "docs/DECISIONS.md",
+        "sha256": "e825df143a4e06c14c938fd276d3e892f52d84a5d3dfc338fcd9ddd53b1fc72e"
+      },
+      "removed_at": "2026-12-08T05:46:51.018Z"
+    },
+    {
+      "id": "01a25498-3321-7733-b045-a8ad53e2389b",
+      "source": {
+        "kind": "managed",
+        "path": "documents/PRODUCT.md"
+      },
+      "sha256": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf",
+      "bytes": 8536,
+      "indexed_at": "2026-12-08T07:39:50.420Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 4628,
+        "truncated": false,
+        "source_revision": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a25498-3321-7733-b045-a8ad53e2389b/content.md",
+      "content_sha256": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf",
+      "copied_from": {
+        "path": "PRODUCT.md",
+        "sha256": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf"
+      }
+    },
+    {
+      "id": "01a25498-3324-71ac-b616-0f03a170b075",
+      "source": {
+        "kind": "managed",
+        "path": "documents/DESIGN.md"
+      },
+      "sha256": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a",
+      "bytes": 30188,
+      "indexed_at": "2026-12-08T07:39:50.420Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 29809,
+        "truncated": false,
+        "source_revision": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a25498-3324-71ac-b616-0f03a170b075/content.md",
+      "content_sha256": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a",
+      "copied_from": {
+        "path": "DESIGN.md",
+        "sha256": "9bed6dfaf1d0c24c6c98d3384410390f5e6dbe7f8c85a7357ce65d3e8b894f0a"
+      }
+    },
+    {
+      "id": "01a25498-3329-78a5-8d17-fb6ada177dfe",
+      "source": {
+        "kind": "managed",
+        "path": "documents/ASSET_PRODUCTION_GUIDE.md"
+      },
+      "sha256": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d",
+      "bytes": 12257,
+      "indexed_at": "2026-12-08T07:39:50.420Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 12020,
+        "truncated": false,
+        "source_revision": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a25498-3329-78a5-8d17-fb6ada177dfe/content.md",
+      "content_sha256": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d",
+      "copied_from": {
+        "path": "docs/ASSET_PRODUCTION_GUIDE.md",
+        "sha256": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d"
+      }
+    },
+    {
+      "id": "01a25498-332c-72f6-948c-2adb4fde7ffe",
+      "source": {
+        "kind": "managed",
+        "path": "documents/asset-catalog.json"
+      },
+      "sha256": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4",
+      "bytes": 8800,
+      "indexed_at": "2026-12-08T07:39:50.420Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 8800,
+        "truncated": false,
+        "source_revision": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a25498-332c-72f6-948c-2adb4fde7ffe/content.md",
+      "content_sha256": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4",
+      "copied_from": {
+        "path": "assets/asset-catalog.json",
+        "sha256": "62126789bbab7d94394bc7d31e85595cbb189681ad25b9368b8936b6bdb95ea4"
+      }
+    },
+    {
+      "id": "01a25498-3330-72b6-8448-e0bae70618f5",
+      "source": {
+        "kind": "managed",
+        "path": "documents/surfaces/festival.md"
+      },
+      "sha256": "09fddfb0d2cf728b8c3e742f363eb4d91615737e772dc1a9e055faa1bc984ef7",
+      "bytes": 3350,
+      "indexed_at": "2026-12-08T07:39:50.420Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 1683,
+        "truncated": false,
+        "source_revision": "09fddfb0d2cf728b8c3e742f363eb4d91615737e772dc1a9e055faa1bc984ef7"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a25498-3330-72b6-8448-e0bae70618f5/content.md",
+      "content_sha256": "09fddfb0d2cf728b8c3e742f363eb4d91615737e772dc1a9e055faa1bc984ef7"
+    },
+    {
+      "id": "01a25498-3334-7011-be30-d2ec90e4d1e4",
+      "source": {
+        "kind": "managed",
+        "path": "documents/surfaces/garden-entry.md"
+      },
+      "sha256": "a700fdceef4cce8e0ac1af2e94e3cff0f2574bd50d835b0e03ac0f1b77457d26",
+      "bytes": 5528,
+      "indexed_at": "2026-12-08T07:39:50.420Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 2766,
+        "truncated": false,
+        "source_revision": "a700fdceef4cce8e0ac1af2e94e3cff0f2574bd50d835b0e03ac0f1b77457d26"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a25498-3334-7011-be30-d2ec90e4d1e4/content.md",
+      "content_sha256": "a700fdceef4cce8e0ac1af2e94e3cff0f2574bd50d835b0e03ac0f1b77457d26"
+    },
+    {
+      "id": "01a25498-8c8c-7197-8fc8-499308108408",
+      "source": {
+        "kind": "managed",
+        "path": "documents/asset-review/batch-01/README.md"
+      },
+      "sha256": "e422509764111ba5e971b296e2c6b3562f9e89aca682b571ca14d0eeb6d437b0",
+      "bytes": 10420,
+      "indexed_at": "2026-12-08T07:40:13.318Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 5978,
+        "truncated": false,
+        "source_revision": "e422509764111ba5e971b296e2c6b3562f9e89aca682b571ca14d0eeb6d437b0"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a25498-8c8c-7197-8fc8-499308108408/content.md",
+      "content_sha256": "e422509764111ba5e971b296e2c6b3562f9e89aca682b571ca14d0eeb6d437b0"
+    }
+  ]
+}

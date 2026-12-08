@@ -13,12 +13,13 @@
 
 ## 1. Source-of-truth hierarchy
 
-1. `docs/source/` — uploaded wedding-planning source document(s), once added and reviewed
-2. Approved AI-DLC Inception artifacts — approved requirements, scope, acceptance criteria, architecture and plan
-3. Existing `docs/*.md` — working baseline drafts to reconcile, not assumed verbatim originals
-4. New AI recommendations — proposals only until accepted by the couple
+1. Approved AI-DLC Inception artifacts — approved requirements, scope, acceptance criteria, architecture and plan
+2. Repository planning documents — `README.md`, `docs/*.md`, `PRODUCT.md`, `DESIGN.md` and `docs/ASSET_PRODUCTION_GUIDE.md`; working baseline drafts to reconcile and approve during Inception
+3. New AI recommendations — proposals only until accepted by the couple
 
-Do not claim that the existing `docs/PRD.md` is the verbatim original PRD v1.1. It explicitly identifies itself as a draft baseline derived from available context.
+There is no separate wedding-planning source PDF and no full PRD v1.1 text (decided 2026-12-08). The repository planning documents are the only source material. Do not wait for or request a source PDF, and do not fabricate content beyond these documents; record gaps as Unresolved questions for the couple.
+
+`docs/PRD.md` is a draft baseline derived from available context, not an approved requirements baseline. `PRODUCT.md` and `DESIGN.md` were drafted before Inception and remain Proposed until the couple approves them.
 
 Preserve source wording and intent. Separate source-supported facts, inference, recommendations and unresolved questions.
 
@@ -27,13 +28,13 @@ Preserve source wording and intent. Separate source-supported facts, inference, 
 Build a mobile-first wedding journey platform that guests can use from a shared link without installing an app or being forced to create an account.
 
 The product journey currently described in repository context:
-- Invitation and essential wedding information
+- Entry from the separate invitation's garden link (D-014), with essential wedding information kept reachable
 - Shared garden experience with nicknames, avatars, realtime presence and movement
 - Guest contributions such as flowers, messages and photos
 - Admin-started OUR DAY Festival wedding-day mode
 - Post-wedding Memory Garden and personal memory cards
 
-Treat detailed capability scope and sequencing as items to validate against the source PDF and during Inception.
+Treat detailed capability scope and sequencing as items to validate with the couple during Inception.
 
 ## 3. Delivery strategy
 
@@ -48,7 +49,7 @@ Use a wedding-first MVP with a SaaS-compatible foundation:
 
 Complete AI-DLC Inception before application implementation:
 1. Initialization and repository/environment health check
-2. Knowledge onboarding of the wedding-planning PDF
+2. Knowledge onboarding of the repository planning documents
 3. Ideation and product intent/scope confirmation
 4. Requirements analysis (functional and non-functional)
 5. User journeys, user stories and acceptance criteria
@@ -62,7 +63,7 @@ Do not start Construction or generate production application code until the coup
 
 ## 5. Personas and decision rights
 
-- Guests: frictionless invitation and participation
+- Guests: frictionless entry from the invitation and participation
 - Couple / administrators: configure wedding experience and moderate contributions
 - Wedding operators: operate wedding-day display and event mode
 
@@ -83,7 +84,7 @@ Claude may analyze, draft, challenge assumptions and propose options. Claude mus
 
 ## 6. Inception questions to resolve
 
-- Exact source-PDF requirements and which ideas are essential on the wedding day
+- Which ideas in the repository planning documents are essential on the wedding day
 - Guest access, identity, duplicate sessions and abuse prevention
 - Guestbook/photo consent, moderation, reporting and deletion
 - Media size/type limits, storage, retention and backup
@@ -101,7 +102,7 @@ Numeric targets must be agreed by the couple, not invented by the AI.
 ## 7. Inception exit criteria
 
 Construction may begin only when:
-- Source PDF has been onboarded and key requirements traced to it.
+- Repository planning documents have been onboarded and key requirements traced to them.
 - Every requirement is labeled source-derived, inferred, proposed or unresolved.
 - MVP and non-goals are approved.
 - User stories have testable acceptance criteria.
@@ -115,7 +116,7 @@ Construction may begin only when:
 
 Start by inspecting the current repository and checking the installed AI-DLC commands/version and Claude harness configuration. Do not modify or replace existing product documents during the initial inspection.
 
-Then onboard the wedding-planning PDF through the documented AI-DLC Knowledge workflow. If the source file is not present in the repository/local workspace, stop and request that it be placed in `docs/source/`; do not fabricate its contents from summaries.
+Then make sure the repository planning documents are onboarded through the documented AI-DLC Knowledge workflow. No source PDF exists, so do not stop to request one; where the documents are silent, raise Unresolved questions instead of filling the gap.
 
 Use the supported AI-DLC workflow and its actual command syntax. Do not invent slash commands. Present the next Inception activity, its expected artifacts and questions for human review. Keep proposed items distinct from approved decisions.
 

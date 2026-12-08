@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "01a25498-3321-7733-b045-a8ad53e2389b",
+  "source": {
+    "kind": "managed",
+    "path": "documents/PRODUCT.md"
+  },
+  "sha256": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf",
+  "bytes": 8536,
+  "indexed_at": "2026-12-08T07:39:50.420Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 4628,
+    "truncated": false,
+    "source_revision": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a25498-3321-7733-b045-a8ad53e2389b/content.md",
+  "content_sha256": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf",
+  "copied_from": {
+    "path": "PRODUCT.md",
+    "sha256": "9b28cd0d20bcf62c355f44a97e3bc928a7dcc32ba7f0440b3cbf57587db34dcf"
+  },
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

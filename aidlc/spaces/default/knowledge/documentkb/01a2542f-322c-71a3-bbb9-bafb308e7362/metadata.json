@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "01a2542f-322c-71a3-bbb9-bafb308e7362",
+  "source": {
+    "kind": "managed",
+    "path": "documents/DEVELOPMENT_ROADMAP.md"
+  },
+  "sha256": "65905d814a35cf16ff41234f1be33bdf23c62dca13fe00c8504468f165dd2cd5",
+  "bytes": 1466,
+  "indexed_at": "2026-12-08T05:45:08.891Z",
+  "extraction": {
+    "state": "unsupported_type",
+    "detectedType": "removed"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "copied_from": {
+    "path": "docs/DEVELOPMENT_ROADMAP.md",
+    "sha256": "65905d814a35cf16ff41234f1be33bdf23c62dca13fe00c8504468f165dd2cd5"
+  },
+  "removed_at": "2026-12-08T05:46:51.018Z",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

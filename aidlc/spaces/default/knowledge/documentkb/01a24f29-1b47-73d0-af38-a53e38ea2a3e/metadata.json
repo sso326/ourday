@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a24f29-1b47-73d0-af38-a53e38ea2a3e",
+  "source": {
+    "kind": "managed",
+    "path": "documents/docs/USER_STORIES.md"
+  },
+  "sha256": "99a26ee26f686e41b341c50daad799ac689139ff715c48a0f85518d96bf51cdf",
+  "bytes": 1267,
+  "indexed_at": "2026-12-08T07:39:25.284Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 1267,
+    "truncated": false,
+    "source_revision": "99a26ee26f686e41b341c50daad799ac689139ff715c48a0f85518d96bf51cdf"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a24f29-1b47-73d0-af38-a53e38ea2a3e/content.md",
+  "content_sha256": "99a26ee26f686e41b341c50daad799ac689139ff715c48a0f85518d96bf51cdf",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "01a25498-3329-78a5-8d17-fb6ada177dfe",
+  "source": {
+    "kind": "managed",
+    "path": "documents/ASSET_PRODUCTION_GUIDE.md"
+  },
+  "sha256": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d",
+  "bytes": 12257,
+  "indexed_at": "2026-12-08T07:39:50.420Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 12020,
+    "truncated": false,
+    "source_revision": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a25498-3329-78a5-8d17-fb6ada177dfe/content.md",
+  "content_sha256": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d",
+  "copied_from": {
+    "path": "docs/ASSET_PRODUCTION_GUIDE.md",
+    "sha256": "55c95a7956c001032b4ce4339bfc9b7f98a857f6e2c1d4ee44a03b67149df01d"
+  },
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

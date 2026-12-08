@@ -7,7 +7,7 @@
 - Product owner: Solo builder
 
 ## 1. Overview
-OUR DAY extends a traditional mobile wedding invitation into a connected journey: invitation, interactive garden, wedding-day event, and post-wedding memory archive.
+OUR DAY extends a traditional mobile wedding invitation into a connected journey: interactive garden, wedding-day event, and post-wedding memory archive. The invitation itself is a separate service; guests reach OUR DAY from the garden link inside it (D-014).
 
 ## 2. Vision
 하객이 단순히 초대장을 확인하는 데서 끝나지 않고, 함께 정원을 가꾸며 결혼식의 이야기를 만들어가는 경험을 제공합니다.
@@ -18,13 +18,13 @@ OUR DAY extends a traditional mobile wedding invitation into a connected journey
 - Future customers: other couples, if the product later expands into a SaaS. Commercial SaaS operations are not the first delivery target.
 
 ## 4. Lifecycle
-1. Before wedding — mobile invitation and essential event information.
+1. Before wedding — the mobile invitation and essential event information, served by a separate invitation service (D-014). Its garden link is the way into OUR DAY.
 2. Before wedding — shared 2D garden with nickname/avatar, realtime presence and movement, flowers, messages, photos and lightweight missions.
 3. Wedding day — administrator-started OUR DAY Festival special mode.
 4. After wedding — Memory Garden archive and personal guest memory cards.
 
 ## 5. MVP capability candidates
-- Responsive mobile invitation.
+- Wedding date, venue and a link back to the invitation, reachable outside the game canvas (D-014).
 - Guest entry without required signup.
 - Nickname and avatar selection.
 - Realtime avatar presence and movement.
@@ -52,7 +52,7 @@ Luxury wedding editorial combined with a cute, welcoming garden game. Botanical 
 - Guests should not be forced to create accounts.
 
 ## 9. Success criteria to define
-- Guests can open the invitation and reach the garden with minimal friction.
+- Guests can tap the garden link in the invitation and reach the garden with minimal friction.
 - Multiple guests can be present and see one another move with acceptable responsiveness.
 - Persistent guest actions appear consistently.
 - Admin can activate wedding-day mode safely.
@@ -66,6 +66,7 @@ Numeric targets, guest volume, concurrency, supported browsers, performance budg
 - Guest identity, access-token and duplicate-entry behavior.
 - Moderation, photo consent and reporting.
 - Memory archive availability and deletion policy.
+- Which invitation service to use, and whether its button text and share preview can be customised (D-014).
 
 ## 11. Baseline note
-This initial draft captures currently available project context; it is not a verbatim copy of the complete earlier PRD v1.1. Import and reconcile the original before implementation commitments.
+This initial draft captures currently available project context. There is no separate planning PDF or full PRD v1.1 text to import, so this draft is the requirements baseline; Inception fills its gaps and the couple approves it before implementation commitments.

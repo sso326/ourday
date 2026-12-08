@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUR DAY · 정원 화면 크기 검토안</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --ivory: #F5F0E6; --paper: #FFFCF6; --ink: #594F48; --muted: #6E6A62; --line: #DDD5C6; --border: #8E8475;
+    --forest: #526B50; --forest-deep: #3E5440;
+    --serif: "MaruBuri", "Gowun Batang", serif;
+    --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px 40px 64px; background: var(--ivory); color: var(--ink); font: 400 16px/1.7 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 1520px; margin: 0 auto; }
+  .status { display: inline-block; margin: 0 0 16px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 14px; background: var(--paper); }
+  h1 { font: 700 32px/1.35 var(--serif); margin: 0 0 12px; text-wrap: balance; }
+  h2 { font: 700 24px/1.4 var(--serif); margin: 56px 0 16px; }
+  h3 { font: 600 20px/1.4 var(--sans); margin: 14px 0 2px; }
+  .lede { font-size: 18px; max-width: 36em; margin: 0; }
+  .meta { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 6px 0 0; }
+  img.px { display: block; image-rendering: pixelated; }
+  .row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .device { position: relative; overflow: hidden; border-radius: 28px; outline: 8px solid #2F2A26; background: #000; }
+  .device.flat { border-radius: 12px; outline-width: 6px; }
+  .pill { position: absolute; top: 14px; right: 14px; padding: 6px 12px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 999px; font: 500 14px/1.5 var(--sans); }
+  .dock { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; gap: 8px; padding: 8px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 16px; }
+  .dock span { flex: 1; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 600 15px/1.2 var(--sans); }
+  .dock .primary { background: var(--forest); color: var(--paper); }
+  .dock .secondary { border: 1px solid var(--border); }
+  .plate { position: absolute; padding: 3px 10px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 12px; font: 500 14px/1.5 var(--sans); white-space: nowrap; }
+  .tap { position: absolute; width: 64px; height: 24px; border: 3px dashed var(--paper); border-radius: 50%; }
+  .cap { max-width: 390px; }
+  table { border-collapse: collapse; width: 100%; background: var(--paper); border-radius: 12px; overflow: hidden; outline: 1px solid var(--line); }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  th { font-weight: 600; background: #EFE9DC; }
+  tr:last-child td { border-bottom: 0; }
+  ul.tight { margin: 0; padding-left: 20px; }
+  ul.tight li { margin: 0 0 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  @media (max-width: 720px) {
+    body { padding: 32px 16px 48px; }
+    .two { grid-template-columns: 1fr; }
+    .device[style*="width:390px"] { zoom: .88; }
+    .device[style*="width:360px"] { zoom: .95; }
+    .device[style*="width:844px"] { zoom: .41; }
+    .device[style*="width:720px"] { zoom: .49; }
+    .device[style*="width:960px"] { zoom: .36; }
+    img.px[width="656"] { width: 100%; height: auto; }
+    table, thead, tbody, tr, th, td { display: block; width: auto; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    tr:last-child { border-bottom: 0; }
+    td, td:first-child { padding: 2px 0; border: 0; white-space: normal; }
+    td[data-h]::before { content: attr(data-h); display: block; font-size: 13px; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="status">Proposed · 신부·신랑 공동 검토 전</p>
+  <h1>정원 화면: 하나의 정원, 기기마다 다른 창</h1>
+  <p class="lede">정원은 가로 29칸, 세로 16칸짜리 한 장입니다. 식장 화면에는 통째로, 휴대폰에는 내 아바타 둘레만 보입니다. 어느 기기에서나 한 칸은 손가락으로 누르기 넉넉한 64px 안팎입니다.</p>
+  <p class="meta">그림은 검토용 견본입니다. 타일·나무·아치·울타리·벤치는 Batch 01 초안, 매화와 하객 꽃은 정원 정체성 검토의 개념 스프라이트, 사람 모양은 아바타가 생기기 전까지 쓰는 자리 표시입니다. 버튼 문구는 예시입니다. 생성: <code>node scripts/assets/generate-garden-viewport.mjs</code></p>
+
+  <h2>휴대폰 (세로)</h2>
+  <div class="row">
+    <div class="cap">
+      <div class="device" style="width:390px;height:844px">
+        <img class="px" src="phone-entry-390x844.png" width="390" height="844" alt="아치 앞에 선 내 아바타. 길 끝으로 두 사람의 매화와 꽃밭이 보인다.">
+        <span class="pill">청첩장 보기</span>
+      </div>
+      <h3>아치를 지나기 직전</h3>
+      <p class="meta">아치 앞에서도 길 끝의 매화가 보입니다. 가야 할 곳이 처음부터 화면 안에 있습니다. 390×844, 한 칸 64px.</p>
+    </div>
+    <div class="cap">
+      <div class="device" style="width:390px;height:844px">
+        <img class="px" src="phone-heart-390x844.png" width="390" height="844" alt="매화 섬 아래 길 위의 내 아바타와 둘레 꽃밭.">
+        <span class="pill">청첩장 보기</span>
+        <span class="tap" style="left:262px;top:226px"></span>
+        <span class="plate" style="left:236px;top:188px">여기로 걸어가요</span>
+        <div class="dock"><span class="secondary">전체 보기</span><span class="primary">꽃 심기</span><span class="secondary">내 꽃</span></div>
+      </div>
+      <h3>정원 안: 누른 곳으로 걷기</h3>
+      <p class="meta">땅을 누르면 그 자리에 점선 고리가 생기고 아바타가 길을 따라 걸어갑니다. 꽃을 누르면 그 옆까지 가서 카드를 엽니다. 카메라는 내 아바타를 따라가되 정원 밖은 보여 주지 않습니다.</p>
+    </div>
+    <div class="cap">
+      <div class="device" style="width:360px;height:780px">
+        <img class="px" src="phone-small-360x780.png" width="360" height="780" alt="좁은 안드로이드 화면에서 같은 정원.">
+        <span class="pill">청첩장 보기</span>
+        <div class="dock"><span class="secondary">전체 보기</span><span class="primary">꽃 심기</span><span class="secondary">내 꽃</span></div>
+      </div>
+      <h3>좁은 화면 (360×780)</h3>
+      <p class="meta">한 칸 크기는 그대로 두고 보이는 칸 수만 줄어듭니다. 글자 크기를 키운 기기에서도 패널만 커지고 정원 배율은 변하지 않습니다.</p>
+    </div>
+  </div>
+
+  <h2>휴대폰 (가로)과 데스크톱</h2>
+  <div class="row">
+    <div>
+      <div class="device" style="width:844px;height:390px">
+        <img class="px" src="phone-landscape-844x390.png" width="844" height="390" alt="가로 휴대폰 화면의 정원.">
+        <span class="pill">청첩장 보기</span>
+        <div class="dock" style="left:auto;width:340px"><span class="secondary">전체 보기</span><span class="primary">꽃 심기</span><span class="secondary">내 꽃</span></div>
+      </div>
+      <h3>가로 휴대폰 (844×390)</h3>
+      <p class="meta">세로로 6칸밖에 안 보이므로 아래 패널을 오른쪽 아래 구석으로 모읍니다.</p>
+    </div>
+    <div>
+      <div class="device flat" style="width:720px;height:450px">
+        <img class="px" src="desktop-1440x900.png" width="720" height="450" alt="데스크톱 창의 정원. 정원 대부분이 한 화면에 들어온다.">
+      </div>
+      <h3>데스크톱 (1440×900, 이 페이지에서는 절반 크기)</h3>
+      <p class="meta">한 칸 64px 그대로 정원 대부분이 보입니다. 클릭으로 걷고, 방향키로도 한 칸씩 움직입니다.</p>
+    </div>
+  </div>
+
+  <h2>식장 화면 (16:9)</h2>
+  <div class="device flat" style="width:960px;height:540px">
+    <img src="venue-1920x1080.png" width="960" height="540" alt="정원 전체가 16:9 화면에 들어간 모습. 하객 꽃 200송이와 만개한 매화." style="display:block">
+  </div>
+  <p class="meta" style="max-width:960px">1920×1080에 정원 전체를 2배로 담으면 1856×1024가 되고, 둘레에 32px, 28px의 여백이 남습니다(이 페이지에서는 절반 크기). 하객 꽃 자리는 226곳이라 200명 기준에 여유가 있습니다. 꽃은 매화에 가까운 자리부터 채웁니다. 식장 화면은 카메라가 움직이지 않습니다. 이 화면에서 무엇을 보여 줄지는 6단계(Festival)에서 정합니다.</p>
+
+  <h2>그림자를 바닥에 맞추기 (F10)</h2>
+  <img class="px" src="shadow-before-after@4x.png" width="656" height="192" alt="왼쪽은 아치 기둥과 아바타 그림자가 모래길 위에서 풀색, 오른쪽은 모래색 그림자.">
+  <p class="meta" style="max-width:656px">왼쪽은 Batch 01 그대로입니다. 그림자가 그림 안에 풀색으로 박혀 있어 길 위에서는 초록 얼룩이 됩니다. 오른쪽은 그림자를 따로 떼어, 아래가 풀이면 풀 그림자, 길이면 모래 그림자로 칠한 것입니다. 움직이는 아바타도 발밑 바닥에 따라 같은 규칙을 따릅니다. 이 방식을 고르면 Batch 02부터 그림자를 별도 판으로 만듭니다.</p>
+
+  <h2>규칙</h2>
+  <div class="two">
+    <section>
+      <table>
+        <thead><tr><th>화면</th><th>배율 (그림 1px = 기기 px)</th><th>한 칸</th><th>보이는 칸</th></tr></thead>
+        <tbody>
+          <tr><td>휴대폰 dpr 3 (390×844)</td><td data-h="배율 (그림 1px = 기기 px)">6</td><td data-h="한 칸">64px</td><td data-h="보이는 칸">약 6 × 13</td></tr>
+          <tr><td>휴대폰 dpr 2.625 (412×915)</td><td data-h="배율 (그림 1px = 기기 px)">5</td><td data-h="한 칸">61px</td><td data-h="보이는 칸">약 7 × 15</td></tr>
+          <tr><td>휴대폰 dpr 2</td><td data-h="배율 (그림 1px = 기기 px)">4</td><td data-h="한 칸">64px</td><td data-h="보이는 칸">기기 따라</td></tr>
+          <tr><td>데스크톱 dpr 1 / 1.5</td><td data-h="배율 (그림 1px = 기기 px)">2 / 3</td><td data-h="한 칸">64px</td><td data-h="보이는 칸">약 22 × 14</td></tr>
+          <tr><td>식장 1920×1080</td><td data-h="배율 (그림 1px = 기기 px)">2 (전체가 들어가는 가장 큰 정수)</td><td data-h="한 칸">64px</td><td data-h="보이는 칸">전체 29 × 16</td></tr>
+        </tbody>
+      </table>
+      <p class="meta">배율은 언제나 기기 픽셀 기준 정수입니다. 한 칸이 56~72px 사이에 들도록 고릅니다. 1배(한 칸 32px)는 꽃과 덤불이 뭉개지고 누르기에도 작아서 쓰지 않습니다. '전체 보기' 지도만 예외입니다.</p>
+    </section>
+    <section>
+      <ul class="tight">
+        <li><strong>시점</strong>: 위에서 비스듬히 내려다보는 3/4 시점입니다. 물체는 정면을 보고, 맨 아래 줄이 발판이며, 발판 아래쪽 가장자리 순서로 앞뒤를 정합니다(F13).</li>
+        <li><strong>카메라</strong>: 내 아바타를 따라가되 화면 가운데 3분의 1 안에서는 멈춰 있습니다. 정원 가장자리에서는 멈춰 서서 바깥을 보여 주지 않습니다.</li>
+        <li><strong>누른 곳으로 걷기</strong>: 길과 풀밭 모두 걸을 수 있고, 하객 꽃은 길을 막지 않습니다. 누르는 영역은 그림 크기와 상관없이 한 칸 전체입니다.</li>
+        <li><strong>전체 보기</strong>: 정원 전체를 화면에 맞춘 지도입니다. 한 곳을 누르면 카메라가 그리로 옮겨 갑니다.</li>
+        <li><strong>화면 위 UI</strong>: '청첩장 보기'는 오른쪽 위, 패널은 아래(가로 화면에서는 오른쪽 아래)에 둡니다. 노치와 홈 표시줄 영역은 피합니다.</li>
+        <li><strong>방향키</strong>: 키보드로도 한 칸씩 움직입니다. 꽃 목록은 캔버스 밖에도 둡니다(정원 정체성 검토안 참고).</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>두 분이 정할 것</h2>
+  <ul class="tight">
+    <li>예상 하객 수. 200명보다 많으면 정원을 가로로 넓히고, 식장 화면에 담는 배율을 다시 계산합니다. <span class="meta">[미정]</span></li>
+    <li>식장 화면의 실제 해상도와 비율. 1280×720이면 2배가 들어가지 않아 1배와 넓은 여백이 됩니다. <span class="meta">[미정]</span></li>
+    <li>그림자를 별도 판으로 만드는 방식을 Batch 02부터 쓸지 <span class="meta">[제안]</span></li>
+    <li>아래 패널에 들어갈 버튼 (견본의 '전체 보기·꽃 심기·내 꽃'은 예시) <span class="meta">[미정]</span></li>
+  </ul>
+</main>
+</body>
+</html>
