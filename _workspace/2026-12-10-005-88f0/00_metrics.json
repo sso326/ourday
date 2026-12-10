@@ -1,0 +1,105 @@
+{
+  "version": "v2.0",
+  "genre": "report",
+  "char_count": 7979,
+  "metrics": {
+    "comma_inclusion_rate": 0.31976744186046513,
+    "comma_usage_rate": 0.7441860465116279,
+    "ending_comma_rate": 0.0,
+    "comma_segment_length": 6.03,
+    "conclusion_pivot_count": 0,
+    "safe_balance_count": 0,
+    "hanja_nominalizer_density": 0.004449388209121246,
+    "lexical_diversity": 0.43325917686318133
+  },
+  "z_scores": {
+    "comma_inclusion_rate": null,
+    "comma_usage_rate": -0.0752159468438539,
+    "ending_comma_rate": null,
+    "comma_segment_length": null,
+    "hanja_nominalizer_density": -1.8516870596959585,
+    "lexical_diversity": -4.3348164627363746
+  },
+  "risk_band": "low",
+  "risk_score": 1,
+  "evidence": {
+    "conclusion_pivots": [],
+    "safe_balances": []
+  },
+  "v2_metrics": {
+    "lexical_diversity_ttr": 0.43325917686318133,
+    "lexical_density": 0.017797552836484983,
+    "ending_diversity": 0.6222222222222222,
+    "normalisation_score": 0.011627906976744186,
+    "da_streak_rate": 2,
+    "inanimate_subject_rate": 0.0,
+    "by_passive_count": 0,
+    "double_passive_count": 0,
+    "pronoun_density": 0.0,
+    "deul_overuse_rate": 0.0,
+    "relative_clause_nesting": 0,
+    "have_make_literal_count": 0,
+    "double_particle_count": 0,
+    "progressive_aspect_rate": 0.01744186046511628,
+    "antithesis_count": 1,
+    "declarative_heading_count": 0
+  },
+  "v2_interference_index": {
+    "components": {
+      "T1_inanimate_subject_rate": 0.0,
+      "T2a_by_passive_per_1k": 0.0,
+      "T2b_double_passive_per_1k": 0.0,
+      "T3_pronoun_density": 0.0,
+      "T4_deul_overuse_rate": 0.0,
+      "T5_nested_clause_count": 0,
+      "T6_have_make_per_1k": 0.0,
+      "T7_double_particle_per_1k": 0.0,
+      "T8b_progressive_rate": 0.01744186046511628
+    },
+    "weighted_total": 0.01744186046511628,
+    "n_sentences": 172,
+    "n_chars": 7979
+  },
+  "v2_z_scores": {
+    "lexical_diversity_ttr": -2.334260289210233,
+    "lexical_density": -4.031463530907357,
+    "ending_diversity": 0.6018518518518516,
+    "normalisation_score": -3.255813953488372,
+    "da_streak_rate": 2.666666666666667,
+    "inanimate_subject_rate": -1.6666666666666667,
+    "by_passive_count": -0.5,
+    "double_passive_count": -0.33333333333333337,
+    "pronoun_density": -1.2,
+    "deul_overuse_rate": -0.625,
+    "relative_clause_nesting": -0.6,
+    "have_make_literal_count": -0.5,
+    "double_particle_count": -0.4285714285714286,
+    "progressive_aspect_rate": -1.0319767441860466,
+    "antithesis_count": null,
+    "declarative_heading_count": null
+  },
+  "v2_baseline_warnings": [
+    "lexical_diversity_ttr",
+    "lexical_density",
+    "ending_diversity",
+    "normalisation_score",
+    "da_streak_rate",
+    "inanimate_subject_rate",
+    "by_passive_count",
+    "double_passive_count",
+    "pronoun_density",
+    "deul_overuse_rate",
+    "relative_clause_nesting",
+    "have_make_literal_count",
+    "double_particle_count",
+    "progressive_aspect_rate"
+  ],
+  "route_hint": "light",
+  "route_reason": "카운트형 티 0건(라우터가 세는 항목 기준) · risk_band low — 단일 콜·최소 파이프라인 권장. 카운터 밖 티는 monolith 가 룰북으로 잡는다",
+  "route_signals": {
+    "lexical_tell_count": 0,
+    "v26_tells": {},
+    "risk_band": "low",
+    "char_count": 7979
+  }
+}

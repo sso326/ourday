@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUR DAY 시안 - G4 정원 안</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .lane { position: absolute; left: 130px; width: 128px; top: 0; bottom: 0;
+    background: url("../../../../../../../../assets/pixel/garden/tiles/path.png") -64px -64px / 320px 192px repeat-y; image-rendering: pixelated; }
+  .flowers { position: absolute; width: 192px; height: 64px;
+    background: url("../../../../../../../../assets/pixel/garden/nature/flowers.png") 0 0 / 192px 64px no-repeat; image-rendering: pixelated; }
+  .tree { left: 120px; top: 330px; width: 150px; height: 150px; }
+  .me { left: 172px; top: 520px; width: 44px; height: 72px; }
+  .other { width: 44px; height: 72px; }
+  .flower { width: 40px; height: 48px; }
+  .hint { bottom: 112px; }
+  .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .info-row:first-of-type { border-top: 0; }
+  .counter { text-align: right; font-size: 0.875rem; color: var(--muted); margin-top: 4px; }
+  .area { min-height: 88px; align-items: flex-start; padding-top: 12px; }
+</style>
+</head>
+<body>
+<h1 class="page">G4 정원 안</h1>
+<p class="lead">정원 안의 평소 모습, 다시 연결하는 중, 꽃 심을 자리 고르기, 예식 정보 시트를 나란히 놓았다. 바닥과 장식 꽃은 승인된 GAR-001~003이다. 하객 아바타, 하객 꽃, 두 사람의 매화 나무, 아이콘은 승인 전이라 점선 상자로 두었다. 상세는 <code>../mockups.md</code>의 G4, G5, G9.</p>
+
+<div class="row">
+
+<figure>
+  <figcaption>1. 처음 들어온 직후<small>첫 힌트 하나만 보인다. 꽃·사진 버튼은 각 공개 때 더한다</small></figcaption>
+  <div class="phone">
+    <div class="ground"></div>
+    <div class="lane"></div>
+    <div class="flowers" style="left:16px;top:180px"></div>
+    <div class="flowers" style="left:250px;top:420px;width:96px;background-size:192px 64px"></div>
+    <div class="missing tree">매화 나무<br>(새 ID 필요)</div>
+    <div class="missing other" style="left:290px;top:210px">CHR-001</div>
+    <div class="plate" style="left:312px;top:184px">수아</div>
+    <div class="missing other" style="left:60px;top:250px">CHR-001</div>
+    <div class="plate" style="left:82px;top:224px">준호</div>
+    <div class="missing flower" style="left:70px;top:520px">INT-001</div>
+    <div class="missing flower" style="left:260px;top:540px">INT-001</div>
+    <div class="ring" style="left:280px;top:584px"></div>
+    <div class="plate" style="left:280px;top:600px">내 꽃</div>
+    <div class="missing me">CHR-001<br>나</div>
+    <div class="plate" style="left:194px;top:494px">민지</div>
+    <div class="pill">청첩장 보기</div>
+    <div class="toast hint">눌러서 움직여요</div>
+    <div class="dock">
+      <div class="btn primary"><span class="ico"></span>꽃 심기</div>
+      <div class="btn"><span class="ico"></span>사진</div>
+      <div class="btn"><span class="ico"></span>전체 보기</div>
+      <div class="btn"><span class="ico"></span>내 정보</div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption>2. 다시 연결하는 중<small>정원은 그대로 움직인다. 꽃 심기는 막고 이유를 보인다 [Q8]</small></figcaption>
+  <div class="phone">
+    <div class="ground"></div>
+    <div class="lane"></div>
+    <div class="flowers" style="left:16px;top:180px"></div>
+    <div class="missing tree">매화 나무<br>(새 ID 필요)</div>
+    <div class="missing other" style="left:290px;top:210px">CHR-001</div>
+    <div class="plate" style="left:312px;top:184px">수아</div>
+    <div class="missing me">CHR-001<br>나</div>
+    <div class="plate" style="left:194px;top:494px">민지</div>
+    <div class="chip warning"><span>(!)</span>다시 연결하는 중</div>
+    <div class="pill">청첩장 보기</div>
+    <div class="toast" style="bottom:112px;color:var(--muted);font-weight:500">연결되면 심을 수 있어요</div>
+    <div class="dock">
+      <div class="btn disabled"><span class="ico"></span>꽃 심기</div>
+      <div class="btn"><span class="ico"></span>사진</div>
+      <div class="btn"><span class="ico"></span>전체 보기</div>
+      <div class="btn"><span class="ico"></span>내 정보</div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption>3. 꽃 심을 자리 고르기<small>빈 자리는 점선 고리와 + 모양. 메시지는 선택, 60자까지 [Q2]</small></figcaption>
+  <div class="phone">
+    <div class="ground"></div>
+    <div class="lane"></div>
+    <div class="missing tree" style="top:150px">매화 나무<br>(새 ID 필요)</div>
+    <div class="spot" style="left:96px;top:340px">+</div>
+    <div class="spot" style="left:292px;top:340px">+</div>
+    <div class="missing flower" style="left:180px;top:316px">INT-001</div>
+    <div class="spot" style="left:120px;top:400px;border-style:solid;background:rgba(62,84,64,.7)">+</div>
+    <div class="spot" style="left:270px;top:400px">+</div>
+    <div class="missing me" style="top:300px;left:30px">CHR-001</div>
+    <div class="pill">청첩장 보기</div>
+    <div class="sheet">
+      <h2>이 자리에 심을까요?</h2>
+      <span class="label">메시지 (선택, 60자까지)</span>
+      <div class="field focus area">결혼 축하해요! 늘 행복하세요</div>
+      <p class="counter">14 / 60</p>
+      <div class="btn primary">심기</div>
+      <div class="btn">취소</div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption>4. 예식 정보 시트<small>"청첩장 보기"를 누르면 열린다. 연결이 끊겨도 열린다</small></figcaption>
+  <div class="phone">
+    <div class="ground dim"></div>
+    <div class="pill">청첩장 보기</div>
+    <div class="sheet">
+      <h2>예식 정보</h2>
+      <div class="info-row"><span class="meta">날짜</span><b>2027년 2월 27일 토요일</b></div>
+      <div class="info-row"><span class="meta">장소</span><b>마리아쥬스퀘어</b></div>
+      <div class="btn primary" style="margin-top:12px">청첩장 열기</div>
+      <div class="info-row" style="margin-top:16px"><span>이 정원에 남는 것과 지우는 날</span><span class="link" style="margin:0">보기</span></div>
+      <p class="meta" style="margin:0">삭제 요청 연락 창구는 R1 공개 전에 정한다</p>
+      <div class="btn" style="margin-top:12px">닫기</div>
+    </div>
+  </div>
+</figure>
+
+</div>
+
+<div class="note">
+  <p><b>이 시안에서 확인할 것</b></p>
+  <ul class="list">
+    <li>정원 위 글자가 모두 Paper 이름판 위에 있는가 (잔디 위에 글자를 바로 올리지 않음)</li>
+    <li>내 꽃을 색이 아니라 점선 고리와 "내 꽃" 글자로 알 수 있는가 (크리틱 F16)</li>
+    <li>연결 상태가 아이콘, 글자, 색 세 가지로 보이는가</li>
+    <li>행동 모음 버튼이 48px 이상이고 엄지로 누르기 쉬운가</li>
+  </ul>
+</div>
+</body>
+</html>
