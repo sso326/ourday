@@ -1,0 +1,50 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u1-first-slice",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "cicd-pipeline.md 7단계 실기기 점검, 미리보기 도메인 preview.<도메인>"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "같은 주소의 HttpOnly 쿠키와 ALLOWED_ORIGINS 출처 확인, CI 접근 권한 테스트"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "Fly 앱 비밀값(DATABASE_URL, CLIENT_IP_HASH_SECRET), .env.example, CI 비밀값 패턴 검사와 브라우저 번들 검사"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "Fly 도쿄 머신 1대 + Neon 무료 + 도메인, 월 약 9,000원 (infrastructure-specification.md 비용 표)"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "화면 문구 언어는 인프라 자원이 필요 없다"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "프로그램 기본 HOST=127.0.0.1, 운영 컨테이너만 HOST=0.0.0.0([Q4] A 승인), CI 실시간 테스트는 127.0.0.1"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "서버 기록에 guestId만 남기고 Fly 기록 보관 기간 확인(monitoring-design.md Logs)"
+    }
+  ]
+}

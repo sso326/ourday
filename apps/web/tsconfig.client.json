@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"]
+  },
+  "include": [
+    "../../shared/**/*.ts",
+    "../../units/*/domain/**/*.ts",
+    "../../units/*/client/**/*.ts",
+    "../../units/*/client/**/*.tsx",
+    "../../units/*/tests/client/**/*.ts",
+    "../../units/*/tests/client/**/*.tsx",
+    "client/**/*.ts",
+    "client/**/*.tsx"
+  ]
+}

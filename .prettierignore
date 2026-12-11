@@ -1,0 +1,21 @@
+# Generated or installed
+dist/
+node_modules/
+package-lock.json
+
+# Files that existed before the code base and are not formatted by this tool
+/README.md
+/DESIGN.md
+/PRODUCT.md
+/.claude/
+/.impeccable/
+/.mcp.json
+/_workspace/
+/aidlc/
+/aidlc.settings.local.json
+/assets/
+/docs/
+/packages/
+/scripts/
+/tests/
+/apps/web/README.md
