@@ -361,6 +361,8 @@ Review page: `docs/design-review/garden-identity/index.html`. Images come from `
 
 **The Guests Bring the Spring Rule.** The garden opens at the end of winter. Each guest's flower is the first colour in a frosted garden, and the garden thaws toward the wedding. On the wedding day the couple's tree reaches full bloom. Every seasonal change has to come from a real date or a real guest action, never from staging.
 
+**Superseded 2026-12-11.** The refined mockups dropped date-driven seasons (Q3), and the Batch 03 review followed them. The garden stays in its everyday state (sage ground, the couple's tree in bud) until Festival, when the tree reaches full bloom and petals fall on the paths. The stage table and winter ground below are kept as the rejected proposal.
+
 **Stages** (date floor or guest-flower share, whichever comes first; stages never go back):
 
 | Stage | Reached at | Garden |
@@ -374,10 +376,11 @@ The dates and shares are placeholders until the garden's opening date and the ex
 
 **Winter ground.** Winter recolours only the grass ramp, keeping the hue and lowering saturation (`#A8B99A → #C3C7BA`, with the same shift applied to every grass colour). Snow is `#FFFCF6` with a cool `#D9DBD2` lower edge. Paths, wood, paint and the wedding arch keep their colours. The arch stays dressed in every season, as the door the couple decorated.
 
-**The couple's tree.** It stands at the heart of the garden on a grass island ringed by path, opposite the entrance arch. Proposed species: plum blossom (매화), which flowers on bare dark branches at the end of winter. It is the only tree with this silhouette. It has four sprite states: bare, bud, half, full.
+**The couple's tree.** It stands at the heart of the garden on a grass island ringed by path, opposite the entrance arch. Proposed species: plum blossom (매화), which flowers on bare dark branches at the end of winter. It is the only tree with this silhouette. It has two sprite states: bud for every day (GAR-008, Batch 03 draft) and full bloom for Festival (Batch 04).
 
 **Guest flowers and my flower (F16).**
 - A guest flower is a single stem beside a small stake tied with a ribbon. The stake separates it from decorative GAR-003 clumps by shape, not colour.
+- Three kinds (tulip, daisy, freesia) differ by silhouette. The planting spot picks the kind; guests do not choose (decided 2026-12-11, INT-001).
 - My flower adds a dashed paper ring on the ground and a permanent "내 꽃" on-garden label.
 - On a return visit the camera goes to my flower after the arch.
 - Tapping any guest flower opens a paper card with the name, the message and the planting day (D-n).
