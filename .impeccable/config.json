@@ -24,6 +24,15 @@
         ],
         "createdAt": "2026-12-08T06:21:26.099Z",
         "reason": "assistant triage: L157 is the venue-screen bezel (venue-wrap outline) around a full-bleed 1920x1080 screenshot; the image is meant to touch the frame edge like a display"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/asset-review/batch-02/index.html"
+        ],
+        "createdAt": "2026-12-11T04:10:23.756Z",
+        "reason": "DESIGN.md: ivory #F5F0E6 and paper #FFFCF6 are the project's committed palette; review page matches docs/design-review pages"
       }
     ]
   }
