@@ -3,6 +3,9 @@ node_modules/
 out/
 dist/
 build/
+!apps/web/build/
+!units/*/tests/build/
+.vitest/
 coverage/
 .env
 .env.*

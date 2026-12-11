@@ -1,0 +1,182 @@
+/**
+ * C3 garden realtime channel (owner U1). Each message is published by the Unit
+ * that owns the data; the only browser-to-server message is presenceMove.
+ *
+ * Change log:
+ * - sessionClosed.reason gains OPENED_ELSEWHERE (BR5.3). Shared contract change:
+ *   the other person reviews the PR (team.md Way of Working).
+ */
+import { z } from 'zod';
+import { modeSchema, ok, err, type GuestId, type Result } from './common';
+import { avatarConfigSchema, type HttpRequest } from './guest-identity';
+
+/** World size in art px: 36 x 18 tiles of 32 px (design-system-mapping.md). */
+export const TILE_SIZE = 32;
+export const WORLD_TILES_WIDE = 36;
+export const WORLD_TILES_HIGH = 18;
+export const WORLD_WIDTH = WORLD_TILES_WIDE * TILE_SIZE;
+export const WORLD_HEIGHT = WORLD_TILES_HIGH * TILE_SIZE;
+/** Default for the configurable maxMovesPerSecond ([F2]). */
+export const DEFAULT_MAX_MOVES_PER_SECOND = 10;
+
+export const positionSchema = z.object({
+  x: z
+    .number()
+    .int()
+    .min(0)
+    .max(WORLD_WIDTH - 1),
+  y: z
+    .number()
+    .int()
+    .min(0)
+    .max(WORLD_HEIGHT - 1),
+});
+export type Position = z.infer<typeof positionSchema>;
+
+const guestIdSchema = z.string().min(1);
+
+export const SESSION_CLOSED_REASONS = [
+  'CREDENTIAL_REVOKED',
+  'GARDEN_FULL',
+  'NOT_AUTHORIZED',
+  'OPENED_ELSEWHERE',
+] as const;
+export type SessionClosedReason = (typeof SESSION_CLOSED_REASONS)[number];
+
+export const payloadSchemas = {
+  presenceMove: positionSchema,
+  presenceJoined: z.object({
+    guestId: guestIdSchema,
+    nickname: z.string(),
+    avatar: avatarConfigSchema,
+    position: positionSchema,
+  }),
+  presenceMoved: z.object({ guestId: guestIdSchema, position: positionSchema }),
+  presenceLeft: z.object({ guestId: guestIdSchema }),
+  flowerPlanted: z.object({
+    flowerId: z.string(),
+    spotId: z.string(),
+    tileX: z.number().int(),
+    tileY: z.number().int(),
+    guestId: guestIdSchema,
+    nickname: z.string(),
+    message: z.object({ messageId: z.string(), text: z.string() }).nullable(),
+  }),
+  messageUpdated: z.object({ messageId: z.string(), flowerId: z.string(), text: z.string() }),
+  /** Never carries the message text ([F1], FR7.2). Extra fields are stripped. */
+  messageHidden: z.object({ messageId: z.string(), flowerId: z.string() }),
+  messageShown: z.object({ messageId: z.string(), flowerId: z.string(), text: z.string() }),
+  /** Wedding info is not carried here. */
+  gardenStateChanged: z.object({
+    mode: modeSchema,
+    photoUploadsOpen: z.boolean(),
+    modeChangedAt: z.iso.datetime(),
+    undoableUntil: z.iso.datetime().nullable(),
+  }),
+  sessionClosed: z.object({ reason: z.enum(SESSION_CLOSED_REASONS) }),
+} as const;
+
+export type GardenMessageType = keyof typeof payloadSchemas;
+export type GardenPayload<T extends GardenMessageType> = z.infer<(typeof payloadSchemas)[T]>;
+
+/** The ten message types of the garden channel. */
+export const GARDEN_MESSAGE_TYPES = Object.keys(payloadSchemas) as GardenMessageType[];
+/** Types the server sends (every type except presenceMove). */
+export type ServerMessageType = Exclude<GardenMessageType, 'presenceMove'>;
+export const SERVER_MESSAGE_TYPES = GARDEN_MESSAGE_TYPES.filter(
+  (t): t is ServerMessageType => t !== 'presenceMove',
+);
+
+export const envelopeSchema = z.object({
+  type: z.string().min(1),
+  /** Server-assigned sequence. Receivers drop a guest's older (smaller seq) moves. */
+  seq: z.number().int().min(0),
+  sentAt: z.iso.datetime(),
+  payload: z.record(z.string(), z.unknown()),
+});
+export type Envelope = z.infer<typeof envelopeSchema>;
+
+export interface TypedEnvelope<T extends GardenMessageType> {
+  readonly type: T;
+  readonly seq: number;
+  readonly sentAt: string;
+  readonly payload: GardenPayload<T>;
+}
+
+function envelopeFor<T extends GardenMessageType>(type: T) {
+  return z.object({
+    type: z.literal(type),
+    seq: z.number().int().min(0),
+    sentAt: z.iso.datetime(),
+    payload: payloadSchemas[type],
+  });
+}
+
+/** Any server-to-browser message of the channel, validated by type. */
+export const serverMessageSchema = z.discriminatedUnion('type', [
+  envelopeFor('presenceJoined'),
+  envelopeFor('presenceMoved'),
+  envelopeFor('presenceLeft'),
+  envelopeFor('flowerPlanted'),
+  envelopeFor('messageUpdated'),
+  envelopeFor('messageHidden'),
+  envelopeFor('messageShown'),
+  envelopeFor('gardenStateChanged'),
+  envelopeFor('sessionClosed'),
+]);
+export type ServerMessage = z.infer<typeof serverMessageSchema>;
+
+/**
+ * Browser-to-server move. The server assigns seq and time, so the browser
+ * sends only the type and the position.
+ */
+export const clientMoveMessageSchema = z.object({
+  type: z.literal('presenceMove'),
+  payload: positionSchema,
+});
+export type ClientMoveMessage = z.infer<typeof clientMoveMessageSchema>;
+
+/**
+ * Builds a server message. The payload is validated and unknown fields are
+ * stripped, so for example a messageHidden can never carry the hidden text.
+ */
+export function buildServerMessage<T extends ServerMessageType>(
+  type: T,
+  payload: unknown,
+  seq: number,
+  sentAt: string,
+): Result<TypedEnvelope<T>> {
+  const parsed = payloadSchemas[type].safeParse(payload);
+  if (!parsed.success) return err('INVALID_MESSAGE', `invalid ${type} payload`);
+  return ok({ type, seq, sentAt, payload: parsed.data as GardenPayload<T> });
+}
+
+// ---------------------------------------------------------------------------
+// Channel access (shared-schema: garden-channel-access)
+// ---------------------------------------------------------------------------
+
+export const CHANNEL_ROLES = ['guest', 'venue'] as const;
+export type ChannelRole = (typeof CHANNEL_ROLES)[number];
+
+export interface ChannelGrant {
+  readonly role: ChannelRole;
+  readonly guestId: GuestId | null;
+}
+
+export interface ChannelAuthorizer {
+  readonly role: ChannelRole;
+  authorize(request: HttpRequest): Promise<Result<ChannelGrant>>;
+}
+
+/** What each role may send: guests send presenceMove only; venue screens send nothing. */
+export const ROLE_CAN_SEND: Readonly<Record<ChannelRole, readonly GardenMessageType[]>> = {
+  guest: ['presenceMove'],
+  venue: [],
+};
+
+export interface GardenChannelApi {
+  /** Errors: DUPLICATE_ROLE. Authorizers run in registration order; the first pass wins. */
+  registerChannelAuthorizer(authorizer: ChannelAuthorizer): Result<void>;
+  /** Sends sessionClosed(reason) to every connection of the guest and closes them. */
+  disconnectGuest(guestId: GuestId, reason: 'CREDENTIAL_REVOKED'): Result<{ closed: number }>;
+}

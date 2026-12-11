@@ -1,0 +1,238 @@
+/**
+ * G1 entry in front of the arch (functional-spec W1, EntrySheet state machine).
+ * Locked (no approved guest avatar) shows only "정원 준비 중이에요" (BR3.3).
+ * Success is shown only after the server said so (BR7.4).
+ */
+import { useEffect, useReducer, useRef, useState } from 'react';
+import type { GuestProfile } from '@contracts/guest-identity';
+import type { AvatarPreset } from '../../domain/avatar-options';
+import type { Boot } from '../boot';
+import { COPY, weddingDateLabel } from '../copy';
+import { ArchEntryScene } from './ArchEntryScene';
+import { AvatarCustomizeSheet, lookSummary } from './AvatarCustomizeSheet';
+import { entryReducer, initialEntryState, isReady } from './entry-state';
+import { newRegistrationKey, registerGuest, type RegisterResult } from './registration';
+
+export interface EntryScreenProps {
+  readonly boot: Boot;
+  readonly onEntered: (guest: GuestProfile, adjustedSlots: readonly string[]) => void;
+  /** Injected in tests; defaults to POST /api/guests. */
+  readonly register?: (input: Parameters<typeof registerGuest>[0]) => Promise<RegisterResult>;
+  /** How long the arch-passing scene plays before the garden opens. */
+  readonly passingMs?: number;
+}
+
+export function EntryScreen({
+  boot,
+  onEntered,
+  register = registerGuest,
+  passingMs = 700,
+}: EntryScreenProps) {
+  const presets = boot.avatars.presets;
+  const [state, dispatch] = useReducer(entryReducer, undefined, () =>
+    initialEntryState(boot.avatars.locked, presets),
+  );
+  const [customizing, setCustomizing] = useState(false);
+  const registrationKey = useRef<string | null>(null);
+  const enterButton = useRef<HTMLButtonElement>(null);
+  const presetRow = useRef<HTMLDivElement>(null);
+  const focusEnterNext = useRef(false);
+  const dateLine = weddingDateLabel(boot.gardenState?.weddingInfo.weddingDate);
+
+  useEffect(() => {
+    if (state.error?.kind === 'avatar') presetRow.current?.focus();
+  }, [state.error]);
+
+  useEffect(() => {
+    if (focusEnterNext.current) {
+      focusEnterNext.current = false;
+      enterButton.current?.focus();
+    }
+  });
+
+  useEffect(() => {
+    if (state.phase !== 'passing' || !state.entered) return;
+    const { guest, adjustedSlots } = state.entered;
+    const timer = setTimeout(() => onEntered(guest, adjustedSlots), passingMs);
+    return () => clearTimeout(timer);
+  }, [state.phase, state.entered, onEntered, passingMs]);
+
+  async function submit() {
+    if (!isReady(state) || !state.presetId || !state.parts) return;
+    dispatch({ type: 'submit' });
+    // One key per entry attempt; the same key is re-sent until it succeeds (BR4.3).
+    registrationKey.current ??= newRegistrationKey();
+    const result = await register({
+      nickname: state.nickname,
+      avatar: { presetId: state.presetId, parts: { ...state.parts } },
+      registrationKey: registrationKey.current,
+    });
+    if (result.ok) {
+      registrationKey.current = null;
+      dispatch({ type: 'succeeded', guest: result.guest, adjustedSlots: result.adjustedSlots });
+    } else {
+      dispatch({ type: 'failed', code: result.code, suggestion: result.suggestion });
+    }
+  }
+
+  const header = (
+    <header className="od-welcome" data-testid="welcome-panel">
+      {dateLine && (
+        <p className="od-welcome-date">
+          {dateLine} · {COPY.gardenName}
+        </p>
+      )}
+      <h1 className="od-welcome-title">{COPY.welcomeTitle}</h1>
+    </header>
+  );
+
+  if (state.phase === 'locked') {
+    return (
+      <div className="od-entry" data-testid="entry-screen">
+        {header}
+        <ArchEntryScene boot={boot} parts={null} passing={false} avatarLabel="" />
+        <section className="od-entry-locked" role="status" data-testid="entry-locked">
+          <p className="od-entry-locked-title">{COPY.preparing}</p>
+          <p className="od-entry-locked-detail">{COPY.preparingDetail}</p>
+        </section>
+      </div>
+    );
+  }
+
+  const submitting = state.phase === 'submitting';
+  const passing = state.phase === 'passing';
+  const preset = presets.find((p) => p.id === state.presetId);
+
+  return (
+    <div className="od-entry" data-testid="entry-screen">
+      {header}
+      <ArchEntryScene
+        boot={boot}
+        parts={state.parts}
+        passing={passing}
+        avatarLabel={state.parts ? lookSummary(state.parts) : ''}
+      />
+      {passing && (
+        <p className="od-passing" role="status" data-testid="arch-passing">
+          {COPY.passing}
+        </p>
+      )}
+
+      <section className="od-entry-sheet" data-testid="entry-sheet" aria-label={COPY.enter}>
+        <div
+          ref={presetRow}
+          role="radiogroup"
+          aria-label={COPY.presetGroup}
+          className="od-preset-row"
+          tabIndex={-1}
+          data-testid="preset-row"
+        >
+          {presets.map((p: AvatarPreset) => {
+            const selected = p.id === state.presetId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={p.labelKo}
+                className={`od-preset${selected ? ' od-preset--selected' : ''}`}
+                data-testid={`preset-${p.id}`}
+                disabled={submitting || passing}
+                onClick={() => dispatch({ type: 'choosePreset', preset: p })}
+              >
+                <span className="od-preset-label">{p.labelKo}</span>
+                {selected && <span className="od-preset-mark">{COPY.selectedMark}</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          className="od-link-button"
+          data-testid="customize-button"
+          disabled={submitting || passing}
+          onClick={() => setCustomizing(true)}
+        >
+          {COPY.customize}
+        </button>
+
+        <label className="od-field" htmlFor="od-nickname">
+          <span className="od-field-label">{COPY.nameLabel}</span>
+          <input
+            id="od-nickname"
+            className="od-input"
+            data-testid="nickname-input"
+            value={state.nickname}
+            autoComplete="off"
+            enterKeyHint="go"
+            aria-describedby="od-nickname-hint"
+            aria-invalid={state.error?.kind === 'name' || state.error?.kind === 'taken'}
+            readOnly={submitting || passing}
+            onFocus={() => setCustomizing(false)}
+            onChange={(event) => dispatch({ type: 'typeName', nickname: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void submit();
+            }}
+          />
+          <span id="od-nickname-hint" className="od-field-hint">
+            {COPY.nameHint}
+          </span>
+        </label>
+
+        {state.error && (
+          <div className="od-entry-error" role="alert" data-testid="entry-error">
+            <p>{state.error.text}</p>
+            {state.error.kind === 'taken' && state.error.suggestion && (
+              <button
+                type="button"
+                className="od-suggestion"
+                data-testid="suggestion-button"
+                onClick={() => {
+                  if (state.error?.kind !== 'taken' || !state.error.suggestion) return;
+                  focusEnterNext.current = true;
+                  dispatch({ type: 'useSuggestion', suggestion: state.error.suggestion });
+                }}
+              >
+                {state.error.suggestion}
+              </button>
+            )}
+            {state.error.kind === 'general' && state.error.retry && (
+              <button
+                type="button"
+                className="od-secondary-button"
+                data-testid="retry-button"
+                onClick={() => void submit()}
+              >
+                {COPY.retry}
+              </button>
+            )}
+          </div>
+        )}
+
+        <button
+          ref={enterButton}
+          type="button"
+          className="od-primary-button"
+          data-testid="enter-button"
+          disabled={!isReady(state) || submitting || passing}
+          aria-busy={submitting}
+          onClick={() => void submit()}
+        >
+          {submitting ? COPY.entering : COPY.enter}
+        </button>
+      </section>
+
+      {customizing && state.parts && preset && (
+        <AvatarCustomizeSheet
+          availability={boot.avatars}
+          parts={state.parts}
+          onChange={(slot, value) => dispatch({ type: 'setPart', slot, value })}
+          onReset={() => dispatch({ type: 'resetParts', preset })}
+          onClose={() => setCustomizing(false)}
+        />
+      )}
+    </div>
+  );
+}

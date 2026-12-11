@@ -1,0 +1,27 @@
+# Keep the build context small and free of secrets.
+.git
+.github
+node_modules
+dist
+coverage
+
+# Secrets never enter the image (only the value-less example may).
+.env
+.env.*
+!.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Workflow records, notes and tooling are not part of the app.
+aidlc
+.claude
+.impeccable
+.mcp.json
+_workspace
+docs
+packages
+scripts
+tests
+*.md

@@ -1,0 +1,49 @@
+{
+  "name": "ourday",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OUR DAY wedding garden web app",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run build && node dist/main.js",
+    "build": "vite build --config apps/web/vite.config.ts && vite build --config apps/web/vite.config.ts --ssr",
+    "start": "node dist/main.js",
+    "migrate": "node dist/migrate.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.client.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test:u1": "vitest run shared/contracts units/u1-first-slice"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.3.8",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "phaser": "^3.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10.16.0",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.2"
+  }
+}
