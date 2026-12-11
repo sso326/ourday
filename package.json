@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.client.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:u1": "vitest run shared/contracts units/u1-first-slice"
+    "test:u1": "vitest run shared/contracts units/u1-first-slice",
+    "test:u3": "vitest run units/u3-admin-core"
   },
   "dependencies": {
     "@fastify/websocket": "^11.3.8",

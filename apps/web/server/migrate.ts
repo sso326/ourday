@@ -1,12 +1,13 @@
 /**
  * Applies the SQL migrations (Fly `release_command`, `npm run migrate`).
- * The build copies them to dist/migrations next to this file.
+ * The build copies every Unit's migration files (U1, U3) into dist/migrations
+ * next to this file (see migrations.ts and vite.config.ts).
  * Needs DATABASE_URL; prints only migration versions.
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPgDatabase } from '../../../units/u1-first-slice/server/db/database';
-import { applyMigrations } from '../../../units/u1-first-slice/server/db/migrate';
+import { applyMigrationDirs } from './migrations';
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), 'migrations');
 
@@ -22,7 +23,7 @@ async function run(): Promise<number> {
     logger: { warn: (obj, msg) => console.warn(msg ?? 'database warning', JSON.stringify(obj)) },
   });
   try {
-    const result = await applyMigrations(db, migrationsDir);
+    const result = await applyMigrationDirs(db, [migrationsDir]);
     if (!result.ok) {
       console.error(`migration failed: ${result.error.code} ${result.error.message}`);
       return 1;

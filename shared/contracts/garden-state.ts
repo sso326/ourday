@@ -33,12 +33,23 @@ export interface GardenStateReader {
   getGardenState(): Promise<Result<GardenState>>;
 }
 
-/** Implemented by U3 (GardenOperations). Listed here so the shape is fixed. */
+/**
+ * Implemented by U3 (GardenOperations). Listed here so the shape is fixed.
+ * Callers pass an adminId only after C6 requireAdmin passed; an empty adminId is NOT_ADMIN.
+ * A request that changes nothing (same mode, same switch value) succeeds with the
+ * current state and sends no gardenStateChanged.
+ *
+ * Change log (U3 functional design review, Major 2): UNDO_WINDOW_CLOSED moved from
+ * changeMode to the new undoModeChange; updateWeddingInfo answers NOT_SUPPORTED in R1
+ * (wedding info comes from server configuration only, U3 BR3.4).
+ */
 export interface GardenStateWriter {
-  /** Errors: NOT_ADMIN, MODE_TRANSITION_NOT_ALLOWED, UNDO_WINDOW_CLOSED. */
+  /** Errors: NOT_ADMIN, MODE_TRANSITION_NOT_ALLOWED. */
   changeMode(adminId: AdminId, to: Mode): Promise<Result<GardenState>>;
+  /** Undoes a Festival start or end within one minute. Errors: NOT_ADMIN, UNDO_WINDOW_CLOSED. */
+  undoModeChange(adminId: AdminId): Promise<Result<GardenState>>;
   /** Errors: NOT_ADMIN. */
   setPhotoUploadsOpen(adminId: AdminId, open: boolean): Promise<Result<GardenState>>;
-  /** Errors: NOT_ADMIN, INVALID_INPUT. */
+  /** Errors: NOT_ADMIN, INVALID_INPUT, NOT_SUPPORTED (R1 always answers NOT_SUPPORTED). */
   updateWeddingInfo(adminId: AdminId, info: WeddingInfo): Promise<Result<GardenState>>;
 }

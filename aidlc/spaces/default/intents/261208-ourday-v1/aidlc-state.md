@@ -40,7 +40,7 @@
 - **In Progress**: code-generation
 
 ## Runtime State
-- **Revision Count**: 2
+- **Revision Count**: 3
 - **Construction Checkpoints**: enabled
 - **Construction Iteration**: unit-major
 - **Construction Execution**: serial
@@ -50,6 +50,24 @@
 - **Skeleton Stance**: scope-dependent
 
 - **Unit Gate Rhythm**: unit-end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -128,8 +146,8 @@
 <!-- Derived, engine-owned projection; routing ignores hand edits. -->
 | unit | owner | functional-design | infrastructure-design | code-generation | gate |
 | --- | --- | --- | --- | --- | --- |
-| u1-first-slice | 소정 | [x] | [x] | [x] | [x] |
-| u3-admin-core | - | [ ] | [ ] | [ ] | [ ] |
+| u1-first-slice | - | [x] | [x] | [x] | [x] |
+| u3-admin-core | 소정 김 | [x] | [x] | [x] | [x] |
 | u2-guest-entry | - | [ ] | [ ] | [ ] | [ ] |
 | u4-flowers-messages | - | [ ] | [ ] | [ ] | [ ] |
 | u5-photos | - | [ ] | [ ] | [ ] | [ ] |
@@ -141,7 +159,7 @@
 - **Current Stage**: code-generation
 - **Next Stage**: infrastructure-design
 - **Status**: Running
-- **Last Updated**: 2026-12-11T03:24:17Z
+- **Last Updated**: 2026-12-11T09:27:10Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning

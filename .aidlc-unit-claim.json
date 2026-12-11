@@ -11,7 +11,9 @@
   "base_oid": "87e41f3137dca7cf4001d5488b4358ed299e6701",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u3-admin-core",
-  "predecessor_oid": null,
+  "predecessor_oid": "3045b26010a19c4e74bf3187015fe4a2877b22dc",
   "gate_rhythm": "unit-end",
-  "audit_shard": "nx-306659-f1fc9ade55f8.md"
+  "audit_shard": "nx-306659-f1fc9ade55f8.md",
+  "candidate_tree_oid": "2c18b964e5d124f73c28b745e3dfaacf34f38367",
+  "candidate_head_oid": "0ceb4dab9dbf1b9aa3f7f86ca1b146eeebe66a76"
 }
