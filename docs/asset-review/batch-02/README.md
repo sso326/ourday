@@ -1,6 +1,6 @@
 # Batch 02 — Hybrid Avatar Starter Kit: 검수 자료
 
-- **상태:** CHR-001~005는 2026-12-11 두 분이 승인했습니다. CHR-006(소품)은 같은 날 새 ID로 넣고 승인해서 프리셋 4개가 모두 화면에 나옵니다. CHR-007(그림자 마스크)은 아직 draft라 그림자는 그리지 않습니다(`canCompose()`와 정원 렌더러가 승인 ID만 씀).
+- **상태:** Batch 02의 CHR-001~007을 2026-12-11 두 분이 모두 승인했습니다. 프리셋 4개가 모두 정원 화면에 나오고 아바타 발밑에 그림자가 깔립니다.
 - **근거:** `.impeccable/surfaces/garden-avatar.md` §6(2026-12-09 승인), `docs/ASSET_PRODUCTION_GUIDE.md` §5·§10, `DESIGN.md`(Garden viewport, Color over the garden, Avatars)
 - **승인:** Product Owner(신부)와 Technical Lead(신랑 진용)가 함께 검토합니다. AI가 만든 에셋은 자동으로 승인되지 않습니다.
 - **움직이는 검수 페이지:** 이 폴더의 `index.html`. O-2와 O-8 두 안을 나란히 움직여 보여 줍니다.
@@ -18,9 +18,9 @@
 | CHR-004 | `assets/pixel/characters/outfits/{outfit}-{color}.png` | 16 | 재킷 정장, 원피스, 니트와 슬랙스, 한복 × 포레스트, 로즈, 버터, 차콜 | approved |
 | CHR-005 | `assets/pixel/characters/animations/avatar-animations.json` | 1 | 시트 배치, 대기·걷기 프레임과 시간, 몸 들썩임 표, 쌓는 순서 | approved |
 | CHR-006 | `assets/pixel/characters/accessories/{glasses,scarf,corsage}.png` | 3 | 동그란 안경, 목도리, 꽃 코르사주 | approved |
-| CHR-007 | `assets/pixel/characters/shadows/avatar-shadow-{grass,path}.png` | 2 | 그림자 마스크. 잔디용 `#8C9F7E`, 길용 `#D2BF98` | draft |
+| CHR-007 | `assets/pixel/characters/shadows/avatar-shadow-{grass,path}.png` | 2 | 그림자 마스크. 잔디용 `#8C9F7E`, 길용 `#D2BF98` | approved |
 
-- CHR-006과 CHR-007은 O-7에 따라 2026-12-11 새 ID로 카탈로그에 넣었습니다. CHR-006은 같은 날 승인했습니다. 그림자 마스크는 정원 렌더러(`client/garden/garden-scene.ts`)가 아바타 발밑에 깔고 발밑 칸이 잔디인지 길인지에 따라 마스크를 바꿉니다. CHR-007이 승인되어야 실제로 그려집니다.
+- CHR-006과 CHR-007은 O-7에 따라 2026-12-11 새 ID로 카탈로그에 넣었습니다. 두 항목 모두 같은 날 승인했습니다. 그림자 마스크는 정원 렌더러(`client/garden/garden-scene.ts`)가 아바타 발밑에 깔고 발밑 칸이 잔디인지 길인지에 따라 마스크를 바꿉니다.
 - 그림자 마스크의 경로는 §6에서 "Batch 02 그림자 시트 결정을 따름"으로 비워 두었습니다. `shadows/` 폴더는 이번에 정한 제안 경로입니다.
 - 모든 파일은 `scripts/assets/generate-avatar-starter-kit.mjs`가 코드로 그립니다. Batch 01처럼 외부 라이브러리 없이 Node만 쓰고 다시 실행해도 바이트 단위로 같은 파일이 나옵니다(확인함). 색 변형은 기준 색 단계로 한 번 그린 뒤 같은 스크립트가 바꿔 칠해 만듭니다.
 
@@ -185,8 +185,9 @@ Batch 01과 같은 문구를 적었습니다.
 - **O-7:** CHR-006(소품)과 CHR-007(그림자 마스크)을 새 ID로 둡니다. 처음에는 둘 다 draft로 카탈로그에 넣었고 그림자 폴더는 `assets/pixel/characters/shadows/`입니다. UI-001(돌려 보기·처음으로·체크 아이콘)은 가이드대로 Batch 03에서 만듭니다.
 - **Batch 02 승인:** CHR-001~005를 `approved`로 바꿨습니다.
 - **CHR-006 승인:** 같은 날 `approved`로 바꿨습니다. 이제 프리셋 2~4도 화면에 나옵니다.
+- **CHR-007 승인:** 렌더러가 그림자를 그리도록 고친 뒤 같은 날 `approved`로 바꿨습니다.
 - **아바타 팔레트:** 위 표 그대로 채택했습니다.
 
 남은 일:
 
-1. **CHR-007 승인:** 렌더러는 그림자를 그릴 준비가 됐습니다. 승인하면 미리보기 배포에 그림자가 나오고 휴대폰으로 잔디와 길 위의 그림자를 확인합니다.
+1. **휴대폰 확인:** 미리보기 배포에서 잔디와 길 위의 그림자가 잘 보이는지 두 분이 휴대폰으로 확인합니다. 이 컴퓨터에서는 앱을 띄워 그림자를 직접 보지 못했습니다.
