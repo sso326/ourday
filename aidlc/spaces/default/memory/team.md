@@ -21,6 +21,8 @@
 - 승인된 Inception 산출물 없이 애플리케이션 구현을 시작하지 않는다. (Source-derived: project.md)
 - **Integration branch**: main
 
+- Unit 작업은 squash가 아니라 일반 merge로 `main`에 넣는다. GitHub에서 PR을 squash 병합하지 않고, AI-DLC 절차(`aidlc unit publish` → 리드가 `main` 작업 폴더에서 `aidlc unit pin` → `aidlc unit land`)를 따른다. 그래야 Unit 커밋이 `main` 이력에 남아 AI-DLC가 병합을 알아본다. Unit이 아닌 작은 작업 브랜치(계약 변경, 설정 정리 등)는 지금처럼 squash 병합한다. (결정 2026-12-11, U1 squash 병합 뒤 작업 폴더가 풀리지 않은 일에서) (learned 2026-12-11) <!-- cid:261208-ourday-v1:code-generation:b27df64db90a92476283e939fcaa8160e9223b6e3a06cc3aac7d5f39e6d99d6a -->
+
 ## Walking Skeleton
 
 - 처음부터 끝까지 이어지는 가장 얇은 조각을 먼저 두 사람이 함께 만든다. 범위는 "청첩장 서비스 안의 정원 링크 → 정원 입장 → 두 사람이 서로 움직이는 모습 보기"까지다. (결정 Q5, Source-derived: DL-26, DL-33, intent-backlog IB-00)
