@@ -376,7 +376,7 @@ The dates and shares are placeholders until the garden's opening date and the ex
 
 **Winter ground.** Winter recolours only the grass ramp, keeping the hue and lowering saturation (`#A8B99A → #C3C7BA`, with the same shift applied to every grass colour). Snow is `#FFFCF6` with a cool `#D9DBD2` lower edge. Paths, wood, paint and the wedding arch keep their colours. The arch stays dressed in every season, as the door the couple decorated.
 
-**The couple's tree.** It stands at the heart of the garden on a grass island ringed by path, opposite the entrance arch. Proposed species: plum blossom (매화), which flowers on bare dark branches at the end of winter. It is the only tree with this silhouette. It has two sprite states: bud for every day (GAR-008, Batch 03 draft) and full bloom for Festival (Batch 04).
+**The couple's tree.** It stands at the heart of the garden on a grass island ringed by path, opposite the entrance arch. Proposed species: plum blossom (매화), which flowers on bare dark branches at the end of winter. It is the only tree with this silhouette. It has two sprite states: bud for every day (GAR-008, approved 2026-12-11) and full bloom for Festival (Batch 04).
 
 **Guest flowers and my flower (F16).**
 - A guest flower is a single stem beside a small stake tied with a ribbon. The stake separates it from decorative GAR-003 clumps by shape, not colour.

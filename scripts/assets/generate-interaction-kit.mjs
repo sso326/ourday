@@ -3,7 +3,7 @@
 // Scope decided 2026-12-11 (docs/asset-review/batch-03/README.md): only what
 // R1 needs. Hearts and sparkles (INT-003) and badges (INT-004) wait for R2.
 //
-// Production files (catalog status: draft — not approved for application use):
+// Production files (catalog status: approved 2026-12-11 by the project owners):
 //   assets/pixel/interactions/flowers/guest-flowers.png   INT-001  96 x 32, 3 kinds
 //   assets/pixel/garden/landmarks/couple-plum-tree.png    GAR-008  96 x 96, bud state
 //   assets/ui/bubbles/tail-{down,up,side}.svg             INT-002  card tails
@@ -322,7 +322,7 @@ save(`${REVIEW}/guest-flowers@6x.png`, flowerSheet.scale(6));
 </head>
 <body>
 <main>
-  <p class="status">Draft · 승인 전 · 화면에 쓰지 않음</p>
+  <p class="status">승인 · 2026-12-11</p>
   <h1>Batch 03 검수: 하객 꽃, 두 사람의 매화, UI 아이콘, 꽃 카드 말풍선</h1>
   <p>R1에 필요한 것만 그렸습니다(2026-12-11 결정). 하트·반짝임(INT-003)과 배지(INT-004)는 R2로 미뤘습니다.</p>
   <p class="meta">생성: node scripts/assets/generate-interaction-kit.mjs · 자세한 내용은 같은 폴더의 README.md</p>
