@@ -76,7 +76,7 @@ describe('US1.1 링크로 정원 입구에 도착하기', () => {
   });
 
   it('AC1.1.3 Given 아치 앞 화면, When 서버가 내는 문구를 보면, Then 문구가 한국어다', async () => {
-    server = await startTestServer({ catalog: 'real' });
+    server = await startTestServer({ catalog: 'locked' });
     const page = await sendHttp(`${server.baseUrl}/garden`);
 
     expect(page.text).toMatch(/<html[^>]*lang="ko"/);

@@ -1,6 +1,6 @@
 # Batch 02 — Hybrid Avatar Starter Kit: 검수 자료
 
-- **상태:** Draft. 파일은 모두 만들었지만 승인된 에셋은 아닙니다. 승인 전까지 화면에 나오지 않습니다(`canCompose()`가 승인 ID만 통과시킴).
+- **상태:** CHR-001~005는 2026-12-11 두 분이 승인했습니다. CHR-006(소품)과 CHR-007(그림자 마스크)은 같은 날 새 ID로 카탈로그에 넣었지만 아직 draft입니다. `canCompose()`가 승인 ID만 통과시키므로 지금 화면에는 소품이 없는 프리셋 1만 나옵니다.
 - **근거:** `.impeccable/surfaces/garden-avatar.md` §6(2026-12-09 승인), `docs/ASSET_PRODUCTION_GUIDE.md` §5·§10, `DESIGN.md`(Garden viewport, Color over the garden, Avatars)
 - **승인:** Product Owner(신부)와 Technical Lead(신랑 진용)가 함께 검토합니다. AI가 만든 에셋은 자동으로 승인되지 않습니다.
 - **움직이는 검수 페이지:** 이 폴더의 `index.html`. O-2와 O-8 두 안을 나란히 움직여 보여 줍니다.
@@ -12,15 +12,15 @@
 
 | ID | 경로 | 파일 | 내용 | 카탈로그 |
 |---|---|---|---|---|
-| CHR-001 | `assets/pixel/characters/base/body-skin-{1..4}.png` | 4 | 몸체 1종 × 피부색 4단계. 기본 속옷(아이보리)과 신발 포함 | draft |
-| CHR-002 | `assets/pixel/characters/hair/{style}-{color}-{front\|back}.png` | 32 | 짧은 커트, 웨이브 단발, 긴 생머리, 올림머리 × 검정, 짙은 갈색, 밝은 갈색, 은발 × 앞층·뒤층 | draft |
-| CHR-003 | `assets/pixel/characters/faces/face-01.png` | 1 | 점 눈과 작은 입. 앞·오른쪽만 있고 뒤는 비어 있음 | draft |
-| CHR-004 | `assets/pixel/characters/outfits/{outfit}-{color}.png` | 16 | 재킷 정장, 원피스, 니트와 슬랙스, 한복 × 포레스트, 로즈, 버터, 차콜 | draft |
-| CHR-005 | `assets/pixel/characters/animations/avatar-animations.json` | 1 | 시트 배치, 대기·걷기 프레임과 시간, 몸 들썩임 표, 쌓는 순서 | draft |
-| CHR-006 (제안) | `assets/pixel/characters/accessories/{glasses,scarf,corsage}.png` | 3 | 동그란 안경, 목도리, 꽃 코르사주 | **등록 안 함** |
-| CHR-007 (제안) | `assets/pixel/characters/shadows/avatar-shadow-{grass,path}.png` | 2 | 그림자 마스크. 잔디용 `#8C9F7E`, 길용 `#D2BF98` | **등록 안 함** |
+| CHR-001 | `assets/pixel/characters/base/body-skin-{1..4}.png` | 4 | 몸체 1종 × 피부색 4단계. 기본 속옷(아이보리)과 신발 포함 | approved |
+| CHR-002 | `assets/pixel/characters/hair/{style}-{color}-{front\|back}.png` | 32 | 짧은 커트, 웨이브 단발, 긴 생머리, 올림머리 × 검정, 짙은 갈색, 밝은 갈색, 은발 × 앞층·뒤층 | approved |
+| CHR-003 | `assets/pixel/characters/faces/face-01.png` | 1 | 점 눈과 작은 입. 앞·오른쪽만 있고 뒤는 비어 있음 | approved |
+| CHR-004 | `assets/pixel/characters/outfits/{outfit}-{color}.png` | 16 | 재킷 정장, 원피스, 니트와 슬랙스, 한복 × 포레스트, 로즈, 버터, 차콜 | approved |
+| CHR-005 | `assets/pixel/characters/animations/avatar-animations.json` | 1 | 시트 배치, 대기·걷기 프레임과 시간, 몸 들썩임 표, 쌓는 순서 | approved |
+| CHR-006 | `assets/pixel/characters/accessories/{glasses,scarf,corsage}.png` | 3 | 동그란 안경, 목도리, 꽃 코르사주 | draft |
+| CHR-007 | `assets/pixel/characters/shadows/avatar-shadow-{grass,path}.png` | 2 | 그림자 마스크. 잔디용 `#8C9F7E`, 길용 `#D2BF98` | draft |
 
-- CHR-006과 CHR-007은 O-7에 따라 두 분이 새 ID를 승인한 뒤에 카탈로그에 넣습니다. 이번에는 파일만 만들었습니다(2026-12-11 결정). `avatarLayers()`는 소품을 CHR-006으로 찾으므로, 소품이 있는 프리셋(2, 3, 4)은 CHR-006이 승인되기 전까지 화면에 나오지 않습니다.
+- CHR-006과 CHR-007은 O-7에 따라 2026-12-11 새 ID로 카탈로그에 넣었습니다. 그림 승인은 따로 받습니다. `avatarLayers()`는 소품을 CHR-006으로 찾으므로, 소품이 있는 프리셋(2, 3, 4)은 CHR-006이 승인되기 전까지 화면에 나오지 않습니다. 그림자 마스크는 아직 읽는 코드가 없습니다.
 - 그림자 마스크의 경로는 §6에서 "Batch 02 그림자 시트 결정을 따름"으로 비워 두었습니다. `shadows/` 폴더는 이번에 정한 제안 경로입니다.
 - 모든 파일은 `scripts/assets/generate-avatar-starter-kit.mjs`가 코드로 그립니다. Batch 01처럼 외부 라이브러리 없이 Node만 쓰고 다시 실행해도 바이트 단위로 같은 파일이 나옵니다(확인함). 색 변형은 기준 색 단계로 한 번 그린 뒤 같은 스크립트가 바꿔 칠해 만듭니다.
 
@@ -52,7 +52,7 @@ node scripts/assets/generate-avatar-starter-kit.mjs
 
 ## O-2 한복: 두 안 비교
 
-두 안은 긴 치마 실루엣이 같습니다. 어느 쪽을 골라도 다리를 덮는 치마와 걷기 그림 양은 같고 다른 것은 윗옷 장식입니다.
+두 안은 긴 치마 실루엣이 같습니다. 어느 쪽을 골라도 다리를 덮는 치마와 걷기 그림 양은 같고 윗옷 장식만 다릅니다.
 
 | | 한복안 | 블라우스·롱스커트안 |
 |---|---|---|
@@ -108,7 +108,7 @@ O-8은 "실제 휴대폰에서 보고 정한다"로 승인되었습니다. `inde
 - `layer-sheets@2x.png`: 레이어 시트 원본을 기준 색으로 늘어놓았습니다. 몸체, 얼굴, 헤어 4종(뒤층, 앞층), 옷 4종, 소품 3종 순서입니다.
 - `preview/`: `index.html`이 읽는 합성 시트입니다(프리셋 × A·B안, O-2 두 안 × 4색).
 
-## 제안 팔레트 (Proposed, 확정 아님)
+## 아바타 팔레트 (2026-12-11 채택)
 
 단계는 밝은 면, 기본, 그늘, 외곽선 순서입니다. ★는 DESIGN.md 색 그대로입니다.
 
@@ -135,7 +135,7 @@ O-8은 "실제 휴대폰에서 보고 정한다"로 승인되었습니다. `inde
 
 - 정장 바지는 같은 색을 한 단계 어둡게 썼습니다. 로즈 정장 바지는 분홍빛이 남습니다.
 - 목도리는 옷 4색 어느 것과도 겹치지 않게 따로 고른 팥색입니다. 하객이 목도리 색은 고르지 못합니다.
-- 피부색 4단계는 이번에 새로 고른 값입니다. 두 분이 실제 화면에서 확인해 주셔야 합니다.
+- 피부색 4단계와 차콜은 이번에 새로 고른 값이고 2026-12-11 두 분이 이 표 그대로 채택했습니다. 앞으로 만드는 아바타 에셋은 이 값을 씁니다.
 
 ## 자체 점검 (승인 아님)
 
@@ -177,14 +177,16 @@ Batch 01과 같은 문구를 적었습니다.
 
 ## 결정한 것과 남은 것
 
-결정함(2026-12-11):
+결정함(2026-12-11, 두 분 공동):
 
 - **O-2:** 한복안
 - **O-8 머리 비율:** A안(약 2.5등신)
 - **O-8 프레임 시간:** A안(대기 500ms, 걷기 150ms)
+- **O-7:** CHR-006(소품)과 CHR-007(그림자 마스크)을 새 ID로 둡니다. 둘 다 draft로 카탈로그에 넣었고 그림자 폴더는 `assets/pixel/characters/shadows/`입니다. UI-001(돌려 보기·처음으로·체크 아이콘)은 가이드대로 Batch 03에서 만듭니다.
+- **Batch 02 승인:** CHR-001~005를 `approved`로 바꿨습니다.
+- **아바타 팔레트:** 위 표 그대로 채택했습니다.
 
-두 분이 결정할 것:
+남은 일:
 
-1. **O-7:** CHR-006(소품)과 CHR-007(그림자 마스크)을 새 ID로 둘지. 승인하면 카탈로그에 넣고 그림자 경로(`shadows/`)도 함께 정합니다. 승인 전에는 소품이 있는 프리셋 2~4가 화면에 나오지 않습니다.
-2. **Batch 02 승인:** CHR-001~005를 `approved`로 바꿀지. 일부만 승인할 수도 있습니다. 복사 단계는 여러 파일 항목을 다룰 수 있게 고쳤습니다.
-3. **제안 팔레트:** 피부색 4단계와 새 색 차콜을 기준으로 쓸지
+1. **CHR-006 승인:** 승인하면 프리셋 2~4가 화면에 나옵니다.
+2. **CHR-007 승인과 그림자 그리기:** 렌더러가 아바타 발밑에 마스크를 깔도록 만든 뒤 승인합니다.

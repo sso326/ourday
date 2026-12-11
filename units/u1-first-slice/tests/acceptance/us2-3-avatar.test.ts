@@ -94,7 +94,7 @@ describe('US2.3 아바타 고르기', () => {
   });
 
   it('AC2.3.3 Given 하객 아바타가 승인되기 전 Then 입장 화면이 잠기고 서버도 등록을 받지 않는다', async () => {
-    server = await startTestServer({ catalog: 'real' });
+    server = await startTestServer({ catalog: 'locked' });
     const page = await sendHttp(`${server.baseUrl}/garden`);
     const boot = readBoot(page.text) as Boot;
     const result = await registerGuest(server, { nickname: '민지' });
