@@ -6,7 +6,7 @@ import {
 } from '../../domain/avatar-catalog';
 import { AVATAR_PRESETS } from '../../domain/avatar-options';
 import { validateAvatar } from '../../domain/avatar-validation';
-import { loadRealCatalog, loadTestCatalog } from '../support/test-catalog';
+import { loadLockedCatalog, loadRealCatalog, loadTestCatalog } from '../support/test-catalog';
 
 const preset1 = AVATAR_PRESETS[0]!;
 
@@ -16,11 +16,18 @@ function catalogWithout(id: string): AssetCatalog {
 }
 
 describe('BR3.3 avatar availability from the catalog', () => {
-  it('is locked with the real catalog today (no CHR asset approved)', () => {
-    const availability = buildAvatarAvailability(loadRealCatalog());
+  it('is locked while no CHR asset is approved', () => {
+    const availability = buildAvatarAvailability(loadLockedCatalog());
     expect(availability.locked).toBe(true);
     expect(availability.presets).toEqual([]);
     expect(Object.values(availability.options).every((list) => list.length === 0)).toBe(true);
+  });
+
+  it('opens only the accessory-free preset with the real catalog (CHR-006 still draft)', () => {
+    const availability = buildAvatarAvailability(loadRealCatalog());
+    expect(availability.locked).toBe(false);
+    expect(availability.presets.map((p) => p.id)).toEqual(['preset-1']);
+    expect(availability.options.accessory.map((o) => o.id)).toEqual(['none']);
   });
 
   it('opens all four presets when every CHR asset is approved', () => {
@@ -112,7 +119,7 @@ describe('BR3.1-BR3.2 validateAvatar', () => {
   });
 
   it('returns AVATARS_UNAVAILABLE while locked', () => {
-    const locked = buildAvatarAvailability(loadRealCatalog());
+    const locked = buildAvatarAvailability(loadLockedCatalog());
     expect(
       validateAvatar({ presetId: 'preset-1', parts: { ...preset1.parts } }, locked),
     ).toMatchObject({

@@ -8,7 +8,7 @@ import type { GardenState, GardenStateReader } from '@contracts/garden-state';
 import { AVATAR_PRESETS } from '../../domain/avatar-options';
 import { createU1ServerModule, type U1ServerModule } from '../../server/u1-server-module';
 import { ManualClock } from './manual-clock';
-import { loadRealCatalog, loadTestCatalog } from './test-catalog';
+import { loadLockedCatalog, loadRealCatalog, loadTestCatalog } from './test-catalog';
 import { createTestDatabase, type TestDatabase } from './test-db';
 
 /** The only origin the test server accepts (BR4.8). */
@@ -44,14 +44,22 @@ export interface TestServer {
 }
 
 export interface StartOptions {
-  /** 'with-avatars' (default) uses the test catalog; 'real' uses assets/asset-catalog.json. */
-  catalog?: 'with-avatars' | 'real';
+  /**
+   * 'with-avatars' (default) uses the test catalog; 'real' uses assets/asset-catalog.json;
+   * 'locked' is the real catalog with no guest avatar approved (BR3.3).
+   */
+  catalog?: 'with-avatars' | 'real' | 'locked';
 }
 
 export async function startTestServer(options: StartOptions = {}): Promise<TestServer> {
   const db = await createTestDatabase();
   const clock = new ManualClock();
-  const catalog = options.catalog === 'real' ? loadRealCatalog() : loadTestCatalog();
+  const catalog =
+    options.catalog === 'real'
+      ? loadRealCatalog()
+      : options.catalog === 'locked'
+        ? loadLockedCatalog()
+        : loadTestCatalog();
   const gardenState: GardenStateReader = {
     getGardenState: async () => ok(TEST_GARDEN_STATE),
   };

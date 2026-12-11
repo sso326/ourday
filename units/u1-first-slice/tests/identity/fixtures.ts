@@ -8,7 +8,7 @@ import {
   type RegistrationRequest,
 } from '../../server/identity/registration-service';
 import { ManualClock } from '../support/manual-clock';
-import { loadRealCatalog, loadTestCatalog } from '../support/test-catalog';
+import { loadLockedCatalog, loadRealCatalog, loadTestCatalog } from '../support/test-catalog';
 import { createTestDatabase, type TestDatabase } from '../support/test-db';
 
 export const IP_SECRET = 'test-only-ip-secret';
@@ -39,12 +39,16 @@ export interface IdentityFixture {
 }
 
 export async function identityFixture(
-  catalog: 'with-avatars' | 'real' = 'with-avatars',
+  catalog: 'with-avatars' | 'real' | 'locked' = 'with-avatars',
 ): Promise<IdentityFixture> {
   const db = await createTestDatabase();
   const clock = new ManualClock();
   const availability = buildAvatarAvailability(
-    catalog === 'real' ? loadRealCatalog() : loadTestCatalog(),
+    catalog === 'real'
+      ? loadRealCatalog()
+      : catalog === 'locked'
+        ? loadLockedCatalog()
+        : loadTestCatalog(),
   );
   const service = createRegistrationService({
     db,

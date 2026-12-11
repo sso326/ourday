@@ -139,7 +139,7 @@ describe('registration service (functional-spec W1 step 7)', () => {
   });
 
   it('BR3.3 refuses with AVATARS_UNAVAILABLE while no guest avatar is approved', async () => {
-    const locked = await identityFixture('real');
+    const locked = await identityFixture('locked');
     try {
       const outcome = await locked.service.register(request('민지'));
       expect(outcome).toMatchObject({ ok: false, error: { code: 'AVATARS_UNAVAILABLE' } });

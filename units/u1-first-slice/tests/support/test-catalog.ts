@@ -14,9 +14,20 @@ function load(path: string): AssetCatalog {
   return parsed.value;
 }
 
-/** The real project catalog. Today it has no approved guest avatar (BR3.3 locked). */
+/**
+ * The real project catalog. Since 2026-12-11 CHR-001..005 are approved and CHR-006
+ * (accessories) is still draft, so only the accessory-free preset opens.
+ */
 export function loadRealCatalog(): AssetCatalog {
   return load(REAL_CATALOG_PATH);
+}
+
+/** The real catalog as it was before any guest avatar was approved (BR3.3 locked). */
+export function loadLockedCatalog(): AssetCatalog {
+  const real = loadRealCatalog();
+  return {
+    assets: real.assets.map((a) => (a.id.startsWith('CHR-') ? { ...a, status: 'draft' } : a)),
+  };
 }
 
 /** Test-only catalog where the proposed CHR-001..006 are approved. No image files. */
