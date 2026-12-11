@@ -45,6 +45,25 @@ describe('GardenMap configuration', () => {
     expect(isWalkable(GARDEN_MAP, { x: 17, y: 17 })).toBe(false); // fence
   });
 
+  it("puts the couple's plum tree on a grass island ringed by path, opposite the arch", () => {
+    const trunk = { x: 17, y: 9 };
+    expect(GARDEN_MAP_ROWS[trunk.y]![trunk.x]).toBe('M');
+    expect(isWalkable(GARDEN_MAP, trunk)).toBe(false);
+    expect(trunk.x).toBe(GARDEN_MAP.entryTile.x);
+    // island grass around the trunk, then a full ring of path
+    for (let y = 7; y <= 10; y += 1)
+      for (let x = 15; x <= 19; x += 1)
+        if (x !== trunk.x || y !== trunk.y) expect(GARDEN_MAP_ROWS[y]![x]).toBe('.');
+    for (let x = 14; x <= 20; x += 1) {
+      expect(GARDEN_MAP_ROWS[6]![x]).toBe('=');
+      expect(GARDEN_MAP_ROWS[11]![x]).toBe('=');
+    }
+    for (let y = 6; y <= 11; y += 1) {
+      expect(GARDEN_MAP_ROWS[y]![14]).toBe('=');
+      expect(GARDEN_MAP_ROWS[y]![20]).toBe('=');
+    }
+  });
+
   it('treats tiles outside the map as blocked', () => {
     expect(isWalkable(GARDEN_MAP, { x: -1, y: 5 })).toBe(false);
     expect(isWalkable(GARDEN_MAP, { x: 36, y: 5 })).toBe(false);

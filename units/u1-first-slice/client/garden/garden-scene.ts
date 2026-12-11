@@ -51,6 +51,7 @@ const SHEETS = {
   fence: 'GAR-005',
   bench: 'GAR-006',
   arch: 'GAR-007',
+  plum: 'GAR-008',
   shadows: 'CHR-007',
 } as const;
 
@@ -100,6 +101,7 @@ export async function createGardenViewport(
         image('nature', SHEETS.nature);
         image('bench', SHEETS.bench);
         image('arch', SHEETS.arch);
+        image('plum', SHEETS.plum);
         // CHR-007 is a folder entry: one mask file per ground.
         const shadows = urlOf(SHEETS.shadows);
         if (shadows)
@@ -220,6 +222,20 @@ class GardenScene {
             .image(px, py - TILE_SIZE, 'nature', TREE_FRAMES[tileHash(x, y) % TREE_FRAMES.length])
             .setOrigin(0)
             .setDepth(py + TILE_SIZE);
+        }
+        if (ch === 'M') {
+          // The couple's plum tree: a 3 x 3 sprite whose bottom-centre tile is the trunk.
+          // Until GAR-008 is approved the blossom tree from GAR-004 stands in (mockups assumption).
+          if (this.hasTexture('plum'))
+            add
+              .image(px - TILE_SIZE, py - 2 * TILE_SIZE, 'plum')
+              .setOrigin(0)
+              .setDepth(py + TILE_SIZE);
+          else if (nature)
+            add
+              .image(px - TILE_SIZE / 2, py - TILE_SIZE, 'nature', 'tree-blossom')
+              .setOrigin(0)
+              .setDepth(py + TILE_SIZE);
         }
         if (ch === 'B' && row[x - 1] !== 'B' && this.hasTexture('bench')) {
           add

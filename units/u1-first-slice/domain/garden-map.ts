@@ -10,6 +10,8 @@
  *   =  path (GAR-002), walkable
  *   P  wedding arch pillar on the path (GAR-007 footprint), blocked
  *   A  wedding arch opening on the path, walkable; the entry position is its centre
+ *   M  the couple's plum tree trunk (GAR-008, 3x3 sprite whose bottom-centre tile this is), blocked.
+ *      It stands on a grass island ringed by path, opposite the arch (refined-mockups G4).
  *   T  tree footprint (GAR-004, 2x2 sprite drawn one row up), blocked
  *   b  bush (GAR-004), blocked
  *   B  bench (GAR-006, 2x1), blocked
@@ -27,14 +29,14 @@ export const GARDEN_MAP_ROWS: readonly string[] = [
   '#......,....b..........b....,......#',
   '#...TT.............................#',
   '#...............===..........TT....#',
-  '#........,......===.......,........#',
-  '#...............===................#',
-  '#...............===................#',
-  '#..==============================..#',
-  '#..==============================..#',
-  '#..==============================..#',
-  '#...............===...BB...........#',
-  '#.......b.......===................#',
+  '#........,...=========....,........#',
+  '#............=========.............#',
+  '#............==.....==.............#',
+  '#..============.....=============..#',
+  '#..============..M..=============..#',
+  '#..============.....=============..#',
+  '#............=========BB...........#',
+  '#.......b....=========.............#',
   '#....,..........===.......TT.......#',
   '#...............===............,...#',
   '#.........b.....===................#',
@@ -43,7 +45,7 @@ export const GARDEN_MAP_ROWS: readonly string[] = [
 ];
 
 const WALKABLE = new Set(['.', ',', '=', 'A']);
-const KNOWN = new Set(['#', '.', ',', '=', 'P', 'A', 'T', 'b', 'B']);
+const KNOWN = new Set(['#', '.', ',', '=', 'P', 'A', 'M', 'T', 'b', 'B']);
 
 export interface Tile {
   readonly x: number;

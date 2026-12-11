@@ -69,13 +69,13 @@ describe('BR5.4-BR5.7 checkMove', () => {
 
   it('BR5.7 drops a teleport and allows the same distance after enough time', () => {
     const s = initialMoverState(ENTRY, T0);
-    // 228 px with no time passed: allowed is only 32 px.
-    expect(checkMove(s, { x: 560, y: 300 }, T0, GARDEN_MAP)).toEqual({
+    // 198 px with no time passed (to the plum island grass): allowed is only 32 px.
+    expect(checkMove(s, { x: 560, y: 330 }, T0, GARDEN_MAP)).toEqual({
       accepted: false,
       reason: 'TOO_FAST',
     });
     // After 1.1 s allowed is 128 * 1.1 * 1.5 + 32 = 243.2 px.
-    expect(checkMove(s, { x: 560, y: 300 }, T0 + 1_100, GARDEN_MAP)).toMatchObject({
+    expect(checkMove(s, { x: 560, y: 330 }, T0 + 1_100, GARDEN_MAP)).toMatchObject({
       accepted: true,
     });
   });
