@@ -1,8 +1,8 @@
 {
-  "catalog_version": "0.6",
+  "catalog_version": "0.7",
   "updated": "2026-12-11",
   "spec": "docs/ASSET_PRODUCTION_GUIDE.md",
-  "notes": "Only entries with status 'approved' may be used in application code or rendered UI. GAR-001 to GAR-007 approved 2026-12-08 by the project owners. Batch 01 review: docs/asset-review/batch-01/README.md. CHR-001 to CHR-005 approved 2026-12-11 by the project owners (Batch 02 review: docs/asset-review/batch-02/README.md). CHR-006 and CHR-007 created 2026-12-11 (O-7); CHR-006 approved the same day, CHR-007 stays draft until its review. UI-001 icons stay in Batch 03. Multi-file entries list their files under 'files'. 'usage' holds approved product contexts (per the guide); 'tags' is a descriptive technical role (tileset, autotile, overlay, object, landmark ...) and grants no usage approval.",
+  "notes": "Only entries with status 'approved' may be used in application code or rendered UI. GAR-001 to GAR-007 approved 2026-12-08 by the project owners. Batch 01 review: docs/asset-review/batch-01/README.md. CHR-001 to CHR-005 approved 2026-12-11 by the project owners (Batch 02 review: docs/asset-review/batch-02/README.md). CHR-006 and CHR-007 created 2026-12-11 (O-7) and approved the same day. UI-001 icons stay in Batch 03. Multi-file entries list their files under 'files'. 'usage' holds approved product contexts (per the guide); 'tags' is a descriptive technical role (tileset, autotile, overlay, object, landmark ...) and grants no usage approval.",
   "assets": [
     {
       "id": "GAR-001",
@@ -362,7 +362,7 @@
         "avatar-shadow-grass.png",
         "avatar-shadow-path.png"
       ],
-      "status": "draft",
+      "status": "approved",
       "format": "png",
       "dimensions": {
         "width": 32,
@@ -380,7 +380,7 @@
         "shadow",
         "avatar"
       ],
-      "notes": "Batch 02 draft. ID and folder created 2026-12-11 (O-7). Drawn apart from the sprite (DESIGN.md Shadows): one mask for grass (#8C9F7E) and one for path (#D2BF98), placed under the foot anchor. Drawn under each avatar by client/garden/garden-scene.ts, swapped by the tile under its feet, once this entry is approved. Multi-file entry: the approved-asset copy step ships exactly the files listed under 'files'."
+      "notes": "Batch 02. ID and folder created and approved 2026-12-11 (O-7). Drawn apart from the sprite (DESIGN.md Shadows): one mask for grass (#8C9F7E) and one for path (#D2BF98), placed under the foot anchor. Drawn under each avatar by client/garden/garden-scene.ts, swapped by the tile under its feet. Multi-file entry: the approved-asset copy step ships exactly the files listed under 'files'."
     }
   ]
 }
