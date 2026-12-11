@@ -124,7 +124,7 @@ types:
     venueName: string
     invitationUrl: string    # 청첩장 서비스 주소(D-014)
     retentionUntil: string   # 보관 기한 2028-02-27(FR10.3)
-    deletionContact: string  # Unresolved: 연락 창구 문구
+    deletionContact: string  # 2026-12-11 결정: 신랑·신부에게 직접(X-10)
 functions:
   getGardenState:
     in: {}
@@ -521,9 +521,9 @@ paths:
 | C3 | 화면이 켜진 채로 `gardenStateChanged` 하나를 놓치면 다음 다시 연결이나 화면 복귀 때까지 Festival 전환이 늦는다([Q6] A의 한계). 결혼식 전 시험(FR9.6)에서 확인한다 | U6 |
 | C7 | 보관 기한 뒤 전체 삭제를 자동으로 할지 관리자가 실행할지 정해야 한다. 관리자 실행이면 U7이 C6을 쓴다 | U7 |
 | C9 | 서명된 주소의 유효 시간을 정해야 한다. 큰 화면 액자 한 바퀴보다 길어야 한다 | U5, U6 |
-| C2 | 삭제 요청 연락 창구(`deletionContact`) 문구가 Unresolved다(requirements.md) | U2 |
+| C2 | 삭제 요청 연락 창구(`deletionContact`) 문구: 2026-12-11 "기록을 지우고 싶으면 신랑이나 신부에게 카카오톡으로 알려 주세요."로 정했다(X-10). 값은 Fly 환경 변수 `DELETION_CONTACT`에 둔다 | U2 |
 | C10, V1 | 큰 화면 판 구성이 FR9.3의 "같은 내용"보다 넓다(Refined Mockups 리뷰 R-01, Domain Design 리뷰 R-03). 접속 현황에 무엇을 보일지 정해야 한다 | U6 |
-| E1 | 도메인과 호스팅이 정해지지 않았다. 청첩장 서비스에 링크를 넣기 전에 정해야 한다 | U1 |
+| E1 | 2026-12-11 정함: Fly.io, 주소는 `https://ourday-prod.fly.dev/garden`(X-03). 청첩장 서비스에 링크 넣기만 남았다 | U1 |
 
 ## Sources
 
