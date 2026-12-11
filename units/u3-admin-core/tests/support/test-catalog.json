@@ -1,0 +1,18 @@
+{
+  "catalog_version": "test",
+  "updated": "2026-12-11",
+  "notes": "TEST ONLY (U3). Pretends the guest avatar batch (CHR-001..CHR-006) is approved so U3 tests can register guests through U1's real API. No image files exist for these paths. Never load this file outside tests.",
+  "assets": [
+    {
+      "id": "GAR-007",
+      "path": "assets/pixel/garden/landmarks/wedding-arch.png",
+      "status": "approved"
+    },
+    { "id": "CHR-001", "path": "assets/pixel/characters/base/", "status": "approved" },
+    { "id": "CHR-002", "path": "assets/pixel/characters/hair/", "status": "approved" },
+    { "id": "CHR-003", "path": "assets/pixel/characters/faces/", "status": "approved" },
+    { "id": "CHR-004", "path": "assets/pixel/characters/outfits/", "status": "approved" },
+    { "id": "CHR-005", "path": "assets/pixel/characters/animations/", "status": "approved" },
+    { "id": "CHR-006", "path": "assets/pixel/characters/accessories/", "status": "approved" }
+  ]
+}

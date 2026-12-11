@@ -1,38 +1,30 @@
 /**
  * OUR DAY server start (composition only). One Fastify program serves the guest
- * page, the API, the garden WebSocket and the built files (infrastructure design).
+ * page, the admin page and APIs, the garden WebSocket and the built files
+ * (infrastructure design). U1 and U3 are put together in compose.ts.
  *
  * Environment (values live in the hosting platform's secrets, never in the repo):
  *   DATABASE_URL           Postgres connection string (required)
  *   CLIENT_IP_HASH_SECRET  HMAC key for client addresses, 16+ characters (required)
- *   ALLOWED_ORIGINS        comma-separated origins allowed to register; falls back to PUBLIC_ORIGIN
+ *   ALLOWED_ORIGINS        comma-separated origins allowed for writes; falls back to PUBLIC_ORIGIN
  *   HOST                   bind address, default 127.0.0.1 (only the container sets 0.0.0.0)
  *   PORT                   default 8080
- *   WEDDING_VENUE_NAME, INVITATION_URL, DELETION_CONTACT   wedding info (Unresolved; may be empty)
+ *   WEDDING_VENUE_NAME, INVITATION_URL, DELETION_CONTACT   wedding info, checked by U3 (BR3.3)
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { ok } from '@contracts/common';
-import {
-  gardenStateSchema,
-  type GardenState,
-  type GardenStateReader,
-} from '@contracts/garden-state';
-import { parseAssetCatalog } from '../../../units/u1-first-slice/domain/avatar-catalog';
 import { createPgDatabase } from '../../../units/u1-first-slice/server/db/database';
 import { BOOT_PLACEHOLDER } from '../../../units/u1-first-slice/server/http/guest-routes';
 import { parseAllowedOrigins } from '../../../units/u1-first-slice/server/http/origin';
 import { errorFields } from '../../../units/u1-first-slice/server/logger';
 import { MAX_FRAME_BYTES } from '../../../units/u1-first-slice/server/presence/garden-socket';
-import { createU1ServerModule } from '../../../units/u1-first-slice/server/u1-server-module';
+import { composeServer } from './compose';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 8080;
-const WEDDING_DATE = '2027-02-27';
-const RETENTION_UNTIL = '2028-02-27';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, 'public');
@@ -43,7 +35,8 @@ export interface ServerConfig {
   readonly allowedOrigins: readonly string[];
   readonly host: string;
   readonly port: number;
-  readonly gardenState: GardenState;
+  /** Wedding info variables; U3 checks them at start (BR3.3). */
+  readonly weddingEnv: Readonly<Record<string, string | undefined>>;
 }
 
 /** Reads and checks the environment. Error messages name the variable, never its value. */
@@ -59,29 +52,17 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('PORT must be an integer from 1 to 65535');
 
-  const gardenState = gardenStateSchema.safeParse({
-    mode: 'normal',
-    photoUploadsOpen: false,
-    modeChangedAt: null,
-    undoableUntil: null,
-    festivalEndedAt: null,
-    weddingInfo: {
-      weddingDate: WEDDING_DATE,
-      venueName: env.WEDDING_VENUE_NAME?.trim() ?? '',
-      invitationUrl: env.INVITATION_URL?.trim() ?? '',
-      retentionUntil: RETENTION_UNTIL,
-      deletionContact: env.DELETION_CONTACT?.trim() ?? '',
-    },
-  });
-  if (!gardenState.success) throw new Error('wedding info variables are invalid');
-
   return {
     databaseUrl: required('DATABASE_URL'),
     clientIpHashSecret: required('CLIENT_IP_HASH_SECRET'),
     allowedOrigins: parseAllowedOrigins(origins),
     host: env.HOST?.trim() || DEFAULT_HOST,
     port,
-    gardenState: gardenState.data,
+    weddingEnv: {
+      WEDDING_VENUE_NAME: env.WEDDING_VENUE_NAME,
+      INVITATION_URL: env.INVITATION_URL,
+      DELETION_CONTACT: env.DELETION_CONTACT,
+    },
   };
 }
 
@@ -138,13 +119,11 @@ function registerStaticFiles(app: FastifyInstance): void {
 async function main(): Promise<void> {
   const config = readConfig(process.env);
 
-  const catalog = parseAssetCatalog(
-    JSON.parse(await readFile(join(here, 'asset-catalog.json'), 'utf8')),
-  );
-  if (!catalog.ok) throw new Error(`asset catalog: ${catalog.error.message}`);
+  const catalogJson: unknown = JSON.parse(await readFile(join(here, 'asset-catalog.json'), 'utf8'));
   const pageTemplate = await readFile(join(publicDir, 'index.html'), 'utf8');
   if (!pageTemplate.includes(BOOT_PLACEHOLDER))
     throw new Error('built index.html has no boot placeholder');
+  const adminPageTemplate = await readFile(join(publicDir, 'admin.html'), 'utf8');
 
   const app = Fastify({
     logger: {
@@ -161,30 +140,39 @@ async function main(): Promise<void> {
   await app.register(websocket, { options: { maxPayload: MAX_FRAME_BYTES } });
 
   const db = createPgDatabase({ connectionString: config.databaseUrl, logger: app.log });
-  const gardenState: GardenStateReader = { getGardenState: async () => ok(config.gardenState) };
-  const u1 = createU1ServerModule({
-    db,
-    catalog: catalog.value,
-    gardenState,
-    allowedOrigins: config.allowedOrigins,
-    clientIpHashSecret: config.clientIpHashSecret,
-    pageTemplate,
-    logger: app.log,
-  });
+  // Throws when the wedding info is invalid or the garden settings cannot be
+  // read (BR2.7, BR3.3): the server does not start then.
+  let composed;
+  try {
+    composed = await composeServer({
+      db,
+      catalogJson,
+      env: config.weddingEnv,
+      allowedOrigins: config.allowedOrigins,
+      clientIpHashSecret: config.clientIpHashSecret,
+      guestPageTemplate: pageTemplate,
+      adminPageTemplate,
+      logger: app.log,
+    });
+  } catch (error) {
+    await db.close().catch(() => undefined);
+    throw error;
+  }
+  const server = composed;
 
   // Process health only: checking the database here would keep a sleeping free-tier database awake.
   app.get('/healthz', async (_request, reply) =>
     reply.header('cache-control', 'no-store').send({ status: 'ok' }),
   );
   registerStaticFiles(app);
-  await u1.registerRoutes(app);
+  await server.registerRoutes(app);
 
   let stopping = false;
   const stop = async (signal: string) => {
     if (stopping) return;
     stopping = true;
     app.log.info({ event: 'server.stopping', signal }, 'stopping');
-    u1.close();
+    server.close();
     try {
       await app.close();
       await db.close();

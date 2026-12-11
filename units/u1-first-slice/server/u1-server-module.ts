@@ -96,6 +96,8 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
   const channel: GardenChannelApi = {
     registerChannelAuthorizer: (authorizer) => authorizers.register(authorizer),
     disconnectGuest: (guestId, reason) => hub.disconnectGuest(guestId, reason),
+    // C3 publish for the data-owning Units (U3 gardenStateChanged, later U4).
+    publish: (type, payload) => hub.publish(type, payload),
   };
   const deletionSteps = createDeletionSteps({
     db: options.db,

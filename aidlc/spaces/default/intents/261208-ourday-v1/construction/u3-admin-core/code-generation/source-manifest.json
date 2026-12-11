@@ -1,0 +1,331 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-admin-core",
+  "version": 1,
+  "writes": [
+    {
+      "path": "pps/web/README.md"
+    },
+    {
+      "path": "apps/web/server/main.ts"
+    },
+    {
+      "path": "apps/web/server/migrate.ts"
+    },
+    {
+      "path": "apps/web/tsconfig.client.json"
+    },
+    {
+      "path": "apps/web/vite.config.ts"
+    },
+    {
+      "path": "package.json"
+    },
+    {
+      "path": "shared/contracts/garden-realtime.ts"
+    },
+    {
+      "path": "shared/contracts/garden-state.ts"
+    },
+    {
+      "path": "shared/contracts/guest-deletion.ts"
+    },
+    {
+      "path": "units/u1-first-slice/server/presence/presence-hub.ts"
+    },
+    {
+      "path": "units/u1-first-slice/server/u1-server-module.ts"
+    },
+    {
+      "path": "apps/web/admin.html"
+    },
+    {
+      "path": "apps/web/admin/main.tsx"
+    },
+    {
+      "path": "apps/web/server/admin-account.ts"
+    },
+    {
+      "path": "apps/web/server/compose.ts"
+    },
+    {
+      "path": "apps/web/server/migrations.ts"
+    },
+    {
+      "path": "shared/contracts/admin-access.ts"
+    },
+    {
+      "path": "shared/contracts/admin-console-slots.ts"
+    },
+    {
+      "path": "units/u3-admin-core/README.md"
+    },
+    {
+      "path": "units/u3-admin-core/client/AdminApp.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/admin-api.ts"
+    },
+    {
+      "path": "units/u3-admin-core/client/admin.css"
+    },
+    {
+      "path": "units/u3-admin-core/client/copy.ts"
+    },
+    {
+      "path": "units/u3-admin-core/client/form-helpers.ts"
+    },
+    {
+      "path": "units/u3-admin-core/client/guests/AdminListRow.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/guests/DeleteGuestDialog.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/guests/DeletionHistory.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/guests/GuestRecordCard.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/guests/GuestRecordsTab.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/guests/GuestSearchField.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/guests/record-counts.ts"
+    },
+    {
+      "path": "units/u3-admin-core/client/login/AdminLoginScreen.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/shell/AdminHeader.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/shell/AdminShell.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/shell/AdminTabNav.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/client/tab-registry.ts"
+    },
+    {
+      "path": "units/u3-admin-core/domain/admin-tabs.ts"
+    },
+    {
+      "path": "units/u3-admin-core/domain/login-id.ts"
+    },
+    {
+      "path": "units/u3-admin-core/domain/login-throttle.ts"
+    },
+    {
+      "path": "units/u3-admin-core/domain/mode-transition.ts"
+    },
+    {
+      "path": "units/u3-admin-core/domain/requested-on.ts"
+    },
+    {
+      "path": "units/u3-admin-core/domain/wedding-info.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/access/account-commands.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/access/admin-access.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/access/admin-account-repository.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/access/admin-session-repository.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/access/login-throttle-repository.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/access/password.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/clock.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/console/guest-record-counts.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/db/migrations/0002_u3_admin_core.sql"
+    },
+    {
+      "path": "units/u3-admin-core/server/db/queryable.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/garden/garden-operations.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/garden/garden-settings-repository.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/http/admin-cookie.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/http/admin-routes.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/http/origin.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/logger.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/retention/deletion-record-repository.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/retention/deletion-registry.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/retention/guest-deletion.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/serial-queue.ts"
+    },
+    {
+      "path": "units/u3-admin-core/server/u3-server-module.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/acceptance/us6-1-festival.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/acceptance/us7-1-memory.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/acceptance/us8-1-admin-login.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/acceptance/us8-2-guest-deletion.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/access/admin-api-access.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/build/admin-bundle.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/client/delete-dialog.test.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/tests/client/deletion-history.test.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/tests/client/fixtures.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/client/guests-tab.test.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/tests/client/login.test.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/tests/client/shell.test.tsx"
+    },
+    {
+      "path": "units/u3-admin-core/tests/commands/account-commands.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/contracts/c2-garden-state.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/contracts/c3-publish.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/contracts/c5-admin-slots.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/contracts/c6-require-admin.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/contracts/c7-run-deletion.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/db/migrations.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/domain/admin-tabs.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/domain/login-id.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/domain/login-throttle.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/domain/mode-transition.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/domain/requested-on.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/domain/wedding-info.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/http/admin-routes.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/realtime/garden-state-broadcast.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/repositories/admin-account-repository.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/repositories/admin-session-repository.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/repositories/deletion-record-repository.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/repositories/garden-settings-repository.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/repositories/login-throttle-repository.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/services/admin-access.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/services/garden-operations.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/services/guest-deletion.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/services/guest-record-counts.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/services/password.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/app-composition.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/app-migrations.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/capturing-logger.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/manual-clock.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/test-catalog.json"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/test-db.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/test-server.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/support/ws-client.ts"
+    }
+  ]
+}

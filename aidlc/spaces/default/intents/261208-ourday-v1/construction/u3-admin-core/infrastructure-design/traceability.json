@@ -1,0 +1,50 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-admin-core",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "N/A",
+      "target": "guest browser support; the admin console is checked on the two admins' phones, not the four-device guest checklist (cicd-pipeline step 7)"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "admin cookie Path /admin and /admin/api boundary, separate admin bundle, access tests in CI (infrastructure-specification Deployment, cicd-pipeline step 2)"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "no new secrets; password hashes only in Neon; admin and guest bundle checks in CI (cicd-pipeline step 3, Secrets)"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "same Fly machine and Neon free tier; monthly cost unchanged at about 9,000 KRW (infrastructure-specification cost table)"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "screen copy language needs no infrastructure"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "bind address unchanged from U1: default 127.0.0.1, HOST=0.0.0.0 only inside the container; realtime test server on 127.0.0.1"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "DeletionRecord table in Neon, deletion log events and A5 deletion history checks (monitoring-design Metrics)"
+    }
+  ]
+}

@@ -1,0 +1,402 @@
+/*
+ * Admin console style (BR5.5, DESIGN.md tokens). Ivory page, Paper cards, no
+ * pixel art. The system font stack is used: Pretendard is not an approved
+ * asset in assets/asset-catalog.json, so it is not loaded.
+ * Phone first (one column, tabs at the bottom); wider screens get a left menu.
+ */
+:root {
+  --ad-ivory: #f5f0e6;
+  --ad-paper: #fffcf6;
+  --ad-forest: #526b50;
+  --ad-forest-deep: #3e5440;
+  --ad-ink: #594f48;
+  --ad-muted: #6e6a62;
+  --ad-line: #ddd5c6;
+  --ad-border: #8e8475;
+  --ad-error: #a23e36;
+  --ad-error-surface: #f7e1dc;
+  --ad-warning: #8a5a12;
+  --ad-warning-surface: #f6eacb;
+  --ad-success: #3e6b45;
+  --ad-success-surface: #e3eddd;
+  --ad-info: #3f6378;
+  --ad-info-surface: #dfe9ee;
+  --ad-disabled-surface: #e8e2d6;
+  --ad-disabled-text: #8b887f;
+}
+
+html,
+body,
+#admin-root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--ad-ivory);
+  color: var(--ad-ink);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ad-forest-deep);
+  outline-offset: 2px;
+}
+
+.admin-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 24px 16px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.admin-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  background: var(--ad-paper);
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.admin-title,
+.admin-header-title {
+  font-size: 1.25rem;
+  margin: 0 0 4px;
+}
+
+.admin-subtitle,
+.admin-card-title,
+.admin-section-title,
+.admin-dialog-title {
+  font-size: 1.05rem;
+  margin: 0 0 12px;
+}
+
+.admin-muted {
+  color: var(--ad-muted);
+}
+
+.admin-form {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-label {
+  font-weight: 600;
+  display: block;
+  margin-top: 8px;
+}
+
+.admin-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ad-border);
+  border-radius: 8px;
+  background: var(--ad-paper);
+  color: var(--ad-ink);
+  font: inherit;
+}
+
+.admin-input[aria-invalid='true'] {
+  border: 2px solid var(--ad-error);
+}
+
+.admin-field-error,
+.admin-form-error {
+  color: var(--ad-error);
+  margin: 4px 0;
+}
+
+.admin-form-error {
+  background: var(--ad-error-surface);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.admin-notice {
+  background: var(--ad-info-surface);
+  color: var(--ad-info);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.admin-warning {
+  background: var(--ad-warning-surface);
+  color: var(--ad-warning);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.admin-toast {
+  background: var(--ad-success-surface);
+  color: var(--ad-success);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.admin-button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-button:disabled {
+  background: var(--ad-disabled-surface);
+  color: var(--ad-disabled-text);
+  border-color: var(--ad-disabled-surface);
+  cursor: default;
+}
+
+.admin-button-primary {
+  background: var(--ad-forest);
+  color: var(--ad-paper);
+  border: 1px solid var(--ad-forest);
+  margin-top: 12px;
+}
+
+.admin-button-quiet {
+  background: var(--ad-paper);
+  color: var(--ad-forest-deep);
+  border: 1px solid var(--ad-border);
+}
+
+/* Destructive: error-colour outline, a secondary button (frontend-components.md). */
+.admin-button-danger {
+  background: var(--ad-paper);
+  color: var(--ad-error);
+  border: 2px solid var(--ad-error);
+}
+
+.admin-link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ad-forest-deep);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.admin-chip {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+
+.admin-chip-normal {
+  color: var(--ad-forest-deep);
+}
+
+.admin-chip-festival {
+  color: var(--ad-warning);
+  background: var(--ad-warning-surface);
+}
+
+.admin-chip-memory {
+  color: var(--ad-info);
+  background: var(--ad-info-surface);
+}
+
+.admin-chip-warning {
+  color: var(--ad-warning);
+  background: var(--ad-warning-surface);
+}
+
+/* Shell */
+.admin-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--ad-paper);
+  border-bottom: 1px solid var(--ad-line);
+}
+
+.admin-header-status,
+.admin-header-user {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.admin-content {
+  flex: 1;
+  padding: 16px 16px 88px;
+}
+
+.admin-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--ad-paper);
+  border-top: 1px solid var(--ad-line);
+}
+
+.admin-tab-list {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-tab-list li {
+  flex: 1;
+}
+
+.admin-tab {
+  width: 100%;
+  min-height: 56px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: var(--ad-muted);
+  cursor: pointer;
+}
+
+.admin-tab[aria-current='page'] {
+  color: var(--ad-forest-deep);
+  font-weight: 700;
+  box-shadow: inset 0 3px 0 var(--ad-forest-deep);
+}
+
+@media (min-width: 768px) {
+  .admin-body {
+    flex-direction: row;
+  }
+  .admin-tabs {
+    position: static;
+    width: 200px;
+    border-top: none;
+    border-right: 1px solid var(--ad-line);
+  }
+  .admin-tab-list {
+    flex-direction: column;
+  }
+  .admin-tab {
+    text-align: left;
+    padding: 0 16px;
+  }
+  .admin-tab[aria-current='page'] {
+    box-shadow: inset 3px 0 0 var(--ad-forest-deep);
+  }
+  .admin-content {
+    padding: 24px;
+  }
+}
+
+/* Guest records */
+.admin-tab-panel {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--ad-paper);
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+}
+
+.admin-list-row + .admin-list-row {
+  border-top: 1px solid var(--ad-line);
+}
+
+.admin-list-button {
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Long nicknames and emoji stay on one line. */
+.admin-list-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.admin-list-arrow {
+  color: var(--ad-muted);
+}
+
+.admin-card-actions,
+.admin-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.admin-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(89 79 72 / 45%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.admin-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.admin-history-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  background: var(--ad-paper);
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
