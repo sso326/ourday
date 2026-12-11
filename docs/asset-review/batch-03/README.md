@@ -1,6 +1,6 @@
 # Batch 03 — Interaction and UI: 검수 자료
 
-- **상태:** Draft. 파일은 모두 만들었지만 승인된 에셋은 아닙니다. 승인 전까지 화면에 나오지 않습니다.
+- **상태:** 승인. 2026-12-11 두 분이 휴대폰으로 함께 확인하고 네 항목(INT-001, INT-002, UI-001, GAR-008)을 모두 승인했습니다. 매화 나무의 새 ID GAR-008과 파란 리본도 이때 확정했습니다.
 - **근거:** `docs/ASSET_PRODUCTION_GUIDE.md` §4·Batch 03, refined-mockups의 MISSING_ASSETS 표와 G9·G10, `DESIGN.md`(Color is never the only cue, Garden Wedding Identity, Connection states)
 - **승인:** Product Owner(신부)와 Technical Lead(신랑 진용)가 함께 검토합니다. AI가 만든 에셋은 자동으로 승인되지 않습니다.
 - **검수 페이지:** 이 폴더의 `index.html`. 아이콘과 말풍선 꼬리는 페이지 안에 넣어 두어 저장소에서 바로 열어도 보입니다.
@@ -19,13 +19,13 @@
 
 | ID | 경로 | 파일 | 내용 | 카탈로그 |
 |---|---|---|---|---|
-| INT-001 | `assets/pixel/interactions/flowers/guest-flowers.png` | 1 (96×32, 3칸) | 튤립(로즈), 데이지(페이퍼), 프리지어(버터). 줄기와 파란 리본을 묶은 말뚝 | draft |
-| GAR-008 (새 ID) | `assets/pixel/garden/landmarks/couple-plum-tree.png` | 1 (96×96) | 두 사람의 매화 나무, 꽃봉오리 상태 | draft |
-| INT-002 | `assets/ui/bubbles/tail-{down,up,side}.svg` | 3 | 꽃 카드 말풍선 꼬리 | draft |
-| UI-001 | `assets/ui/icons/*.svg` | 12 | 상태 4, 연결 3, 돌려 보기, 처음으로, 체크, 닫기, 복사 | draft |
+| INT-001 | `assets/pixel/interactions/flowers/guest-flowers.png` | 1 (96×32, 3칸) | 튤립(로즈), 데이지(페이퍼), 프리지어(버터). 줄기와 파란 리본을 묶은 말뚝 | approved |
+| GAR-008 (새 ID) | `assets/pixel/garden/landmarks/couple-plum-tree.png` | 1 (96×96) | 두 사람의 매화 나무, 꽃봉오리 상태 | approved |
+| INT-002 | `assets/ui/bubbles/tail-{down,up,side}.svg` | 3 | 꽃 카드 말풍선 꼬리 | approved |
+| UI-001 | `assets/ui/icons/*.svg` | 12 | 상태 4, 연결 3, 돌려 보기, 처음으로, 체크, 닫기, 복사 | approved |
 
 - GAR-008은 가이드에 없는 새 ID입니다. 화면 설계의 MISSING_ASSETS가 "새 ID 필요"로 적어 둔 자리입니다. 정원 장식물이라 GAR 번호를 이어 붙였습니다.
-- 승인 전에는 정원 가운데에 승인된 나무(GAR-004)를 둡니다(화면 설계의 가정). 꽃(INT-001)이 승인되기 전에는 "꽃 심기" 버튼이 나오지 않습니다(G9).
+- 승인 전에는 정원 가운데에 승인된 나무(GAR-004)를 두기로 했습니다(화면 설계의 가정). 지금 렌더러도 그대로이며 GAR-008로 바꾸는 일은 정원 화면 작업에서 합니다. "꽃 심기" 버튼(G9)은 INT-001을 쓰는 U4에서 붙입니다.
 
 ## 규격
 
@@ -91,8 +91,7 @@ Batch 01·02와 같은 문구를 적었습니다. `source`는 `AI-generated`이�
 - **SVG를 배포 묶음에 싣는 것은 아직 확인하지 않았습니다.** 승인 에셋 복사 단계는 확장자를 가리지 않지만 서버가 SVG를 올바른 형식으로 내보내는지는 이 에셋을 처음 쓰는 Unit에서 확인해야 합니다.
 - **아이콘을 쓰는 코드는 아직 없습니다.** U1 화면은 지금 글자만으로 상태를 알립니다.
 
-## 두 분이 결정할 것
+## 결정 기록
 
-1. **Batch 03 승인:** INT-001, INT-002, UI-001, GAR-008을 `approved`로 바꿀지. 일부만 승인할 수도 있습니다.
-2. **GAR-008 새 ID:** 매화 나무에 이 ID를 줄지
-3. **리본 색:** 파란 리본으로 할지
+- 2026-12-11: 두 분이 휴대폰으로 확인한 뒤 Batch 03 네 항목을 모두 승인했습니다. GAR-008 새 ID와 파란 리본도 그대로 확정했습니다.
+- 프리지어 꽃송이와 매화 꽃봉오리 크기는 지금 그대로 둡니다.
