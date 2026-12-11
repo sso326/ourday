@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUR DAY · 아바타 Batch 02 검수</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --ivory: #F5F0E6; --paper: #FFFCF6; --ink: #594F48; --muted: #6E6A62; --line: #DDD5C6; --border: #8E8475;
+    --forest: #526B50; --forest-deep: #3E5440; --sage: #A8B99A;
+    --serif: "MaruBuri", "Gowun Batang", serif;
+    --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: var(--forest-deep); color: var(--paper); }
+  html { scrollbar-color: var(--border) var(--ivory); }
+  body { margin: 0; padding: 40px 32px 64px; background: var(--ivory); color: var(--ink); font: 400 16px/1.7 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 1120px; margin: 0 auto; }
+  a { color: var(--forest-deep); text-underline-offset: 3px; }
+  .status { display: inline-block; margin: 0 0 16px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 14px; background: var(--paper); }
+  h1 { font: 700 32px/1.35 var(--serif); margin: 0 0 12px; text-wrap: balance; }
+  h2 { font: 700 24px/1.4 var(--serif); margin: 64px 0 8px; text-wrap: balance; }
+  h3 { font: 600 18px/1.4 var(--sans); margin: 0 0 4px; }
+  p { max-width: 40em; }
+  .lede { font-size: 18px; margin: 0; }
+  .meta { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+  .decided { margin: 16px 0 0; padding: 10px 14px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 12px; font-size: 15px; }
+
+  .controls { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 32px 0 0; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .seg button { min-height: 44px; min-width: 44px; padding: 10px 14px; border: 0; border-right: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 500 15px/1 var(--sans); cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--forest); color: var(--paper); font-weight: 600; }
+  .seg button:hover:not([aria-pressed="true"]) { background: #EFE9DC; }
+  button:focus-visible { outline: 3px solid var(--forest-deep); outline-offset: 2px; position: relative; z-index: 1; }
+  .label { font-size: 14px; color: var(--muted); }
+
+  .pairs { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 12px 24px; margin: 20px 0 0; }
+  .pairs .head { font: 600 15px/1.4 var(--sans); }
+  .pairs .head span { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
+  .cell { display: flex; flex-direction: column; gap: 4px; }
+  .cell small { font-size: 13px; color: var(--muted); }
+  canvas { display: block; image-rendering: pixelated; border-radius: 4px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .arches { display: flex; flex-wrap: wrap; gap: 24px; margin: 20px 0 0; }
+  .o2 { display: grid; grid-template-columns: repeat(2, max-content); gap: 16px 24px; margin: 20px 0 0; }
+
+  figure { margin: 24px 0 0; }
+  figure img { display: block; max-width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; }
+  figcaption { font-size: 14px; color: var(--muted); margin: 6px 0 0; max-width: 48em; }
+
+  table { border-collapse: collapse; width: 100%; background: var(--paper); border-radius: 12px; overflow: hidden; outline: 1px solid var(--line); margin: 16px 0 0; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  th { font-weight: 600; background: #EFE9DC; }
+  tr:last-child td { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 720px) {
+    body { padding: 24px 16px 48px; }
+    h1 { font-size: 26px; }
+    .pairs { gap: 10px 12px; }
+    .o2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="status">Draft · 승인 전 · 화면에 쓰지 않음</p>
+  <h1>하객 아바타 Batch 02 검수</h1>
+  <p class="lede">O-2(한복)와 O-8(머리 비율, 프레임 시간)을 두 안씩 나란히 움직여 봅니다. 휴대폰으로 열면 실제 크기로 보입니다.</p>
+  <p class="decided"><strong>2026-12-11 결정:</strong> O-2는 한복안, O-8은 머리 비율 A안과 프레임 시간 A안. 아래 비교는 결정의 근거로 남겨 둡니다.</p>
+  <p class="meta">정원은 아트 1px을 CSS 2px로, 아치 앞은 CSS 3px로 그립니다(garden-avatar.md §4). 근거: <code>.impeccable/surfaces/garden-avatar.md</code> §6 · 생성: <code>node scripts/assets/generate-avatar-starter-kit.mjs</code> · 자세한 내용은 같은 폴더의 README.md</p>
+
+  <div class="controls" role="group" aria-label="움직임 설정">
+    <div class="seg" role="group" aria-label="방향">
+      <button type="button" data-dir="auto" aria-pressed="true">돌려 보기</button>
+      <button type="button" data-dir="front" aria-pressed="false">앞</button>
+      <button type="button" data-dir="right" aria-pressed="false">오른쪽</button>
+      <button type="button" data-dir="back" aria-pressed="false">뒤</button>
+      <button type="button" data-dir="left" aria-pressed="false">왼쪽</button>
+    </div>
+    <div class="seg" role="group" aria-label="동작">
+      <button type="button" data-mode="walk" aria-pressed="true">걷기</button>
+      <button type="button" data-mode="idle" aria-pressed="false">서 있기</button>
+    </div>
+    <div class="seg"><button type="button" id="play">멈춤</button></div>
+  </div>
+
+  <h2>O-8 머리 비율: A안과 B안</h2>
+  <p>두 안 모두 같은 프레임 시간(A안 시간)으로 움직입니다. 정원 배율에서 얼굴과 헤어가 읽히는지 봐 주세요.</p>
+  <div class="pairs" id="ratio">
+    <div class="head">A안 · 약 2.5등신 (채택)<span>머리 16×14px, §6 기준값. assets/에 들어간 안</span></div>
+    <div class="head">B안 · 약 2.2등신<span>머리 20×17px, 얼굴과 헤어가 더 큼</span></div>
+  </div>
+
+  <h3 style="margin-top:32px">아치 앞 (3배)</h3>
+  <p class="meta">아치 한가운데 선 모습입니다. 휴대폰 폭에서는 두 안이 위아래로 놓입니다.</p>
+  <div class="arches" id="arches"></div>
+
+  <h2>O-8 프레임 시간: A안과 B안</h2>
+  <p>머리 비율은 A안으로 고정하고 시간만 바꿨습니다.</p>
+  <table>
+    <thead><tr><th>안</th><th>서 있기 (2프레임)</th><th>걷기 (4프레임)</th><th>걸음 한 번</th><th>느낌</th></tr></thead>
+    <tbody>
+      <tr><td>A안</td><td>500ms</td><td>150ms</td><td>0.6초</td><td>차분하게 걷는다. §6 기준값</td></tr>
+      <tr><td>B안</td><td>400ms</td><td>120ms</td><td>0.48초</td><td>가볍고 빠르게 걷는다</td></tr>
+    </tbody>
+  </table>
+  <div class="pairs" id="timing">
+    <div class="head">A안 · 500 / 150ms (채택)</div>
+    <div class="head">B안 · 400 / 120ms</div>
+  </div>
+
+  <h2>O-2 옷: 한복안과 블라우스·롱스커트안</h2>
+  <p>두 안은 긴 치마 실루엣이 같아서, 어느 쪽을 골라도 걷기 그림 양은 같습니다. 한복은 흰 저고리에 색 끝동·깃·고름과 넓은 치마, 블라우스안은 퍼프 소매에 좁은 치마입니다. 아치 앞 크기(3배)로 보여 줍니다.</p>
+  <div class="o2" id="o2">
+    <div class="head">한복안 (채택, assets/의 hanbok 파일)</div>
+    <div class="head">블라우스·롱스커트안 (검수 폴더에만 있음)</div>
+  </div>
+
+  <h2>정지 시트</h2>
+  <figure>
+    <img src="presets@3x.png" alt="프리셋 4개의 앞, 오른쪽, 뒤, 왼쪽 서 있는 모습과 앞, 오른쪽 걷기 4프레임">
+    <figcaption>프리셋 4개(A안). 줄마다 앞·오른쪽·뒤·왼쪽 서 있기, 앞 걷기 4프레임, 오른쪽 걷기 4프레임. 발밑에 잔디용 그림자 마스크(CHR-007 제안)를 깔았습니다.</figcaption>
+  </figure>
+  <figure>
+    <img src="o8-proportion-a-vs-b@3x.png" alt="왼쪽 A안, 오른쪽 B안. 위는 잔디 위 프리셋 4개, 아래는 아치 앞에 선 아바타">
+    <figcaption>O-8 머리 비율. 왼쪽 A안, 오른쪽 B안.</figcaption>
+  </figure>
+  <figure>
+    <img src="o2-hanbok-vs-blouse@4x.png" alt="왼쪽 한복 4색, 오른쪽 블라우스와 롱스커트 4색을 앞, 오른쪽, 뒤로">
+    <figcaption>O-2. 왼쪽 한복안, 오른쪽 블라우스·롱스커트안. 색마다 앞·오른쪽·뒤.</figcaption>
+  </figure>
+  <figure>
+    <img src="combinations-sample@3x.png" alt="무작위로 고른 조합 32개">
+    <figcaption>4,096가지 조합 가운데 무작위 32개(시드 고정). 방향은 앞, 오른쪽, 뒤, 왼쪽 순서로 돌아갑니다.</figcaption>
+  </figure>
+  <figure>
+    <img src="frames-with-guides@4x.png" alt="프리셋 1의 18프레임에 발 기준선과 가운데 선을 그은 시트, 왼쪽 A안 오른쪽 B안">
+    <figcaption>흔들림 점검. 분홍 선이 발 기준점(y 47), 세로선이 가운데입니다. 발은 모든 프레임에서 이 선에 닿고, 몸은 표의 높이만큼만 들썩입니다.</figcaption>
+  </figure>
+  <figure>
+    <img src="layer-sheets@2x.png" alt="레이어 시트 모음: 몸체, 얼굴, 헤어 4종의 뒤·앞 층, 옷 4종, 소품 3종">
+    <figcaption>레이어 시트(192×144) 원본을 기준 색으로 보인 것. 순서: 몸체(피부색 1), 얼굴, 헤어 4종 × (뒤층, 앞층), 옷 4종(포레스트), 소품 3종(안경, 목도리, 코르사주). 모든 시트가 같은 칸에 같은 발 기준점을 씁니다.</figcaption>
+  </figure>
+</main>
+
+<script>
+(() => {
+  const FW = 32, FH = 48;
+  const ROWS = { front: 0, back: 1, right: 2, left: 2 };
+  const TIMING = { A: { idle: 500, walk: 150 }, B: { idle: 400, walk: 120 } };
+  const ROOT = '../../../';
+  const state = { dir: 'auto', mode: 'walk', playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+  const AUTO = ['front', 'right', 'back', 'left'];
+
+  const cache = new Map();
+  const img = (src) => {
+    if (!cache.has(src)) {
+      const i = new Image();
+      i.src = src;
+      cache.set(src, new Promise((res, rej) => { i.onload = () => res(i); i.onerror = () => rej(new Error(src)); }));
+    }
+    return cache.get(src);
+  };
+
+  const cells = [];
+  function addCell(parent, { sheet, timing, scale, ground, w = 40, h = 56, label, arch = false }) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cell';
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.style.width = w * scale + 'px'; c.style.height = h * scale + 'px';
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', label);
+    wrap.append(c);
+    if (label) { const s = document.createElement('small'); s.textContent = label; wrap.append(s); }
+    parent.append(wrap);
+    const cell = { c, ctx: c.getContext('2d'), timing, ground, arch, w, h, ready: false };
+    Promise.all([
+      img(sheet),
+      img(ROOT + 'assets/pixel/garden/tiles/grass.png'),
+      img(ROOT + 'assets/pixel/garden/tiles/path.png'),
+      img(ROOT + 'assets/pixel/characters/shadows/avatar-shadow-' + ground + '.png'),
+      arch ? img(ROOT + 'assets/pixel/garden/landmarks/wedding-arch.png') : null,
+    ]).then(([s, grass, path, shadow, archImg]) => {
+      Object.assign(cell, { s, grass, path, shadow, archImg, ready: true });
+      draw(cell, performance.now());
+    }).catch((e) => { wrap.append(Object.assign(document.createElement('small'), { textContent: '그림을 불러오지 못했어요: ' + e.message })); });
+    cells.push(cell);
+  }
+
+  function ground(cell) {
+    const { ctx, w, h } = cell;
+    for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) {
+      if (cell.ground === 'path') ctx.drawImage(cell.path, 32, 32, 32, 32, x, y, 32, 32);
+      else ctx.drawImage(cell.grass, ((x / 32 + y / 32) % 3) * 32, 0, 32, 32, x, y, 32, 32);
+    }
+  }
+
+  function frameAt(cell, t) {
+    const T = TIMING[cell.timing];
+    const dir = state.dir === 'auto' ? AUTO[Math.floor(t / 2400) % 4] : state.dir;
+    if (state.mode === 'idle') return { dir, col: Math.floor(t / T.idle) % 2 };
+    return { dir, col: 2 + (Math.floor(t / T.walk) % 4) };
+  }
+
+  function draw(cell, t) {
+    if (!cell.ready) return;
+    const { ctx, w, h } = cell;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+    ground(cell);
+    const { dir, col } = frameAt(cell, t);
+    const x = Math.round((w - FW) / 2);
+    const y = cell.arch ? 52 : h - FH - 4;
+    if (cell.arch) ctx.drawImage(cell.archImg, Math.round((w - 96) / 2), 4);
+    ctx.drawImage(cell.shadow, x, y);
+    ctx.save();
+    if (dir === 'left') { ctx.translate(x * 2 + FW, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(cell.s, col * FW, ROWS[dir] * FH, FW, FH, x, y, FW, FH);
+    ctx.restore();
+  }
+
+  const PRESETS = [
+    ['preset-1', '짧은 커트 · 재킷 정장'],
+    ['preset-2', '웨이브 단발 · 원피스'],
+    ['preset-3', '긴 생머리 · 니트와 슬랙스'],
+    ['preset-4', '짧은 커트 · 은발 · 차콜 정장'],
+  ];
+  const ratio = document.getElementById('ratio');
+  const timing = document.getElementById('timing');
+  for (const [id, name] of PRESETS) {
+    addCell(ratio, { sheet: 'preview/' + id + '-A.png', timing: 'A', scale: 2, ground: 'grass', label: name + ' (A안)' });
+    addCell(ratio, { sheet: 'preview/' + id + '-B.png', timing: 'A', scale: 2, ground: 'grass', label: name + ' (B안)' });
+    addCell(timing, { sheet: 'preview/' + id + '-A.png', timing: 'A', scale: 2, ground: 'grass', label: name + ' (A안 시간)' });
+    addCell(timing, { sheet: 'preview/' + id + '-A.png', timing: 'B', scale: 2, ground: 'grass', label: name + ' (B안 시간)' });
+  }
+  const arches = document.getElementById('arches');
+  addCell(arches, { sheet: 'preview/preset-2-A.png', timing: 'A', scale: 3, ground: 'path', w: 96, h: 104, arch: true, label: 'A안 · 아치 앞' });
+  addCell(arches, { sheet: 'preview/preset-2-B.png', timing: 'A', scale: 3, ground: 'path', w: 96, h: 104, arch: true, label: 'B안 · 아치 앞' });
+  const o2 = document.getElementById('o2');
+  const COLORS = [['forest', '포레스트'], ['rose', '로즈'], ['butter', '버터'], ['charcoal', '차콜']];
+  const left = document.createElement('div'); left.className = 'strip';
+  const right = document.createElement('div'); right.className = 'strip';
+  o2.append(left, right);
+  for (const [color, name] of COLORS) {
+    addCell(left, { sheet: 'preview/o2-hanbok-' + color + '.png', timing: 'A', scale: 3, ground: 'grass', label: '한복 · ' + name });
+    addCell(right, { sheet: 'preview/o2-blouse-' + color + '.png', timing: 'A', scale: 3, ground: 'grass', label: '블라우스 · ' + name });
+  }
+
+  let start = performance.now();
+  let pausedAt = 0;
+  function loop(now) {
+    if (state.playing) for (const cell of cells) draw(cell, now - start);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  const press = (sel, attr, value) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+  document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => { state.dir = b.dataset.dir; press('[data-dir]', 'dir', state.dir); redraw(); }));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; press('[data-mode]', 'mode', state.mode); redraw(); }));
+  const play = document.getElementById('play');
+  const syncPlay = () => { play.textContent = state.playing ? "멈춤" : "재생"; };
+  play.addEventListener('click', () => {
+    if (state.playing) pausedAt = performance.now() - start; else start = performance.now() - pausedAt;
+    state.playing = !state.playing; syncPlay(); redraw();
+  });
+  function redraw() { const t = state.playing ? performance.now() - start : pausedAt; for (const cell of cells) draw(cell, t); }
+  syncPlay();
+})();
+</script>
+</body>
+</html>

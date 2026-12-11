@@ -1,7 +1,8 @@
 /**
  * Which asset files may ship (FR13.1): only catalog entries with `status: approved`,
  * only paths inside `assets/`. Files on disk that the catalog does not list are
- * never copied. apps/web/build/copy-approved-assets.ts runs this at build time.
+ * never copied; a multi-file entry ships exactly the files it lists, never its
+ * whole folder. apps/web/build/copy-approved-assets.ts runs this at build time.
  */
 import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, isAbsolute, posix, resolve } from 'node:path';
@@ -26,6 +27,37 @@ export function isShippableAssetPath(path: string): boolean {
   return normal === path && normal.startsWith('assets/') && !normal.split('/').includes('..');
 }
 
+/** A file name inside a multi-file entry's folder: one plain segment, no separators. */
+function isPlainFileName(name: string): boolean {
+  return name !== '.' && name !== '..' && !/[/\\\0]/.test(name);
+}
+
+/**
+ * The catalog paths an approved entry ships. A single-file entry ships `path`.
+ * A multi-file entry (`files`) names a folder ending in `/` and ships each file in it.
+ * A folder without `files`, or `files` on a non-folder path, is rejected.
+ */
+function shippedPaths(asset: AssetCatalog['assets'][number]): Result<string[]> {
+  const reject = (why: string) => err<string[]>('ASSET_PATH_REJECTED', `${asset.id} ${why}`);
+  const isFolder = asset.path.endsWith('/');
+  if (!asset.files) {
+    if (isFolder) return reject('path is a folder but the entry lists no files');
+    return isShippableAssetPath(asset.path)
+      ? ok([asset.path])
+      : reject('path is not a plain path under assets/');
+  }
+  if (!isFolder) return reject('lists files but its path is not a folder ending in /');
+  const paths: string[] = [];
+  for (const name of asset.files) {
+    const path = asset.path + name;
+    if (!isPlainFileName(name) || !isShippableAssetPath(path)) {
+      return reject('lists a file that is not a plain name inside its folder under assets/');
+    }
+    paths.push(path);
+  }
+  return ok(paths);
+}
+
 export function planApprovedAssetCopies(
   catalog: AssetCatalog,
   sourceRoot: string,
@@ -38,14 +70,11 @@ export function planApprovedAssetCopies(
       skipped.push(asset.id);
       continue;
     }
-    if (!isShippableAssetPath(asset.path)) {
-      return err('ASSET_PATH_REJECTED', `${asset.id} path is not a plain path under assets/`);
+    const paths = shippedPaths(asset);
+    if (!paths.ok) return paths;
+    for (const path of paths.value) {
+      copies.push({ id: asset.id, from: resolve(sourceRoot, path), to: resolve(outDir, path) });
     }
-    copies.push({
-      id: asset.id,
-      from: resolve(sourceRoot, asset.path),
-      to: resolve(outDir, asset.path),
-    });
   }
   return ok({ copies, skipped });
 }
@@ -72,7 +101,7 @@ export async function copyApprovedAssets(
         `cannot copy ${copy.id}${typeof code === 'string' ? ` (${code})` : ''}`,
       );
     }
-    copied.push(copy.id);
+    if (!copied.includes(copy.id)) copied.push(copy.id);
   }
   return ok({ copied, skipped: plan.value.skipped });
 }

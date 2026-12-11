@@ -18,6 +18,8 @@ export const assetCatalogSchema = z.object({
     z.object({
       id: z.string().min(1),
       path: z.string().min(1),
+      /** Multi-file entry: `path` is a folder ending in `/` and these are file names inside it. */
+      files: z.array(z.string().min(1)).min(1).optional(),
       status: z.string().min(1),
     }),
   ),

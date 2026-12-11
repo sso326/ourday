@@ -1,0 +1,81 @@
+{
+  "asset": "CHR-005",
+  "status": "draft",
+  "spec": ".impeccable/surfaces/garden-avatar.md §6",
+  "frame": {
+    "width": 32,
+    "height": 48,
+    "anchor": {
+      "x": 16,
+      "y": 47,
+      "note": "bottom centre: the outline row under the shoes"
+    }
+  },
+  "sheet": {
+    "width": 192,
+    "height": 144,
+    "columns": [
+      "idle0",
+      "idle1",
+      "walk0",
+      "walk1",
+      "walk2",
+      "walk3"
+    ],
+    "rows": [
+      "front",
+      "back",
+      "right"
+    ],
+    "mirrored": {
+      "left": {
+        "from": "right",
+        "flipX": true
+      }
+    }
+  },
+  "layerOrder": [
+    "backHair",
+    "body",
+    "face",
+    "outfit",
+    "neckAccessory",
+    "faceAccessory",
+    "frontHair"
+  ],
+  "animations": {
+    "idle": {
+      "columns": [
+        0,
+        1
+      ],
+      "frameMs": 500,
+      "loop": true
+    },
+    "walk": {
+      "columns": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "frameMs": 150,
+      "loop": true
+    }
+  },
+  "bodyBob": {
+    "note": "Vertical offset (px, + is down) of everything above the hips in each column. Head-borne layers are drawn once per direction and moved by this table.",
+    "columns": {
+      "idle0": 0,
+      "idle1": 1,
+      "walk0": 0,
+      "walk1": -1,
+      "walk2": 0,
+      "walk3": -1
+    }
+  },
+  "decisions": {
+    "O-2": "2026-12-11: hanbok kept (outfit-hanbok).",
+    "O-8": "2026-12-11: proportion A (about 2.5 heads, head 16 x 14 px) and timing A (idle 500 ms, walk 150 ms)."
+  }
+}
