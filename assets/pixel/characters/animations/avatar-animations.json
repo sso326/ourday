@@ -74,23 +74,8 @@
       "walk3": -1
     }
   },
-  "pending": {
-    "O-8": {
-      "note": "Head proportion and frame timing are decided on a real phone at the Batch 02 review. Values above are option A.",
-      "proportion": {
-        "A": "about 2.5 heads, head 16 x 14 px",
-        "B": "about 2.2 heads, head 20 x 17 px (review only)"
-      },
-      "timing": {
-        "A": {
-          "idle": 500,
-          "walk": 150
-        },
-        "B": {
-          "idle": 400,
-          "walk": 120
-        }
-      }
-    }
+  "decisions": {
+    "O-2": "2026-12-11: hanbok kept (outfit-hanbok).",
+    "O-8": "2026-12-11: proportion A (about 2.5 heads, head 16 x 14 px) and timing A (idle 500 ms, walk 150 ms)."
   }
 }

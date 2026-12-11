@@ -26,6 +26,7 @@
   p { max-width: 40em; }
   .lede { font-size: 18px; margin: 0; }
   .meta { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+  .decided { margin: 16px 0 0; padding: 10px 14px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 12px; font-size: 15px; }
 
   .controls { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 32px 0 0; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
@@ -70,6 +71,7 @@
   <p class="status">Draft · 승인 전 · 화면에 쓰지 않음</p>
   <h1>하객 아바타 Batch 02 검수</h1>
   <p class="lede">O-2(한복)와 O-8(머리 비율, 프레임 시간)을 두 안씩 나란히 움직여 봅니다. 휴대폰으로 열면 실제 크기로 보입니다.</p>
+  <p class="decided"><strong>2026-12-11 결정:</strong> O-2는 한복안, O-8은 머리 비율 A안과 프레임 시간 A안. 아래 비교는 결정의 근거로 남겨 둡니다.</p>
   <p class="meta">정원은 아트 1px을 CSS 2px로, 아치 앞은 CSS 3px로 그립니다(garden-avatar.md §4). 근거: <code>.impeccable/surfaces/garden-avatar.md</code> §6 · 생성: <code>node scripts/assets/generate-avatar-starter-kit.mjs</code> · 자세한 내용은 같은 폴더의 README.md</p>
 
   <div class="controls" role="group" aria-label="움직임 설정">
@@ -90,7 +92,7 @@
   <h2>O-8 머리 비율: A안과 B안</h2>
   <p>두 안 모두 같은 프레임 시간(A안 시간)으로 움직입니다. 정원 배율에서 얼굴과 헤어가 읽히는지 봐 주세요.</p>
   <div class="pairs" id="ratio">
-    <div class="head">A안 · 약 2.5등신<span>머리 16×14px, §6 기준값. assets/에 들어간 안</span></div>
+    <div class="head">A안 · 약 2.5등신 (채택)<span>머리 16×14px, §6 기준값. assets/에 들어간 안</span></div>
     <div class="head">B안 · 약 2.2등신<span>머리 20×17px, 얼굴과 헤어가 더 큼</span></div>
   </div>
 
@@ -108,14 +110,14 @@
     </tbody>
   </table>
   <div class="pairs" id="timing">
-    <div class="head">A안 · 500 / 150ms</div>
+    <div class="head">A안 · 500 / 150ms (채택)</div>
     <div class="head">B안 · 400 / 120ms</div>
   </div>
 
   <h2>O-2 옷: 한복안과 블라우스·롱스커트안</h2>
   <p>두 안은 긴 치마 실루엣이 같아서, 어느 쪽을 골라도 걷기 그림 양은 같습니다. 한복은 흰 저고리에 색 끝동·깃·고름과 넓은 치마, 블라우스안은 퍼프 소매에 좁은 치마입니다. 아치 앞 크기(3배)로 보여 줍니다.</p>
   <div class="o2" id="o2">
-    <div class="head">한복안 (assets/의 hanbok 파일)</div>
+    <div class="head">한복안 (채택, assets/의 hanbok 파일)</div>
     <div class="head">블라우스·롱스커트안 (검수 폴더에만 있음)</div>
   </div>
 

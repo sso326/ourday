@@ -55,13 +55,14 @@ const FRAMES = [
   { name: "walk3", bob: -1, lift: [2, 0], side: [{ dx: -1, lift: 0 }, { dx: 1, lift: 2 }], swing: 0 },
 ];
 
-// O-8: two head proportions for review. A is the §6 spec (about 2.5 heads) and
-// is the one written to assets/; B (about 2.2 heads, bigger face) is review-only.
+// O-8: two head proportions compared at the Batch 02 review. A (the §6 spec,
+// about 2.5 heads) was chosen on 2026-12-11 and is written to assets/; B (about
+// 2.2 heads, bigger face) stays in the review folder as the record.
 const PROPORTIONS = {
   A: { id: "A", headW: 16, headH: 14, headTop: 6, torsoTop: 21, waist: 31, eyeDX: 3.5 },
   B: { id: "B", headW: 20, headH: 17, headTop: 5, torsoTop: 23, waist: 31, eyeDX: 4.5 },
 };
-// O-8: two frame-timing options (ms). A is the §6 spec; B is brisker.
+// O-8: two frame-timing options (ms). A (the §6 spec) was chosen on 2026-12-11.
 const TIMINGS = {
   A: { idle: 500, walk: 150 },
   B: { idle: 400, walk: 120 },
@@ -485,7 +486,8 @@ function drawOutfit(c, ox, oy, g, outfit) {
 }
 
 // O-2 pair: both share the long-skirt silhouette, so swapping one for the
-// other costs no new animation. Hanbok: white jeogori with coloured cuffs,
+// other costs no new animation. Hanbok was chosen on 2026-12-11; the blouse
+// stays in the review folder as the record. Hanbok: white jeogori with coloured cuffs,
 // collar band and goreum over a full chima. Blouse: puff sleeves, a slimmer skirt.
 function drawLongSkirtOutfit(c, ox, oy, g, kind) {
   const R = KEY.outfit;
@@ -737,12 +739,9 @@ writeJSON(`${CH}/animations/avatar-animations.json`, {
     note: "Vertical offset (px, + is down) of everything above the hips in each column. Head-borne layers are drawn once per direction and moved by this table.",
     columns: Object.fromEntries(FRAMES.map((f) => [f.name, f.bob])),
   },
-  pending: {
-    "O-8": {
-      note: "Head proportion and frame timing are decided on a real phone at the Batch 02 review. Values above are option A.",
-      proportion: { A: "about 2.5 heads, head 16 x 14 px", B: "about 2.2 heads, head 20 x 17 px (review only)" },
-      timing: TIMINGS,
-    },
+  decisions: {
+    "O-2": "2026-12-11: hanbok kept (outfit-hanbok).",
+    "O-8": "2026-12-11: proportion A (about 2.5 heads, head 16 x 14 px) and timing A (idle 500 ms, walk 150 ms).",
   },
 });
 

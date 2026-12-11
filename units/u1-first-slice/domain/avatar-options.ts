@@ -52,7 +52,7 @@ export const AVATAR_OPTIONS: readonly AvatarOption[] = [
   option('outfit', 'outfit-suit', '재킷 정장', ['CHR-004']),
   option('outfit', 'outfit-dress', '원피스', ['CHR-004']),
   option('outfit', 'outfit-knit', '니트와 슬랙스', ['CHR-004']),
-  // O-2: kept or swapped for blouse and long skirt at the Batch 02 review.
+  // O-2: kept at the Batch 02 review (2026-12-11).
   option('outfit', 'outfit-hanbok', '한복', ['CHR-004']),
   option('outfitColor', 'outfit-forest', '포레스트', ['CHR-004']),
   option('outfitColor', 'outfit-rose', '로즈', ['CHR-004']),
