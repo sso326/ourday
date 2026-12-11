@@ -238,8 +238,8 @@ components:
       payload: { mode: Mode, photoUploadsOpen: boolean, modeChangedAt: string, undoableUntil: string | null }
       description: U3이 발행한다. 하객 화면은 10초 안에 바뀐다(FR9.4, FR10.1). 예식 정보는 싣지 않는다
     sessionClosed:
-      payload: { reason: 'CREDENTIAL_REVOKED | GARDEN_FULL | NOT_AUTHORIZED | OPENED_ELSEWHERE' }
-      description: 서버가 그 연결 하나에만 보내고 곧바로 연결을 닫는다. 하객 앱은 GARDEN_FULL이면 G7(정원이 가득 참), CREDENTIAL_REVOKED·NOT_AUTHORIZED면 G1(처음 입장)으로 간다. OPENED_ELSEWHERE는 같은 하객이 다른 창에서 정원을 열었을 때 앞 연결에 보낸다. 하객 앱은 "다른 창에서 정원을 열었어요" 안내와 "여기서 다시 열기" 버튼을 보인다(U1 BR5.3). 어느 이유든 자동으로 다시 연결하지 않는다. "여기서 다시 열기"는 하객이 직접 누를 때만 다시 연결한다
+      payload: { reason: 'CREDENTIAL_REVOKED | GARDEN_FULL | NOT_AUTHORIZED' }
+      description: 서버가 그 연결 하나에만 보내고 곧바로 연결을 닫는다. 하객 앱은 GARDEN_FULL이면 G7(정원이 가득 참), CREDENTIAL_REVOKED·NOT_AUTHORIZED면 G1(처음 입장)으로 간다. 다시 연결을 시도하지 않는다
 ```
 
 구독 규칙:
@@ -274,7 +274,6 @@ rules:
   - U1은 C6을 직접 부르지 않는다. U6이 requireAdmin을 감싼 확인 함수를 등록한다. 그래서 U1은 U3에 기대지 않는다(의존 방향 유지)
   - 하객 연결이 50명이면 새 하객 연결은 GARDEN_FULL로 닫는다(FR4.3). 같은 하객의 두 번째 연결은 숫자에 넣지 않는다(FR4.6). 대기 안내 화면(G7)은 U2가 만든다
   - 접근 정보가 취소되면(C7 order 10) 그 하객의 연결을 CREDENTIAL_REVOKED로 닫는다. 닫힌 뒤 같은 접근 정보로 다시 연결하면 NOT_AUTHORIZED다
-  - 같은 하객이 새로 연결하면 앞 연결을 OPENED_ELSEWHERE로 닫는다. 아바타는 하나만 남는다. presenceLeft와 새 presenceJoined는 보내지 않고 presenceMoved만 보낸다(U1 BR5.3)
 ```
 
 따라잡기 규칙([Q6]):
