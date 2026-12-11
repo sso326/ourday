@@ -23,11 +23,21 @@ describe('BR3.3 avatar availability from the catalog', () => {
     expect(Object.values(availability.options).every((list) => list.length === 0)).toBe(true);
   });
 
-  it('opens only the accessory-free preset with the real catalog (CHR-006 still draft)', () => {
+  it('opens all four presets with the real catalog (CHR-001..006 approved)', () => {
     const availability = buildAvatarAvailability(loadRealCatalog());
     expect(availability.locked).toBe(false);
-    expect(availability.presets.map((p) => p.id)).toEqual(['preset-1']);
-    expect(availability.options.accessory.map((o) => o.id)).toEqual(['none']);
+    expect(availability.presets.map((p) => p.id)).toEqual([
+      'preset-1',
+      'preset-2',
+      'preset-3',
+      'preset-4',
+    ]);
+    expect(availability.options.accessory.map((o) => o.id)).toEqual([
+      'acc-glasses',
+      'acc-scarf',
+      'acc-corsage',
+      'none',
+    ]);
   });
 
   it('opens all four presets when every CHR asset is approved', () => {

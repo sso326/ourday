@@ -3,6 +3,8 @@
  * sheets only, at an integer zoom, with pixel-art sampling. Avatars use the
  * composed texture (client/avatar/compose.ts) and draw nothing while their assets
  * are unapproved; name plates are plain text objects, never HTML (BR2.6).
+ * Ground shadows are a separate CHR-007 mask under each avatar, swapped by the
+ * ground under its feet and drawn only once CHR-007 is approved (DESIGN.md F10).
  */
 import * as Phaser from 'phaser';
 import { TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
@@ -10,7 +12,17 @@ import type { AvatarConfig } from '@contracts/guest-identity';
 import { GARDEN_MAP, tileCenter, tileOf, type Tile } from '../../domain/garden-map';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage } from '../avatar/compose';
-import { BUSH_FRAMES, fenceFrame, pathFrame, isPathTile, tileHash, TREE_FRAMES } from './map-tiles';
+import {
+  BUSH_FRAMES,
+  fenceFrame,
+  pathFrame,
+  isPathTile,
+  SHADOW_FILES,
+  shadowGround,
+  tileHash,
+  TREE_FRAMES,
+  type ShadowGround,
+} from './map-tiles';
 import { createMoveSender } from './move-sender';
 import type { RemoteGuest } from './remote-guests';
 import type { GardenViewport, GardenViewportOptions } from './viewport';
@@ -26,6 +38,9 @@ const NAME_FONT =
 interface Actor {
   container: Phaser.GameObjects.Container;
   target: Position;
+  /** Set once the avatar is drawn and CHR-007 is approved. */
+  shadow?: Phaser.GameObjects.Image;
+  ground?: ShadowGround;
 }
 
 const SHEETS = {
@@ -36,7 +51,11 @@ const SHEETS = {
   fence: 'GAR-005',
   bench: 'GAR-006',
   arch: 'GAR-007',
+  shadows: 'CHR-007',
 } as const;
+
+/** Same origin as the avatar sprite, so the 32 x 48 mask lines up with the frame. */
+const AVATAR_ORIGIN_Y = 0.875;
 
 const NATURE_FRAMES: Record<string, { x: number; y: number; w: number; h: number }> = {
   'tree-round': { x: 0, y: 0, w: 64, h: 64 },
@@ -81,6 +100,11 @@ export async function createGardenViewport(
         image('nature', SHEETS.nature);
         image('bench', SHEETS.bench);
         image('arch', SHEETS.arch);
+        // CHR-007 is a folder entry: one mask file per ground.
+        const shadows = urlOf(SHEETS.shadows);
+        if (shadows)
+          for (const [ground, file] of Object.entries(SHADOW_FILES))
+            this.load.image(`shadow-${ground}`, `${shadows}${file}`);
       }
       create() {
         scene = new GardenScene(this, options, sender);
@@ -227,14 +251,13 @@ class GardenScene {
       .setOrigin(0.5, 1);
     const container = this.phaser.add.container(position.x, position.y, [label]);
     container.setDepth(position.y);
-    void this.attachAvatar(container, avatar);
-    return { container, target: position };
+    const actor: Actor = { container, target: position };
+    void this.attachAvatar(actor, avatar);
+    return actor;
   }
 
-  private async attachAvatar(
-    container: Phaser.GameObjects.Container,
-    avatar: AvatarConfig,
-  ): Promise<void> {
+  private async attachAvatar(actor: Actor, avatar: AvatarConfig): Promise<void> {
+    const { container } = actor;
     const sheet = await composeAvatar(avatar.parts, {
       approvedAssetIds: new Set(this.options.approvedAssetIds),
       loadLayer: loadImage,
@@ -245,8 +268,25 @@ class GardenScene {
     const texture = this.phaser.textures.addCanvas(key, sheet);
     if (!texture) return;
     texture.add('front-idle', 0, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
-    const sprite = this.phaser.add.image(0, 0, key, 'front-idle').setOrigin(0.5, 0.875);
+    const sprite = this.phaser.add.image(0, 0, key, 'front-idle').setOrigin(0.5, AVATAR_ORIGIN_Y);
     container.addAt(sprite, 0);
+    const ground = shadowGround(GARDEN_MAP, container);
+    if (this.hasTexture(`shadow-${ground}`)) {
+      actor.ground = ground;
+      actor.shadow = this.phaser.add
+        .image(0, 0, `shadow-${ground}`)
+        .setOrigin(0.5, AVATAR_ORIGIN_Y);
+      container.addAt(actor.shadow, 0);
+    }
+  }
+
+  /** Swap the mask when the avatar crosses between grass and path. */
+  private updateShadow(actor: Actor): void {
+    if (!actor.shadow) return;
+    const ground = shadowGround(GARDEN_MAP, actor.container);
+    if (ground === actor.ground) return;
+    actor.ground = ground;
+    actor.shadow.setTexture(`shadow-${ground}`);
   }
 
   private onTap(worldX: number, worldY: number): void {
@@ -286,6 +326,7 @@ class GardenScene {
       }
     }
     c.setDepth(c.y);
+    this.updateShadow(this.self);
   }
 
   private walkRemote(actor: Actor, delta: number): void {
@@ -298,6 +339,7 @@ class GardenScene {
     if (distance > SNAP_DISTANCE || distance <= step) c.setPosition(actor.target.x, actor.target.y);
     else c.setPosition(c.x + (dx / distance) * step, c.y + (dy / distance) * step);
     c.setDepth(c.y);
+    this.updateShadow(actor);
   }
 
   showGuests(guests: readonly RemoteGuest[]): void {
@@ -324,6 +366,7 @@ class GardenScene {
   resetSelf(): void {
     this.path = [];
     this.self.container.setPosition(GARDEN_MAP.entryPosition.x, GARDEN_MAP.entryPosition.y);
+    this.updateShadow(this.self);
   }
 
   destroy(): void {

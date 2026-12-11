@@ -15,8 +15,8 @@ function load(path: string): AssetCatalog {
 }
 
 /**
- * The real project catalog. Since 2026-12-11 CHR-001..005 are approved and CHR-006
- * (accessories) is still draft, so only the accessory-free preset opens.
+ * The real project catalog. Since 2026-12-11 CHR-001..006 are approved, so all four
+ * presets open; CHR-007 (shadow masks) is still draft.
  */
 export function loadRealCatalog(): AssetCatalog {
   return load(REAL_CATALOG_PATH);
