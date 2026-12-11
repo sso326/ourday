@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "garden-entry"
-primary_target: "garden/entry"
-related_targets: []
+primary_target: "units/u1-first-slice/client/entry/EntryScreen.tsx"
+related_targets: ["units/u1-first-slice/client/entry/ArchEntryScene.tsx"]
 ---
 
 # 정원 입장: 아치 앞에서
