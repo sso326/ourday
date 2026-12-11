@@ -1,16 +1,16 @@
 # U1 인프라 준비 절차
 
-U1 첫 조각을 미리보기와 운영에 올리기 전에 사람이 한 번 손으로 하는 일을 적었다. 근거는 U1 인프라 설계(`infrastructure-specification.md`)다. 자원은 세 가지다. Neon 데이터베이스, Fly.io 앱 두 개, 도메인.
+U1 첫 조각을 미리보기와 운영에 올리기 전에 사람이 한 번 손으로 하는 일을 적었다. 근거는 U1 인프라 설계(`infrastructure-specification.md`)다. 자원은 두 가지다. Neon 데이터베이스와 Fly.io 앱 두 개. 도메인은 사지 않고 Fly가 무료로 주는 주소를 쓴다(2026-12-11 결정, 인프라 설계 [Q3] B).
 
 - 상태: Proposed. 두 사람이 처음 따라 해 보면서 고친다.
-- 도메인 이름과 등록 업체는 아직 정하지 않았다(Unresolved, 2026-12-31 전 결정). 아래에서는 `<도메인>`으로 적는다.
+- 운영 주소: `https://ourday-prod.fly.dev` (청첩장에 넣는 정원 링크는 `https://ourday-prod.fly.dev/garden`)
+- 미리보기 주소: `https://ourday-preview.fly.dev`
 - 비밀값은 이 문서, 저장소, 채팅 어디에도 적지 않는다. Fly 비밀값 설정에만 넣는다.
 
 ## 0. 준비물
 
 - Fly.io 계정과 `fly` 명령(flyctl). `fly auth login`으로 로그인한다.
 - Neon 계정.
-- 도메인을 산 등록 업체의 DNS 관리 화면.
 
 ## 1. Neon 데이터베이스
 
@@ -42,12 +42,20 @@ fly apps create ourday-preview
 |---|---|---|---|
 | `DATABASE_URL` | Neon 연결 문자열(연결 풀 주소, TLS) | 운영 DB | 미리보기 DB |
 | `CLIENT_IP_HASH_SECRET` | 등록 횟수 제한에 쓰는 주소 해시 키. 16자 이상 무작위 값 | 앱마다 다른 값 | 앱마다 다른 값 |
-| `ALLOWED_ORIGINS` | 등록을 받을 출처. 쉼표로 여러 개 | `https://<도메인>` | `https://preview.<도메인>` |
-| `WEDDING_VENUE_NAME`, `INVITATION_URL`, `DELETION_CONTACT` | 예식 정보. 아직 정하지 않았으면 넣지 않는다(빈 값) | 선택 | 선택 |
+| `ALLOWED_ORIGINS` | 등록을 받을 출처. 쉼표로 여러 개 | `https://ourday-prod.fly.dev` | `https://ourday-preview.fly.dev` |
+| `DELETION_CONTACT` | 삭제 요청 창구(X-10, 2026-12-11 결정). 개인정보 안내에 그대로 보인다 | `기록을 지우고 싶으면 신랑이나 신부에게 카카오톡으로 알려 주세요.` | 운영과 같은 값 |
+| `WEDDING_VENUE_NAME`, `INVITATION_URL` | 예식 정보. 아직 정하지 않았으면 넣지 않는다(빈 값) | 선택 | 선택 |
 
 ```sh
-fly secrets set DATABASE_URL=... CLIENT_IP_HASH_SECRET=... ALLOWED_ORIGINS=https://<도메인> --app ourday-prod
-fly secrets set DATABASE_URL=... CLIENT_IP_HASH_SECRET=... ALLOWED_ORIGINS=https://preview.<도메인> --app ourday-preview
+fly secrets set DATABASE_URL=... CLIENT_IP_HASH_SECRET=... ALLOWED_ORIGINS=https://ourday-prod.fly.dev --app ourday-prod
+fly secrets set DATABASE_URL=... CLIENT_IP_HASH_SECRET=... ALLOWED_ORIGINS=https://ourday-preview.fly.dev --app ourday-preview
+```
+
+삭제 요청 창구는 비밀값이 아니지만 다른 예식 정보와 같은 자리에 둔다. 따옴표로 감싸야 띄어쓰기가 깨지지 않는다.
+
+```sh
+fly secrets set DELETION_CONTACT="기록을 지우고 싶으면 신랑이나 신부에게 카카오톡으로 알려 주세요." --app ourday-prod
+fly secrets set DELETION_CONTACT="기록을 지우고 싶으면 신랑이나 신부에게 카카오톡으로 알려 주세요." --app ourday-preview
 ```
 
 `HOST=0.0.0.0`과 `PORT=8080`은 비밀값이 아니라서 `fly.toml`의 `[env]`와 `Dockerfile`에 있다. 컨테이너 안에서만 바깥 연결을 받는다(인프라 설계 [Q4] 승인). 각자 컴퓨터에서 띄울 때는 `HOST`를 넣지 않으므로 `127.0.0.1`에서만 받는다.
@@ -69,23 +77,19 @@ fly deploy --config fly.toml
 
 확인:
 
-- `https://<앱 주소>/healthz`가 `{"status":"ok"}`를 돌려준다.
+- `https://ourday-preview.fly.dev/healthz`(운영은 `ourday-prod`)가 `{"status":"ok"}`를 돌려준다.
 - 휴대폰으로 `/garden`을 연다. 하객 아바타 에셋(CHR-001~006)이 승인되기 전에는 "정원 준비 중이에요"만 보이는 것이 맞다.
 
-## 5. 도메인과 인증서
+## 5. 주소와 인증서
 
-1. Fly에 인증서를 요청한다.
+도메인을 사지 않으므로 할 일이 없다. 앱을 만들면 Fly가 `<앱 이름>.fly.dev` 주소를 주고 HTTPS도 자동으로 붙인다. `fly certs add`와 DNS 설정이 필요 없다(Fly 문서 docs.fly.io/networking/custom-domain, networking/services, 2026-12-11 확인).
 
-   ```sh
-   fly certs add <도메인> --app ourday-prod
-   fly certs add preview.<도메인> --app ourday-preview
-   ```
+1. 첫 배포 뒤 `https://ourday-prod.fly.dev/garden`이 자물쇠 표시와 함께 열리는지 본다.
+2. 실시간 움직임(WebSocket)이 이 주소에서 되는지는 4단계의 휴대폰 확인으로 본다. 두 기기가 서로 움직이는 모습이 보이면 된다.
+3. 쿠키는 `Domain` 속성 없이 나가므로 운영과 미리보기 쿠키가 섞이지 않는다. 따로 할 일은 없다.
+4. 청첩장 서비스의 정원 링크 칸에 `https://ourday-prod.fly.dev/garden`을 넣는다(X-03). 청첩장 발송(2027-01-01) 전에 넣고, 넣은 뒤 휴대폰으로 청첩장에서 눌러 본다.
 
-2. 명령이 알려 주는 DNS 레코드를 등록 업체의 DNS 화면에 넣는다.
-3. `fly certs show <도메인> --app ourday-prod`로 발급이 끝났는지 본다. 갱신은 Fly가 한다(인프라 설계 가정, 처음 발급할 때 확인).
-4. 쿠키는 `Domain` 속성 없이 나가므로 운영과 미리보기 쿠키가 섞이지 않는다. 따로 할 일은 없다.
-
-되돌리기: `fly certs remove <도메인> --app <앱 이름>` 뒤에 DNS 레코드를 지운다.
+나중에 도메인을 사게 되면 `fly certs add <도메인>`으로 인증서를 받고 `ALLOWED_ORIGINS`에 새 주소를 더한다. 이미 보낸 청첩장의 `fly.dev` 링크도 앱이 그대로면 계속 열린다.
 
 ## 6. 배포를 되돌리는 방법
 
@@ -95,5 +99,5 @@ fly deploy --config fly.toml
 
 ## 확인하지 못한 것
 
-- `fly.toml`의 항목 이름은 Fly 공식 설정 문서로 확인했다. 위의 `fly certs`, `fly releases --image`, `fly deploy --image` 명령은 이번에 문서로 다시 확인하지 않았다. 처음 따라 할 때 `fly <명령> --help`로 확인한다.
+- `fly.toml`의 항목 이름은 Fly 공식 설정 문서로 확인했다. 위의 `fly releases --image`, `fly deploy --image` 명령은 이번에 문서로 다시 확인하지 않았다. 처음 따라 할 때 `fly <명령> --help`로 확인한다.
 - Neon 무료 등급의 한도와 복원 가능 기간은 아직 확인하지 않았다(인프라 설계 Unresolved: 데이터 백업).
