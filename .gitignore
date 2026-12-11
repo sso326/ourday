@@ -18,6 +18,8 @@ Thumbs.db
 playwright-report/
 test-results/
 .supabase/
+# humanize-korean working files (drafts of documents, not deliverables)
+_workspace/
 
 # BEGIN AI-DLC:gitignore
 # AI-DLC: local working files
