@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "garden-avatar"
-primary_target: "garden/avatar"
-related_targets: ["garden/entry"]
+primary_target: "units/u1-first-slice/client/entry/AvatarCustomizeSheet.tsx"
+related_targets: ["units/u1-first-slice/client/avatar/AvatarPreview.tsx", "units/u1-first-slice/client/entry/EntryScreen.tsx"]
 ---
 
 # OUR DAY 하객 아바타 꾸미기 — 디자인 기획안
