@@ -5,6 +5,9 @@
  * Change log:
  * - sessionClosed.reason gains OPENED_ELSEWHERE (BR5.3). Shared contract change:
  *   the other person reviews the PR (team.md Way of Working).
+ * - GardenChannelApi gains publish() so the data-owning Unit can send its server
+ *   messages (U3 gardenStateChanged, U4 flowerPlanted and message events). Additive
+ *   only (U3 functional-spec "공유 계약에 필요한 변경"); the other person reviews it.
  */
 import { z } from 'zod';
 import { modeSchema, ok, err, type GuestId, type Result } from './common';
@@ -174,9 +177,37 @@ export const ROLE_CAN_SEND: Readonly<Record<ChannelRole, readonly GardenMessageT
   venue: [],
 };
 
+/**
+ * Server messages another Unit may publish through C3. Presence messages and
+ * sessionClosed stay with U1, which owns presence and the connections.
+ */
+export const PUBLISHABLE_MESSAGE_TYPES = [
+  'flowerPlanted',
+  'messageUpdated',
+  'messageHidden',
+  'messageShown',
+  'gardenStateChanged',
+] as const satisfies readonly ServerMessageType[];
+export type PublishableMessageType = (typeof PUBLISHABLE_MESSAGE_TYPES)[number];
+
+export function isPublishableMessageType(type: unknown): type is PublishableMessageType {
+  return (PUBLISHABLE_MESSAGE_TYPES as readonly unknown[]).includes(type);
+}
+
 export interface GardenChannelApi {
   /** Errors: DUPLICATE_ROLE. Authorizers run in registration order; the first pass wins. */
   registerChannelAuthorizer(authorizer: ChannelAuthorizer): Result<void>;
   /** Sends sessionClosed(reason) to every connection of the guest and closes them. */
   disconnectGuest(guestId: GuestId, reason: 'CREDENTIAL_REVOKED'): Result<{ closed: number }>;
+  /**
+   * Sends one server message to every active connection of the garden channel
+   * (guests and venue screens). The payload is checked against payloadSchemas and
+   * unknown fields are stripped. `sent` is the number of connections written to.
+   * Errors: NOT_PUBLISHABLE (presence types, sessionClosed, anything else),
+   * INVALID_MESSAGE (payload does not match the type). Never throws.
+   */
+  publish<T extends PublishableMessageType>(
+    type: T,
+    payload: GardenPayload<T>,
+  ): Result<{ sent: number }>;
 }

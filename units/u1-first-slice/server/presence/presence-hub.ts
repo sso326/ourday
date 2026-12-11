@@ -6,9 +6,11 @@
  * - Positions live only here and are dropped on leave (BR5.11).
  * - Every outgoing message gets the next server sequence number (BR5.8).
  */
-import { ok, type Result } from '@contracts/common';
+import { err, internalError, ok, type Result } from '@contracts/common';
 import {
   buildServerMessage,
+  isPublishableMessageType,
+  payloadSchemas,
   ROLE_CAN_SEND,
   type ChannelRole,
   type Position,
@@ -273,6 +275,24 @@ export class PresenceHub {
     return ok({ closed });
   }
 
+  /**
+   * C3 publish: a server message from the Unit that owns the data (U3 gardenStateChanged,
+   * U4 flower and message events) to every active connection. Presence messages and
+   * sessionClosed stay with this hub. Returns how many connections it was written to.
+   */
+  publish(type: string, payload: unknown): Result<{ sent: number }> {
+    try {
+      if (!isPublishableMessageType(type)) {
+        return err('NOT_PUBLISHABLE', `message type ${String(type)} cannot be published`);
+      }
+      const parsed = payloadSchemas[type].safeParse(payload);
+      if (!parsed.success) return err('INVALID_MESSAGE', `invalid ${type} payload`);
+      return ok({ sent: this.broadcast(type, parsed.data, null) });
+    } catch {
+      return internalError('publish');
+    }
+  }
+
   /** C10 (BR5.10): one entry per guest; venue connections are not counted. */
   getPresenceSnapshot(): Result<PresenceSnapshot> {
     return ok(this.snapshot());
@@ -325,13 +345,17 @@ export class PresenceHub {
     this.broadcast('presenceLeft', { guestId: session.guestId }, null);
   }
 
-  private broadcast(type: ServerMessageType, payload: unknown, except: Session | null): void {
+  /** Writes to every active session except `except`; returns how many were written to. */
+  private broadcast(type: ServerMessageType, payload: unknown, except: Session | null): number {
     const text = this.encode(type, payload);
-    if (text === null) return;
+    if (text === null) return 0;
+    let sent = 0;
     for (const session of this.sessions) {
       if (session === except || session.state !== 'active') continue;
       this.write(session, text);
+      sent += 1;
     }
+    return sent;
   }
 
   private send(session: Session, type: ServerMessageType | 'sessionReady', payload: unknown): void {

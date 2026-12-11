@@ -1,7 +1,7 @@
 /**
  * Two builds from one config (package.json "build"):
- * - client (`vite build`): apps/web/index.html -> dist/public, plus approved assets only.
- * - server (`vite build --ssr`): apps/web/server/{main,migrate}.ts -> dist/{main,migrate}.js,
+ * - client (`vite build`): apps/web/index.html and admin.html -> dist/public, plus approved assets only.
+ * - server (`vite build --ssr`): apps/web/server/{main,migrate,admin-account}.ts -> dist/*.js,
  *   with the SQL migrations and the asset catalog copied next to them.
  * Node packages stay external in the server build; the runtime image installs them.
  * Dev and preview servers bind 127.0.0.1 (NFR6).
@@ -17,7 +17,11 @@ const repoRoot = fromRoot('');
 const distDir = fromRoot('dist');
 const publicDir = fromRoot('dist/public');
 const catalogPath = fromRoot('assets/asset-catalog.json');
-const migrationsDir = fromRoot('units/u1-first-slice/server/db/migrations');
+// Every Unit's migration folder, merged into one dist/migrations (file numbers are global).
+const migrationDirs = [
+  fromRoot('units/u1-first-slice/server/db/migrations'),
+  fromRoot('units/u3-admin-core/server/db/migrations'),
+];
 
 function serverFilesPlugin(): Plugin {
   return {
@@ -25,7 +29,9 @@ function serverFilesPlugin(): Plugin {
     apply: 'build',
     async closeBundle() {
       await mkdir(distDir, { recursive: true });
-      await cp(migrationsDir, `${distDir}/migrations`, { recursive: true });
+      for (const dir of migrationDirs) {
+        await cp(dir, `${distDir}/migrations`, { recursive: true });
+      }
       await cp(catalogPath, `${distDir}/asset-catalog.json`);
     },
   };
@@ -50,6 +56,8 @@ export default defineConfig(({ isSsrBuild }) => ({
           input: {
             main: fileURLToPath(new URL('./server/main.ts', import.meta.url)),
             migrate: fileURLToPath(new URL('./server/migrate.ts', import.meta.url)),
+            // U3 admin account command (BR1.7), run on the server machine only.
+            'admin-account': fileURLToPath(new URL('./server/admin-account.ts', import.meta.url)),
           },
           output: {
             format: 'esm',
@@ -63,6 +71,13 @@ export default defineConfig(({ isSsrBuild }) => ({
         emptyOutDir: true,
         target: 'es2022',
         sourcemap: false,
+        rolldownOptions: {
+          // Two pages, two bundles: the guest app never carries admin code (U3 BR5.5).
+          input: {
+            index: fileURLToPath(new URL('./index.html', import.meta.url)),
+            admin: fileURLToPath(new URL('./admin.html', import.meta.url)),
+          },
+        },
       },
   plugins: isSsrBuild
     ? [serverFilesPlugin()]

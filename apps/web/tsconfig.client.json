@@ -12,6 +12,8 @@
     "../../units/*/tests/client/**/*.ts",
     "../../units/*/tests/client/**/*.tsx",
     "client/**/*.ts",
-    "client/**/*.tsx"
+    "client/**/*.tsx",
+    "admin/**/*.ts",
+    "admin/**/*.tsx"
   ]
 }

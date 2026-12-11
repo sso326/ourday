@@ -34,12 +34,20 @@ export interface GuestDeletionRegistry {
 export interface RunGuestDeletionInput {
   readonly adminId: AdminId;
   readonly scope: DeletionScope;
+  /** Required for scope one; null for scope all. */
   readonly guestId: GuestId | null;
-  /** Date the request was received (NFR7: finish within 7 days). */
-  readonly requestedOn: string;
+  /**
+   * Korea-time date (YYYY-MM-DD) the request was received (NFR7: finish within 7 days).
+   * null when there was no request, e.g. removing an inappropriate nickname (U3 [Q6] A).
+   * A date after today (Korea time) is INVALID_INPUT. Widened from `string`: additive.
+   */
+  readonly requestedOn: string | null;
 }
 
-/** Implemented by U3. Errors: NOT_ADMIN, STEP_FAILED, NOT_FOUND. */
+/**
+ * Implemented by U3. Errors: NOT_ADMIN, INVALID_INPUT, STEP_FAILED, NOT_FOUND.
+ * INVALID_INPUT: scope one without guestId, scope all with guestId, or a bad requestedOn.
+ */
 export type RunGuestDeletion = (
   input: RunGuestDeletionInput,
 ) => Promise<Result<{ deletionId: string; stepsDone: string[] }>>;
