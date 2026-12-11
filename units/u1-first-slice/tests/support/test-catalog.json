@@ -1,0 +1,56 @@
+{
+  "catalog_version": "test",
+  "updated": "2026-12-11",
+  "notes": "TEST ONLY. Pretends the guest avatar batch (CHR-001..CHR-006) is approved so entry tests can run before the real Batch 02 approval. No image files exist for these paths. Never load this file outside tests.",
+  "assets": [
+    {
+      "id": "GAR-007",
+      "name": "Wedding Arch",
+      "category": "pixel.garden.landmarks",
+      "path": "assets/pixel/garden/landmarks/wedding-arch.png",
+      "status": "approved"
+    },
+    {
+      "id": "CHR-001",
+      "name": "TEST Base Body",
+      "category": "pixel.characters.base",
+      "path": "assets/pixel/characters/base/",
+      "status": "approved"
+    },
+    {
+      "id": "CHR-002",
+      "name": "TEST Hair",
+      "category": "pixel.characters.hair",
+      "path": "assets/pixel/characters/hair/",
+      "status": "approved"
+    },
+    {
+      "id": "CHR-003",
+      "name": "TEST Face",
+      "category": "pixel.characters.faces",
+      "path": "assets/pixel/characters/faces/",
+      "status": "approved"
+    },
+    {
+      "id": "CHR-004",
+      "name": "TEST Outfits",
+      "category": "pixel.characters.outfits",
+      "path": "assets/pixel/characters/outfits/",
+      "status": "approved"
+    },
+    {
+      "id": "CHR-005",
+      "name": "TEST Animations",
+      "category": "pixel.characters.animations",
+      "path": "assets/pixel/characters/animations/",
+      "status": "approved"
+    },
+    {
+      "id": "CHR-006",
+      "name": "TEST Accessories",
+      "category": "pixel.characters.accessories",
+      "path": "assets/pixel/characters/accessories/",
+      "status": "approved"
+    }
+  ]
+}

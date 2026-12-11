@@ -1,0 +1,204 @@
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GardenScreen } from '../../client/garden/GardenScreen';
+import type { GardenViewport, GardenViewportFactory } from '../../client/garden/viewport';
+import type { SocketLike } from '../../client/realtime/garden-connection';
+import { createSlotRegistry } from '../../client/shell/slots';
+import { bootWith, MINJI } from './fixtures';
+
+afterEach(cleanup);
+
+class FakeSocket implements SocketLike {
+  readyState = 0;
+  sent: string[] = [];
+  closedWith: number | undefined;
+  onopen: ((event: unknown) => void) | null = null;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onclose: ((event: unknown) => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
+  send(data: string) {
+    this.sent.push(data);
+  }
+  close(code?: number) {
+    this.closedWith = code;
+  }
+  open() {
+    this.readyState = 1;
+    this.onopen?.({});
+  }
+  receive(payload: unknown) {
+    this.onmessage?.({ data: JSON.stringify(payload) });
+  }
+  drop() {
+    this.readyState = 3;
+    this.onclose?.({});
+  }
+}
+
+function fakeViewport() {
+  const calls: string[] = [];
+  const view: GardenViewport = {
+    showGuests: (guests) => calls.push(`show:${guests.map((g) => g.nickname).join(',')}`),
+    addGuest: (g) => calls.push(`add:${g.nickname}`),
+    moveGuest: (id, p) => calls.push(`move:${id}:${p.x},${p.y}`),
+    removeGuest: (id) => calls.push(`remove:${id}`),
+    resetSelf: () => calls.push('reset'),
+    destroy: () => calls.push('destroy'),
+  };
+  let options: Parameters<GardenViewportFactory>[1] | undefined;
+  const factory: GardenViewportFactory = async (_el, o) => {
+    options = o;
+    return view;
+  };
+  return { calls, factory, tap: () => options?.onFirstTap() };
+}
+
+const AT = '2027-01-05T03:00:00.000Z';
+const JUNHO = {
+  guestId: 'guest-junho',
+  nickname: '준호',
+  avatar: MINJI.avatar,
+  position: { x: 560, y: 528 },
+};
+const ready = (seq: number, guests: unknown[] = []) => ({
+  type: 'sessionReady',
+  seq,
+  sentAt: '2027-01-05T03:00:00.000Z',
+  payload: {
+    self: { role: 'guest', guestId: MINJI.guestId },
+    snapshot: { count: guests.length, guests },
+    gardenState: null,
+  },
+});
+const closed = (reason: string) => ({
+  type: 'sessionClosed',
+  seq: 0,
+  sentAt: '2027-01-05T03:00:00.000Z',
+  payload: { reason },
+});
+
+function setup(firstVisit = true) {
+  const sockets: FakeSocket[] = [];
+  const reload = vi.fn();
+  const slots = createSlotRegistry();
+  const viewport = fakeViewport();
+  render(
+    <GardenScreen
+      boot={bootWith({ guest: MINJI })}
+      self={MINJI}
+      firstVisit={firstVisit}
+      adjustedSlots={[]}
+      slots={slots}
+      onGardenState={vi.fn()}
+      viewportFactory={viewport.factory}
+      connectionOptions={{
+        url: 'ws://127.0.0.1/ws/garden',
+        createSocket: () => {
+          const s = new FakeSocket();
+          sockets.push(s);
+          return s;
+        },
+        setInterval: () => 1,
+        clearInterval: () => undefined,
+      }}
+      reload={reload}
+    />,
+  );
+  return {
+    sockets,
+    reload,
+    slots,
+    viewport,
+    socket: () => sockets[sockets.length - 1] as FakeSocket,
+  };
+}
+
+describe('GardenScreen (G4)', () => {
+  it('redraws others from sessionReady (without me) and drops older moves (BR5.8)', async () => {
+    const { socket, viewport } = setup();
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => {
+      socket().open();
+      socket().receive(
+        ready(5, [{ ...JUNHO }, { ...JUNHO, guestId: MINJI.guestId, nickname: '민지' }]),
+      );
+    });
+    await waitFor(() => expect(viewport.calls).toContain('show:준호'));
+
+    act(() => {
+      socket().receive({
+        type: 'presenceMoved',
+        seq: 7,
+        sentAt: AT,
+        payload: { guestId: JUNHO.guestId, position: { x: 600, y: 528 } },
+      });
+      socket().receive({
+        type: 'presenceMoved',
+        seq: 6,
+        sentAt: AT,
+        payload: { guestId: JUNHO.guestId, position: { x: 1, y: 1 } },
+      });
+    });
+    expect(viewport.calls).toContain('move:guest-junho:600,528');
+    expect(viewport.calls).not.toContain('move:guest-junho:1,1');
+  });
+
+  it('BR5.3 OPENED_ELSEWHERE shows the notice and "여기서 다시 열기" reconnects from the arch', async () => {
+    const user = userEvent.setup();
+    const { socket, sockets, viewport } = setup();
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => {
+      socket().open();
+      socket().receive(ready(1));
+    });
+    act(() => {
+      socket().receive(closed('OPENED_ELSEWHERE'));
+      socket().drop();
+    });
+
+    const notice = await screen.findByTestId('opened-elsewhere');
+    expect(notice.textContent).toContain('다른 창에서 정원을 열었어요');
+    expect(sockets).toHaveLength(1);
+
+    await user.click(screen.getByTestId('reopen-here'));
+    await waitFor(() => expect(sockets).toHaveLength(2));
+    expect(screen.queryByTestId('opened-elsewhere')).toBeNull();
+    await waitFor(() => expect(viewport.calls).toContain('reset'));
+  });
+
+  it.each(['NOT_AUTHORIZED', 'CREDENTIAL_REVOKED'])('%s reopens /garden', async (reason) => {
+    const { socket, reload } = setup();
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => {
+      socket().open();
+      socket().receive(closed(reason));
+      socket().drop();
+    });
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('a plain drop sets the status chip, not a reload', async () => {
+    const { socket, reload, slots } = setup();
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => {
+      socket().open();
+      socket().drop();
+    });
+    await waitFor(() => expect(slots.getSnapshot().statusChip).toBe('disconnected'));
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('BR7.3 shows "눌러서 움직여요" on the first visit until the first tap', async () => {
+    const { viewport } = setup(true);
+    expect(screen.getByTestId('tap-hint').textContent).toBe('눌러서 움직여요');
+    await waitFor(() => expect(viewport.calls.length).toBeGreaterThanOrEqual(0));
+    await act(async () => viewport.tap());
+    expect(screen.queryByTestId('tap-hint')).toBeNull();
+  });
+
+  it('a returning guest gets no hint', () => {
+    setup(false);
+    expect(screen.queryByTestId('tap-hint')).toBeNull();
+  });
+});
