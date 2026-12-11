@@ -9,14 +9,14 @@
 // Spec: .impeccable/surfaces/garden-avatar.md §6 (approved 2026-12-09).
 // File names match avatarLayers() in units/u1-first-slice/domain/avatar-options.ts.
 //
-// Production files (CHR-001 to CHR-005 approved 2026-12-11 by the project owners):
+// Production files (CHR-001 to CHR-006 approved 2026-12-11 by the project owners):
 //   assets/pixel/characters/base/body-skin-{1..4}.png                 CHR-001   4 sheets
 //   assets/pixel/characters/hair/{style}-{color}-{front|back}.png     CHR-002  32 sheets
 //   assets/pixel/characters/faces/face-01.png                         CHR-003   1 sheet
 //   assets/pixel/characters/outfits/{outfit}-{color}.png              CHR-004  16 sheets
 //   assets/pixel/characters/animations/avatar-animations.json         CHR-005   metadata
-// Registered as draft (O-7: IDs created 2026-12-11, art not yet approved):
-//   assets/pixel/characters/accessories/{glasses,scarf,corsage}.png   CHR-006
+//   assets/pixel/characters/accessories/{glasses,scarf,corsage}.png   CHR-006   3 sheets
+// Registered as draft (O-7: ID created 2026-12-11, art not yet approved):
 //   assets/pixel/characters/shadows/avatar-shadow-{grass,path}.png    CHR-007
 // Review artifacts (not production assets):
 //   docs/asset-review/batch-02/*.png, docs/asset-review/batch-02/preview/*.png

@@ -3,7 +3,8 @@
  * GAR-002 path autotile (5 x 3): row 0 NW N NE inner-NW inner-NE; row 1 W C E inner-SW inner-SE;
  * row 2 SW S SE C2 C3. GAR-005 fence autotile: index = bitmask N=1, E=2, S=4, W=8.
  */
-import type { GardenMap } from '../../domain/garden-map';
+import type { Position } from '@contracts/garden-realtime';
+import { tileOf, type GardenMap } from '../../domain/garden-map';
 
 const PATH_CHARS = new Set(['=', 'P', 'A']);
 
@@ -36,6 +37,20 @@ export function tileHash(x: number, y: number): number {
 
 export function isPathTile(map: GardenMap, x: number, y: number): boolean {
   return PATH_CHARS.has(charAt(map, x, y));
+}
+
+export type ShadowGround = 'grass' | 'path';
+
+/** CHR-007 mask file for each ground, baked in that ground's shadow tone (DESIGN.md Shadows, F10). */
+export const SHADOW_FILES: Readonly<Record<ShadowGround, string>> = {
+  grass: 'avatar-shadow-grass.png',
+  path: 'avatar-shadow-path.png',
+};
+
+/** Which shadow mask an avatar standing at this world position needs (the tile under its feet). */
+export function shadowGround(map: GardenMap, position: Position): ShadowGround {
+  const tile = tileOf({ x: Math.round(position.x), y: Math.round(position.y) });
+  return isPathTile(map, tile.x, tile.y) ? 'path' : 'grass';
 }
 
 export function pathFrame(map: GardenMap, x: number, y: number): number {

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SHADOW_FILES } from '../../client/garden/map-tiles';
 import { copyApprovedAssets, isShippableAssetPath } from '../../server/assets/approved-asset-files';
 import { loadRealCatalog, REPO_ROOT } from '../support/test-catalog';
 
@@ -44,14 +45,21 @@ describe('approved asset copy (FR13.1)', () => {
     expect(existsSync(join(out, 'assets', 'pixel', 'unlisted.png'))).toBe(false);
   });
 
-  it.each(['../secret.png', '/etc/passwd', 'assets/../package.json', 'assets\\pixel\\arch.png', 'src/app.ts'])(
-    'refuses the build for an approved path outside assets/: %s',
-    async (path) => {
-      const result = await copyApprovedAssets({ assets: [entry('BAD-1', path, 'approved')] }, source, out);
-      expect(result).toMatchObject({ ok: false, error: { code: 'ASSET_PATH_REJECTED' } });
-      expect(existsSync(out)).toBe(false);
-    },
-  );
+  it.each([
+    '../secret.png',
+    '/etc/passwd',
+    'assets/../package.json',
+    'assets\\pixel\\arch.png',
+    'src/app.ts',
+  ])('refuses the build for an approved path outside assets/: %s', async (path) => {
+    const result = await copyApprovedAssets(
+      { assets: [entry('BAD-1', path, 'approved')] },
+      source,
+      out,
+    );
+    expect(result).toMatchObject({ ok: false, error: { code: 'ASSET_PATH_REJECTED' } });
+    expect(existsSync(out)).toBe(false);
+  });
 
   it('fails loudly when an approved file is missing', async () => {
     const result = await copyApprovedAssets(
@@ -64,8 +72,16 @@ describe('approved asset copy (FR13.1)', () => {
 
   it('rejects a malformed or duplicated catalog', async () => {
     expect(await copyApprovedAssets({ items: [] }, source, out)).toMatchObject({ ok: false });
-    const dup = { assets: [entry('A', 'assets/pixel/arch.png', 'approved'), entry('A', 'assets/pixel/arch.png', 'approved')] };
-    expect(await copyApprovedAssets(dup, source, out)).toMatchObject({ ok: false, error: { code: 'INVALID_CATALOG' } });
+    const dup = {
+      assets: [
+        entry('A', 'assets/pixel/arch.png', 'approved'),
+        entry('A', 'assets/pixel/arch.png', 'approved'),
+      ],
+    };
+    expect(await copyApprovedAssets(dup, source, out)).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_CATALOG' },
+    });
   });
 
   it('every approved path in the real catalog is shippable', () => {
@@ -78,10 +94,13 @@ describe('approved asset copy (FR13.1)', () => {
   });
 
   it('every draft or approved file in the real catalog exists in the repository', () => {
-    const listed = loadRealCatalog().assets.filter((a) => a.status === 'approved' || a.status === 'draft');
+    const listed = loadRealCatalog().assets.filter(
+      (a) => a.status === 'approved' || a.status === 'draft',
+    );
     for (const asset of listed) {
       const paths = asset.files ? asset.files.map((f) => asset.path + f) : [asset.path];
-      for (const path of paths) expect(existsSync(join(REPO_ROOT, path)), `${asset.id} ${path}`).toBe(true);
+      for (const path of paths)
+        expect(existsSync(join(REPO_ROOT, path)), `${asset.id} ${path}`).toBe(true);
     }
   });
 });
@@ -161,5 +180,13 @@ describe('approved asset copy, multi-file entries (Batch 02 layer sheets)', () =
   it('rejects an empty files list as a malformed catalog', async () => {
     const result = await copyApprovedAssets({ assets: [multi([])] }, source, out);
     expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_CATALOG' } });
+  });
+});
+
+describe('garden renderer file names match the catalog', () => {
+  it('loads exactly the shadow masks the CHR-007 entry lists', () => {
+    const entry = loadRealCatalog().assets.find((a) => a.id === 'CHR-007');
+    expect(entry?.path).toBe('assets/pixel/characters/shadows/');
+    expect([...(entry?.files ?? [])].sort()).toEqual(Object.values(SHADOW_FILES).sort());
   });
 });

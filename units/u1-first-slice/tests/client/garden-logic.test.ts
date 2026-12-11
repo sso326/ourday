@@ -8,7 +8,7 @@ import {
 } from '../../client/avatar/compose';
 import { createMoveSender } from '../../client/garden/move-sender';
 import { RemoteGuests } from '../../client/garden/remote-guests';
-import { fenceFrame, pathFrame, PATH_FRAMES } from '../../client/garden/map-tiles';
+import { fenceFrame, pathFrame, PATH_FRAMES, shadowGround } from '../../client/garden/map-tiles';
 import {
   connectGarden,
   gardenSocketUrl,
@@ -226,5 +226,27 @@ describe('map tiles', () => {
     expect(fenceFrame(GARDEN_MAP, 0, 0)).toBe(2 + 4);
     expect(fenceFrame(GARDEN_MAP, 5, 0)).toBe(2 + 8);
     expect(fenceFrame(GARDEN_MAP, 0, 5)).toBe(1 + 4);
+  });
+});
+
+describe('avatar ground shadow (DESIGN.md F10, CHR-007)', () => {
+  // One path tile at (1, 1) in a 3 x 3 grass square; tiles are 32 px.
+  const map = { ...GARDEN_MAP, rows: ['...', '.=.', '...'] };
+
+  it('uses the path mask on a path tile and the grass mask elsewhere', () => {
+    expect(shadowGround(map, { x: 48, y: 48 })).toBe('path');
+    expect(shadowGround(map, { x: 16, y: 48 })).toBe('grass');
+    expect(shadowGround(map, { x: 48, y: 80 })).toBe('grass');
+  });
+
+  it('reads the tile under the rounded foot position at tile edges', () => {
+    expect(shadowGround(map, { x: 31.6, y: 48 })).toBe('path');
+    expect(shadowGround(map, { x: 63.4, y: 48 })).toBe('path');
+    expect(shadowGround(map, { x: 63.6, y: 48 })).toBe('grass');
+  });
+
+  it('falls back to the grass mask outside the map', () => {
+    expect(shadowGround(map, { x: -40, y: 48 })).toBe('grass');
+    expect(shadowGround(map, { x: 48, y: 500 })).toBe('grass');
   });
 });
