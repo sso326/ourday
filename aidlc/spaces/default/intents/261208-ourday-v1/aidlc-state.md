@@ -130,7 +130,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | u1-first-slice | 소정 | [x] | [x] | [x] | [x] | [x] |
 | u3-admin-core | 소정 김 | [x] | [x] | [x] | [x] | [x] |
-| u2-guest-entry | - | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u2-guest-entry | ddoottaa | [x] | [x] | [x] | [x] | [x] |
 | u4-flowers-messages | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u5-photos | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u6-festival | - | [ ] | [ ] | [ ] | [ ] | [ ] |

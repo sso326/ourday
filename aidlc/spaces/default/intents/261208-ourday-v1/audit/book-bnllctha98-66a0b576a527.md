@@ -36,3 +36,14 @@
 **Git Name**: ddoottaa
 
 ---
+
+## Unit Merged
+**Timestamp**: 2026-12-14T08:42:19Z
+**Event**: UNIT_MERGED
+**Unit**: u2-guest-entry
+**Owner**: ddoottaa
+**Pinned OID**: 1cbf55ed1cfe8af615c0257f1f18fadcaa6b5ab0
+**Merge commit OID**: d0ec54833762234bd8b7a0861dfced2f145c1ed6
+**Attempt Generation**: 1
+
+---
