@@ -500,7 +500,7 @@
         "tree",
         "object"
       ],
-      "notes": "Batch 03, approved 2026-12-11. New ID (the guide has none; mockups MISSING_ASSETS). Everyday state: dark angular branches with rose buds and no leaves (decided 2026-12-11). No date-driven seasons (refined-mockups Q3); full bloom belongs to Festival (R3, Batch 04). Before approval the heart of the garden used a GAR-004 tree (mockups assumption); the renderer still does until it switches to GAR-008."
+      "notes": "Batch 03, approved 2026-12-11. New ID (the guide has none; mockups MISSING_ASSETS). Everyday state: dark angular branches with rose buds and no leaves (decided 2026-12-11). No date-driven seasons (refined-mockups Q3); full bloom belongs to Festival (R3, Batch 04). Before approval the heart of the garden used a GAR-004 tree (mockups assumption); the renderer now draws GAR-008 only and no longer stands in a GAR-004 tree (U4 contract PR, 2026-12-14)."
     }
   ]
 }

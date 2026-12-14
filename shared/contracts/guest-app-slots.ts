@@ -4,16 +4,32 @@
  *
  * Rules: icons and pictures use approved catalog IDs only (FR13.1); screen copy
  * is Korean only (NFR5); pieces only read GardenState (C2).
+ *
+ * Change log:
+ * - Garden layers, realtime subscriptions, sheet params and titles, the guest session,
+ *   dock button updates and icon frames, and approved asset URLs are added for U4
+ *   flowers (U4 functional design [Q3] A, "공유 계약과 다른 폴더에 필요한 변경" 2).
+ *   Additive only: with nothing registered the app looks and behaves as before.
+ *   Exact names and shapes are reviewed by the other person in the contract PR.
+ *
+ * Changing this folder needs a review by the other person (team.md Way of Working).
  */
 import type { ComponentType } from 'react';
-import type { Mode, Result } from './common';
+import type { GuestId, Mode, Result } from './common';
+import type { Tile } from './garden-map';
+import type { ServerMessage, ServerMessageType } from './garden-realtime';
 import type { GardenState } from './garden-state';
 
 /** An approved asset id from assets/asset-catalog.json. */
 export type AssetId = string;
 
+/** Values a piece passes when it opens a sheet with openSheet(id, params). */
+export type SheetParams = Readonly<Record<string, unknown>>;
+
 export interface SheetProps {
   readonly gardenState: GardenState;
+  /** Given only when the sheet was opened with openSheet(id, params). */
+  readonly params?: SheetParams;
   /** Closes the sheet and returns focus to the control that opened it. */
   close(): void;
 }
@@ -25,17 +41,40 @@ export interface ScreenProps {
 export type SheetComponent = ComponentType<SheetProps>;
 export type ScreenComponent = ComponentType<ScreenProps>;
 
+/** One frame of a single-row sprite sheet of square frames (e.g. one INT-001 flower). */
+export interface IconFrame {
+  /** 0-based frame index, left to right. */
+  readonly index: number;
+  /** Frame width and height in the sheet, px. Drawn at 32 x 32. */
+  readonly size: number;
+}
+
 export interface ActionDockButtonRegistration {
   readonly id: string;
   readonly order: number;
   readonly label: string;
   readonly icon: AssetId;
+  /** Show only this frame of the icon sheet instead of the whole picture. */
+  readonly iconFrame?: IconFrame;
   readonly opensSheet: string;
+  /** When given, a press calls this instead of opening `opensSheet`. */
+  readonly onPress?: () => void;
   readonly visibleWhen: (state: GardenState) => boolean;
+}
+
+/** What a piece may change on its own dock button after registering it. */
+export interface ActionDockButtonUpdate {
+  readonly label?: string;
+  /** Shown but cannot be pressed; the note says why. */
+  readonly disabled?: boolean;
+  /** Short Korean reason shown with the button and read as its description; null clears it. */
+  readonly note?: string | null;
 }
 
 export interface SheetRegistration {
   readonly id: string;
+  /** Title for a sheet opened with openSheet; otherwise the opening button's label is used. */
+  readonly title?: string;
   readonly component: SheetComponent;
 }
 
@@ -54,7 +93,83 @@ export interface ModeScreenRegistration {
 export const STATUS_CHIP_STATES = ['connected', 'disconnected', 'reconnecting'] as const;
 export type StatusChipState = (typeof STATUS_CHIP_STATES)[number];
 
-/** Registration surface handed to feature Units at composition time. Errors: DUPLICATE_ID. */
+// ---------------------------------------------------------------------------
+// Garden layers: pieces draw on map tiles of the shared garden map
+// ---------------------------------------------------------------------------
+
+export type GardenMarkKind = 'ring' | 'plus';
+
+/**
+ * Drawing surface one layer gets while the garden view is up. Objects are kept per
+ * `key` inside the layer: showing a key again replaces what it showed. Lower tiles
+ * are drawn in front (a sprite on a tile sits just behind an avatar standing on it).
+ */
+export interface GardenLayerHost {
+  /**
+   * Draws frame `frame` of an approved 32 x 32 sprite sheet on the tile. Returns false
+   * and draws nothing when the asset is not approved (FR13.1).
+   */
+  showSprite(key: string, tile: Tile, asset: AssetId, frame: number): boolean;
+  /** A dashed Paper ring ('ring') or a plus marker ('plus') on the tile. */
+  showMark(key: string, tile: Tile, kind: GardenMarkKind): void;
+  /** A plain-text name plate above the tile (never HTML). */
+  showLabel(key: string, tile: Tile, text: string): void;
+  remove(key: string): void;
+  /** Removes everything this layer drew. */
+  clear(): void;
+  /** Moves the camera to the tile; it follows the guest's avatar again once it walks. */
+  focusTile(tile: Tile): void;
+}
+
+export interface GardenTapResult {
+  /** True when this layer used the tap; later layers do not see it. */
+  readonly handled: boolean;
+  /** Whether the guest's avatar still walks to the tapped tile. */
+  readonly walk: boolean;
+}
+
+export type GardenTapHandler = (tile: Tile) => GardenTapResult;
+
+export interface GardenLayerRegistration {
+  readonly id: string;
+  /**
+   * Called each time the garden view is ready (again after it is rebuilt). Returns the
+   * tap handler; taps reach layers before the avatar walks, in registration order.
+   */
+  attach(host: GardenLayerHost): GardenTapHandler;
+  /** Called when the garden view goes away; the host does nothing after this. */
+  detach?(): void;
+  /** Screen content over the garden (banners, an off-screen list for screen readers). */
+  readonly overlay?: ComponentType;
+}
+
+// ---------------------------------------------------------------------------
+// Realtime subscriptions (C3 server messages through U1's garden connection)
+// ---------------------------------------------------------------------------
+
+export interface RealtimeSubscriptionRegistration {
+  readonly id: string;
+  /** C3 server message types this piece wants. */
+  readonly types: readonly ServerMessageType[];
+  onMessage(message: ServerMessage): void;
+  /**
+   * C3 catch-up rule: called after a reconnect (every sessionReady after the first)
+   * and when the app becomes visible again. The piece re-reads its full state.
+   */
+  onCatchUp(): void;
+}
+
+/** The guest the app knows and whether the garden connection is up. */
+export interface GuestSession {
+  /** null until the guest has entered the garden. */
+  readonly guestId: GuestId | null;
+  readonly connected: boolean;
+}
+
+/**
+ * Registration surface handed to feature Units at composition time.
+ * Errors: DUPLICATE_ID (register*), NOT_FOUND (openSheet, updateActionDockButton).
+ */
 export interface GuestAppSlots {
   registerActionDockButton(registration: ActionDockButtonRegistration): Result<void>;
   registerSheet(registration: SheetRegistration): Result<void>;
@@ -62,4 +177,18 @@ export interface GuestAppSlots {
   registerModeScreen(registration: ModeScreenRegistration): Result<void>;
   /** U1 sets connected (chip hidden); U2 sets disconnected and reconnecting. */
   setStatusChip(state: StatusChipState): void;
+  registerGardenLayer(registration: GardenLayerRegistration): Result<void>;
+  registerRealtimeSubscription(registration: RealtimeSubscriptionRegistration): Result<void>;
+  /** Opens a registered sheet from a piece (for example a flower card for one flower). */
+  openSheet(id: string, params?: SheetParams): Result<void>;
+  updateActionDockButton(id: string, update: ActionDockButtonUpdate): Result<void>;
+  getSession(): GuestSession;
+  /** Returns the function that stops listening. */
+  subscribeSession(listener: (session: GuestSession) => void): () => void;
+  /**
+   * URL of an approved asset, or undefined when the catalog did not approve it (FR13.1).
+   * A folder entry (path ending in /) needs `file`, one plain file name in that folder
+   * (one of the files the catalog lists for it); a single-file entry takes no `file`.
+   */
+  assetUrl(id: AssetId, file?: string): string | undefined;
 }
