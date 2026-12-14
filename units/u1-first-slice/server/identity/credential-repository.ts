@@ -3,7 +3,7 @@
  * clean-up for the "delete all" step (BR6.4).
  */
 import type { CredentialKind } from '@contracts/guest-identity';
-import type { Queryable } from '../db/database';
+import type { Database, Queryable } from '../db/database';
 import { toGuestRecord, type GuestRecord, type GuestRow } from './guest-record';
 
 export interface NewCredential {
@@ -44,6 +44,33 @@ export interface CredentialRepository {
   deleteForGuest(guestId: string): Promise<number>;
   deleteAll(): Promise<number>;
   deleteAllRecoveryLockouts(): Promise<number>;
+  /**
+   * U2 BR3.6: the credentialId of the guest's live recovery code (not revoked, not
+   * expired at `now`), or null. Never returns the code or its hash.
+   */
+  findLiveRecoveryCredentialId(guestId: string, now: Date): Promise<string | null>;
+}
+
+/**
+ * U2 BR3.3: stores a new recovery code and revokes the guest's older recovery codes
+ * in one transaction, so a guest always has at most one live code. The guest row is
+ * locked first, so two issues for the same guest at the same time run one after
+ * the other. Browser credentials are not touched.
+ */
+export async function replaceRecoveryCredential(
+  db: Database,
+  credential: NewCredential,
+  now: Date,
+): Promise<void> {
+  if (credential.kind !== 'recovery') throw new Error('replaceRecoveryCredential needs kind recovery');
+  await db.transaction(async (tx) => {
+    await tx.query('SELECT guest_id FROM guest WHERE guest_id = $1 FOR UPDATE', [
+      credential.guestId,
+    ]);
+    const repository = createCredentialRepository(tx);
+    await repository.revokeForGuest(credential.guestId, now, 'recovery');
+    await repository.insert(credential);
+  });
 }
 
 export function createCredentialRepository(q: Queryable): CredentialRepository {
@@ -117,6 +144,18 @@ export function createCredentialRepository(q: Queryable): CredentialRepository {
     async deleteAllRecoveryLockouts() {
       const result = await q.query(`DELETE FROM recovery_lockout WHERE true`, []);
       return result.rowCount;
+    },
+
+    async findLiveRecoveryCredentialId(guestId, now) {
+      const result = await q.query<{ credential_id: string }>(
+        `SELECT credential_id FROM guest_credential
+          WHERE guest_id = $1 AND kind = 'recovery' AND revoked_at IS NULL
+            AND (expires_at IS NULL OR expires_at > $2::timestamptz)
+          ORDER BY issued_at DESC
+          LIMIT 1`,
+        [guestId, now.toISOString()],
+      );
+      return result.rows[0]?.credential_id ?? null;
     },
   };
 }

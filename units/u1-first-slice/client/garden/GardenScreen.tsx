@@ -3,9 +3,20 @@
  * - First visit shows "눌러서 움직여요" until the first tap (BR7.3).
  * - NOT_AUTHORIZED / CREDENTIAL_REVOKED reopen /garden (the server clears the cookie).
  * - OPENED_ELSEWHERE shows "다른 창에서 정원을 열었어요" and "여기서 다시 열기" (BR5.3).
+ *
+ * U2 pieces ([Q5] A), all optional and handed in through `extensions` so U1 never
+ * imports the U2 folder:
+ * - a plain drop goes to U2's reconnect controller, which reopens the connection
+ *   (`reconnect`) and sets the reconnecting/disconnected chip (C4); the game view
+ *   stays and catches up from the next sessionReady (U2 BR7.1~BR7.4);
+ * - GARDEN_FULL shows U2's G7 instead of reopening the page (U2 BR6.3);
+ * - with `onLoadFailed`, no first sessionReady within 10 s, or a game view that
+ *   cannot load, hands over to G8 (U2 BR1.6 c, d).
+ * Without extensions the U1 behaviour is unchanged.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import type { GardenState } from '@contracts/garden-state';
+import type { StatusChipState } from '@contracts/guest-app-slots';
 import type { GuestProfile } from '@contracts/guest-identity';
 import type { Boot } from '../boot';
 import { COPY } from '../copy';
@@ -13,10 +24,43 @@ import {
   connectGarden,
   type ConnectionEvent,
   type ConnectionOptions,
+  type GardenConnection,
 } from '../realtime/garden-connection';
 import type { SlotRegistry } from '../shell/slots';
 import { RemoteGuests } from './remote-guests';
 import { loadPhaserViewport, type GardenViewport, type GardenViewportFactory } from './viewport';
+
+/** U2 BR1.6 d: the first connection must open within 10 s. */
+export const FIRST_OPEN_TIMEOUT_MS = 10_000;
+
+/** What a reconnect controller (U2) needs from the garden screen. */
+export interface GardenReconnectHooks {
+  /** Closes the current connection (if any) and opens a new one. */
+  reconnect(): void;
+  setStatusChip(state: StatusChipState): void;
+}
+
+/** A reconnect controller (U2): told about drops and readiness, shows its own view. */
+export interface GardenReconnect {
+  connected(): void;
+  dropped(): void;
+  /** Stops timers and listeners; the controller may be used again afterwards. */
+  dispose(): void;
+  /** Status pieces over the garden (G6 sheet, "다시 연결됐어요"). */
+  readonly View: ComponentType<{ readonly gardenState: GardenState | null }>;
+}
+
+export interface GardenFullProps {
+  readonly gardenState: GardenState | null;
+  /** Tries to enter again (the screen counts down itself). */
+  readonly onRetry: () => void;
+}
+
+export interface GardenExtensions {
+  readonly createReconnect?: (hooks: GardenReconnectHooks) => GardenReconnect;
+  readonly GardenFull?: ComponentType<GardenFullProps>;
+  readonly firstOpenTimeoutMs?: number;
+}
 
 export interface GardenScreenProps {
   readonly boot: Boot;
@@ -28,6 +72,11 @@ export interface GardenScreenProps {
   readonly viewportFactory?: GardenViewportFactory;
   readonly connectionOptions?: ConnectionOptions;
   readonly reload?: () => void;
+  /** Current garden state, handed to U2 views (read only). */
+  readonly gardenState?: GardenState | null;
+  readonly extensions?: GardenExtensions;
+  /** Given only when a G8 screen exists (U2). */
+  readonly onLoadFailed?: () => void;
 }
 
 export function GardenScreen({
@@ -40,43 +89,51 @@ export function GardenScreen({
   viewportFactory = loadPhaserViewport,
   connectionOptions,
   reload = () => window.location.assign('/garden'),
+  gardenState = null,
+  extensions,
+  onLoadFailed,
 }: GardenScreenProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewport = useRef<GardenViewport | null>(null);
   const [showHint, setShowHint] = useState(firstVisit);
   const [openedElsewhere, setOpenedElsewhere] = useState(false);
+  const [gardenFull, setGardenFull] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [viewFailed, setViewFailed] = useState(false);
+  const reconnectNow = useRef<() => void>(() => undefined);
+  const reconnectRef = useRef<GardenReconnect | null>(null);
+  if (reconnectRef.current === null && extensions?.createReconnect) {
+    reconnectRef.current = extensions.createReconnect({
+      reconnect: () => reconnectNow.current(),
+      setStatusChip: (state) => slots.setStatusChip(state),
+    });
+  }
+  const GardenFull = extensions?.GardenFull;
 
   useEffect(() => {
-    if (openedElsewhere) return;
+    if (openedElsewhere || gardenFull) return;
+    const reconnect = reconnectRef.current;
     const remote = new RemoteGuests(self.guestId);
     let cancelled = false;
     let pending: ConnectionEvent[] = [];
+    let connection: GardenConnection | null = null;
+    let connectionId = 0;
+    let opened = false;
+    let firstOpenTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const apply = (event: ConnectionEvent) => {
+    const applyToView = (event: ConnectionEvent) => {
       const view = viewport.current;
       if (!view) {
         pending.push(event);
         return;
       }
       if (event.type === 'ready') {
+        // Catch-up after (re)connecting: redraw others from the snapshot (C3, U2 BR7.4).
         remote.reset(event.snapshot, event.seq);
         view.showGuests(remote.list());
-        if (event.gardenState) onGardenState(() => event.gardenState);
-        slots.setStatusChip('connected');
         return;
       }
-      if (event.type === 'closed') {
-        if (event.reason === 'OPENED_ELSEWHERE') setOpenedElsewhere(true);
-        else reload();
-        return;
-      }
-      if (event.type === 'dropped') {
-        // Reconnecting is added by U2 in the statusChip slot.
-        slots.setStatusChip('disconnected');
-        return;
-      }
+      if (event.type !== 'message') return;
       const m = event.message;
       if (m.type === 'presenceJoined') {
         const change = remote.joined(m.payload, m.seq);
@@ -91,14 +148,54 @@ export function GardenScreen({
       }
     };
 
-    const connection = connectGarden(apply, connectionOptions);
+    const handlerFor = (id: number) => (event: ConnectionEvent) => {
+      if (cancelled || id !== connectionId) return; // a connection we already replaced
+      if (event.type === 'closed') {
+        if (event.reason === 'OPENED_ELSEWHERE') setOpenedElsewhere(true);
+        else if (event.reason === 'GARDEN_FULL' && GardenFull) setGardenFull(true);
+        else reload();
+        return;
+      }
+      if (event.type === 'dropped') {
+        if (reconnect) reconnect.dropped();
+        // Without U2 the chip only says the connection is gone.
+        else slots.setStatusChip('disconnected');
+        return;
+      }
+      if (event.type === 'ready') {
+        opened = true;
+        if (firstOpenTimer !== null) clearTimeout(firstOpenTimer);
+        if (event.gardenState) onGardenState(() => event.gardenState);
+        slots.setStatusChip('connected');
+        reconnect?.connected();
+      }
+      applyToView(event);
+    };
+
+    const open = () => {
+      connection?.close();
+      connectionId += 1;
+      connection = connectGarden(handlerFor(connectionId), connectionOptions);
+    };
+    reconnectNow.current = () => {
+      if (!cancelled) open();
+    };
+    open();
+
+    if (onLoadFailed) {
+      firstOpenTimer = setTimeout(() => {
+        if (!opened && !cancelled) onLoadFailed();
+      }, extensions?.firstOpenTimeoutMs ?? FIRST_OPEN_TIMEOUT_MS);
+    }
+
     const element = container.current;
     if (element) {
       viewportFactory(element, {
         self,
         approvedAssetIds: boot.avatars.approvedAssetIds,
         assets: boot.assets,
-        onMove: (position) => connection.sendMove(position),
+        // While reconnecting the own avatar still moves; nothing is sent (U2 BR7.1).
+        onMove: (position) => connection?.sendMove(position),
         onFirstTap: () => setShowHint(false),
       })
         .then((view) => {
@@ -110,19 +207,28 @@ export function GardenScreen({
           viewport.current = view;
           const queued = pending;
           pending = [];
-          queued.forEach(apply);
+          queued.forEach(applyToView);
         })
-        .catch(() => setViewFailed(true));
+        .catch(() => {
+          if (cancelled) return;
+          setViewFailed(true);
+          onLoadFailed?.();
+        });
     }
 
     return () => {
       cancelled = true;
-      connection.close();
+      if (firstOpenTimer !== null) clearTimeout(firstOpenTimer);
+      reconnectNow.current = () => undefined;
+      reconnect?.dispose();
+      connection?.close();
       viewport.current?.destroy();
       viewport.current = null;
     };
-    // Reconnect only on purpose ("여기서 다시 열기"); props are fixed for the page's life.
-  }, [attempt, openedElsewhere]);
+    // Reconnect only on purpose ("여기서 다시 열기", G7 retry); props are fixed for the page's life.
+  }, [attempt, openedElsewhere, gardenFull]);
+
+  const ReconnectView = reconnectRef.current?.View;
 
   return (
     <div className="od-garden" data-testid="garden-screen">
@@ -138,7 +244,7 @@ export function GardenScreen({
           {COPY.viewFailed}
         </p>
       )}
-      {showHint && !openedElsewhere && (
+      {showHint && !openedElsewhere && !gardenFull && (
         <p className="od-tap-hint" role="status" data-testid="tap-hint">
           {COPY.tapToMove}
         </p>
@@ -147,6 +253,16 @@ export function GardenScreen({
         <p className="od-garden-notice" role="status" data-testid="look-adjusted">
           {COPY.lookAdjusted}
         </p>
+      )}
+      {ReconnectView && !gardenFull && <ReconnectView gardenState={gardenState} />}
+      {gardenFull && GardenFull && (
+        <GardenFull
+          gardenState={gardenState}
+          onRetry={() => {
+            setGardenFull(false);
+            setAttempt((n) => n + 1);
+          }}
+        />
       )}
       {openedElsewhere && (
         <div

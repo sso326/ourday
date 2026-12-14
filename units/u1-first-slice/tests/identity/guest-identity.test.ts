@@ -3,7 +3,13 @@ import type { GuestIdentityApi } from '@contracts/guest-identity';
 import { createGuestIdentity, readCookie } from '../../server/identity/guest-identity';
 import { createGuestRepository } from '../../server/identity/guest-repository';
 import { endOfKoreanDay } from '../../server/identity/secrets';
-import { gardenState, identityFixture, request, type IdentityFixture } from './fixtures';
+import {
+  gardenState,
+  identityFixture,
+  RECOVERY_SECRET,
+  request,
+  type IdentityFixture,
+} from './fixtures';
 
 describe('C1 guest identity (BR4.5, BR4.7)', () => {
   let f: IdentityFixture;
@@ -13,7 +19,12 @@ describe('C1 guest identity (BR4.5, BR4.7)', () => {
 
   beforeEach(async () => {
     f = await identityFixture();
-    identity = createGuestIdentity({ db: f.db, clock: f.clock, gardenState });
+    identity = createGuestIdentity({
+      db: f.db,
+      clock: f.clock,
+      gardenState,
+      recoveryHashSecret: RECOVERY_SECRET,
+    });
     const outcome = await f.service.register(request('민지'));
     if (!outcome.ok) throw new Error(outcome.error.code);
     guestId = outcome.guest.guestId;

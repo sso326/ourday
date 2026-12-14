@@ -2,8 +2,11 @@
  * G1 entry in front of the arch (functional-spec W1, EntrySheet state machine).
  * Locked (no approved guest avatar) shows only "정원 준비 중이에요" (BR3.3).
  * Success is shown only after the server said so (BR7.4).
+ * Two optional places for U2 pieces ([Q5] A): the privacy notice in the welcome
+ * panel, before the name field (U2 BR1.3), and "코드로 이어 하기" under the enter
+ * button (U2 W5). GuestApp hands them in; U1 never imports the U2 folder.
  */
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import type { GuestProfile } from '@contracts/guest-identity';
 import type { AvatarPreset } from '../../domain/avatar-options';
 import type { Boot } from '../boot';
@@ -20,6 +23,10 @@ export interface EntryScreenProps {
   readonly register?: (input: Parameters<typeof registerGuest>[0]) => Promise<RegisterResult>;
   /** How long the arch-passing scene plays before the garden opens. */
   readonly passingMs?: number;
+  /** U2 privacy notice, shown in the welcome panel before the name field. */
+  readonly privacyNotice?: ReactNode;
+  /** U2 "코드로 이어 하기" link and its sheet, under the enter button. */
+  readonly recoveryEntry?: ReactNode;
 }
 
 export function EntryScreen({
@@ -27,6 +34,8 @@ export function EntryScreen({
   onEntered,
   register = registerGuest,
   passingMs = 700,
+  privacyNotice,
+  recoveryEntry,
 }: EntryScreenProps) {
   const presets = boot.avatars.presets;
   const [state, dispatch] = useReducer(entryReducer, undefined, () =>
@@ -83,6 +92,7 @@ export function EntryScreen({
         </p>
       )}
       <h1 className="od-welcome-title">{COPY.welcomeTitle}</h1>
+      {privacyNotice}
     </header>
   );
 
@@ -222,6 +232,7 @@ export function EntryScreen({
         >
           {submitting ? COPY.entering : COPY.enter}
         </button>
+        {!passing && recoveryEntry}
       </section>
 
       {customizing && state.parts && preset && (

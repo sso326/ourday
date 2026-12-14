@@ -12,6 +12,8 @@ import { loadLockedCatalog, loadRealCatalog, loadTestCatalog } from '../support/
 import { createTestDatabase, type TestDatabase } from '../support/test-db';
 
 export const IP_SECRET = 'test-only-ip-secret';
+/** Test-only HMAC key for recovery codes (U2 BR3.2, 32+ bytes). Not a real secret. */
+export const RECOVERY_SECRET = 'test-only-recovery-hash-secret-u1-0123456789';
 export const TEST_ORIGIN = 'https://garden.test';
 
 export const gardenState: GardenStateReader = {

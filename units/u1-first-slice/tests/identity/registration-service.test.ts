@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createGuestIdentity } from '../../server/identity/guest-identity';
 import { createGuestRepository } from '../../server/identity/guest-repository';
 import { hashSecret } from '../../server/identity/secrets';
-import { gardenState, identityFixture, key, request, type IdentityFixture } from './fixtures';
+import {
+  gardenState,
+  identityFixture,
+  key,
+  RECOVERY_SECRET,
+  request,
+  type IdentityFixture,
+} from './fixtures';
 
 describe('registration service (functional-spec W1 step 7)', () => {
   let f: IdentityFixture;
@@ -57,7 +64,12 @@ describe('registration service (functional-spec W1 step 7)', () => {
     expect(again.guest.guestId).toBe(first.guest.guestId);
     expect(again.secret).not.toBe(first.secret);
 
-    const identity = createGuestIdentity({ db: f.db, clock: f.clock, gardenState });
+    const identity = createGuestIdentity({
+      db: f.db,
+      clock: f.clock,
+      gardenState,
+      recoveryHashSecret: RECOVERY_SECRET,
+    });
     const cookie = (secret: string) => ({ headers: { cookie: `ourday_guest=${secret}` } });
     expect(await identity.getGuestFromRequest(cookie(first.secret))).toMatchObject({
       ok: false,
