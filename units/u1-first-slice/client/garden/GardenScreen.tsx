@@ -3,6 +3,9 @@
  * - First visit shows "눌러서 움직여요" until the first tap (BR7.3).
  * - NOT_AUTHORIZED / CREDENTIAL_REVOKED reopen /garden (the server clears the cookie).
  * - OPENED_ELSEWHERE shows "다른 창에서 정원을 열었어요" and "여기서 다시 열기" (BR5.3).
+ * - C4 pieces: garden layers attach when the view is ready and detach when it goes;
+ *   realtime subscriptions get their message types, and a catch-up signal on every
+ *   sessionReady after the first and when the app is visible again (C3 catch-up rule).
  *
  * U2 pieces ([Q5] A), all optional and handed in through `extensions` so U1 never
  * imports the U2 folder:
@@ -14,7 +17,7 @@
  *   cannot load, hands over to G8 (U2 BR1.6 c, d).
  * Without extensions the U1 behaviour is unchanged.
  */
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
 import type { GardenState } from '@contracts/garden-state';
 import type { StatusChipState } from '@contracts/guest-app-slots';
 import type { GuestProfile } from '@contracts/guest-identity';
@@ -26,7 +29,9 @@ import {
   type ConnectionOptions,
   type GardenConnection,
 } from '../realtime/garden-connection';
+import { PieceBoundary } from '../shell/PieceBoundary';
 import type { SlotRegistry } from '../shell/slots';
+import { attachGardenLayers, deliverToSubscriptions, signalCatchUp } from './garden-pieces';
 import { RemoteGuests } from './remote-guests';
 import { loadPhaserViewport, type GardenViewport, type GardenViewportFactory } from './viewport';
 
@@ -100,6 +105,12 @@ export function GardenScreen({
   const [gardenFull, setGardenFull] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [viewFailed, setViewFailed] = useState(false);
+  const readyCount = useRef(0);
+  const gardenLayers = useSyncExternalStore(
+    slots.subscribe,
+    () => slots.getSnapshot().gardenLayers,
+    () => slots.getSnapshot().gardenLayers,
+  );
   const reconnectNow = useRef<() => void>(() => undefined);
   const reconnectRef = useRef<GardenReconnect | null>(null);
   if (reconnectRef.current === null && extensions?.createReconnect) {
@@ -116,6 +127,8 @@ export function GardenScreen({
     const remote = new RemoteGuests(self.guestId);
     let cancelled = false;
     let pending: ConnectionEvent[] = [];
+    let detachLayers: () => void = () => undefined;
+    slots.setSession({ guestId: self.guestId, connected: false });
     let connection: GardenConnection | null = null;
     let connectionId = 0;
     let opened = false;
@@ -146,17 +159,20 @@ export function GardenScreen({
       } else if (m.type === 'gardenStateChanged') {
         onGardenState((current) => (current ? { ...current, ...m.payload } : current));
       }
+      deliverToSubscriptions(slots.getSnapshot().realtimeSubscriptions, m);
     };
 
     const handlerFor = (id: number) => (event: ConnectionEvent) => {
       if (cancelled || id !== connectionId) return; // a connection we already replaced
       if (event.type === 'closed') {
+        slots.setSession({ guestId: self.guestId, connected: false });
         if (event.reason === 'OPENED_ELSEWHERE') setOpenedElsewhere(true);
         else if (event.reason === 'GARDEN_FULL' && GardenFull) setGardenFull(true);
         else reload();
         return;
       }
       if (event.type === 'dropped') {
+        slots.setSession({ guestId: self.guestId, connected: false });
         if (reconnect) reconnect.dropped();
         // Without U2 the chip only says the connection is gone.
         else slots.setStatusChip('disconnected');
@@ -167,6 +183,10 @@ export function GardenScreen({
         if (firstOpenTimer !== null) clearTimeout(firstOpenTimer);
         if (event.gardenState) onGardenState(() => event.gardenState);
         slots.setStatusChip('connected');
+        slots.setSession({ guestId: self.guestId, connected: true });
+        readyCount.current += 1;
+        // A sessionReady after the first is a reconnect: pieces catch up (C3).
+        if (readyCount.current > 1) signalCatchUp(slots.getSnapshot().realtimeSubscriptions);
         reconnect?.connected();
       }
       applyToView(event);
@@ -205,6 +225,7 @@ export function GardenScreen({
           }
           if (attempt > 0) view.resetSelf();
           viewport.current = view;
+          detachLayers = attachGardenLayers(view, slots.getSnapshot().gardenLayers);
           const queued = pending;
           pending = [];
           queued.forEach(applyToView);
@@ -222,6 +243,7 @@ export function GardenScreen({
       reconnectNow.current = () => undefined;
       reconnect?.dispose();
       connection?.close();
+      detachLayers();
       viewport.current?.destroy();
       viewport.current = null;
     };
@@ -229,6 +251,16 @@ export function GardenScreen({
   }, [attempt, openedElsewhere, gardenFull]);
 
   const ReconnectView = reconnectRef.current?.View;
+
+  useEffect(() => {
+    // C3 catch-up rule: coming back to the app re-reads full state in the pieces.
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible')
+        signalCatchUp(slots.getSnapshot().realtimeSubscriptions);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [slots]);
 
   return (
     <div className="od-garden" data-testid="garden-screen">
@@ -239,6 +271,14 @@ export function GardenScreen({
         aria-label={COPY.gardenName}
         role="application"
       />
+      {gardenLayers.map((layer) => {
+        const Overlay = layer.overlay;
+        return Overlay ? (
+          <PieceBoundary key={layer.id} name={`garden layer ${layer.id} overlay`}>
+            <Overlay />
+          </PieceBoundary>
+        ) : null;
+      })}
       {viewFailed && (
         <p className="od-garden-notice" role="alert" data-testid="garden-view-failed">
           {COPY.viewFailed}

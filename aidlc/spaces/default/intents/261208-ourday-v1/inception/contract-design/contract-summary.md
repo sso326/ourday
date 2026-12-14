@@ -224,16 +224,16 @@ components:
       description: 끊긴 하객은 30초 안에 정리한다(FR4.5, U2)
     flowerPlanted:
       payload: { flowerId: string, spotId: string, tileX: integer, tileY: integer, guestId: GuestId, nickname: string, message: '{ messageId, text } | null' }
-      description: U4가 발행한다. 새 메시지는 숨김 상태가 아니므로 본문을 싣는다
+      description: U4가 발행한다. 새 메시지는 숨김 상태가 아니므로 본문을 싣는다. text는 1~60자(2026-12-14 두 사람 합의, U4 기능 설계 Q1·Q6)
     messageUpdated:
       payload: { messageId: string, flowerId: string, text: string }
-      description: U4가 발행한다. 숨긴 메시지를 고친 경우에는 발행하지 않는다
+      description: U4가 발행한다. 숨긴 메시지를 고친 경우에는 발행하지 않는다. text는 1~60자(2026-12-14 두 사람 합의, U4 기능 설계 Q1·Q6)
     messageHidden:
       payload: { messageId: string, flowerId: string }
       description: U4가 발행한다. 본문(text)을 싣지 않는다(FR7.2, [F1])
     messageShown:
       payload: { messageId: string, flowerId: string, text: string }
-      description: U4가 발행한다. 다시 보이기는 본문을 다시 싣는다([F1])
+      description: U4가 발행한다. 다시 보이기는 본문을 다시 싣는다([F1]). text는 1~60자(2026-12-14 두 사람 합의, U4 기능 설계 Q1·Q6)
     gardenStateChanged:
       payload: { mode: Mode, photoUploadsOpen: boolean, modeChangedAt: string, undoableUntil: string | null }
       description: U3이 발행한다. 하객 화면은 10초 안에 바뀐다(FR9.4, FR10.1). 예식 정보는 싣지 않는다
@@ -410,7 +410,7 @@ types:
     tileY: integer
     nickname: string
     plantedAt: string
-    message: '{ messageId: string, text: string } | null'   # 숨긴 메시지는 null
+    message: '{ messageId: string, text: string } | null'   # 숨긴 메시지는 null. text는 1~60자(2026-12-14 두 사람 합의, U4 기능 설계 Q1·Q6)
 functions:
   listVisibleFlowers:
     in: {}
@@ -516,7 +516,7 @@ paths:
 
 | Contract | Question | Blocks |
 |---|---|---|
-| C3, C8 | 메시지 길이가 화면 설계는 60자, 요구사항 FR6.2는 100자다. `text`의 최대 길이를 정해야 한다(Domain Design 리뷰 R-03) | U4 |
+| C3, C8 | 정함: `text`는 1~60자(2026-12-14 두 사람 합의, U4 기능 설계 Q1·Q6). 화면 설계 60자와 요구사항 FR6.2 100자가 달랐던 문제(Domain Design 리뷰 R-03)는 FR6.2를 60자로 고쳐 맞췄다 | U4 |
 | C3 | 실시간 서비스를 고르고 1초 최대 횟수(기본 10)로 비용을 계산해야 한다. 월 3만 원(NFR4)을 넘으면 설정값을 낮춘다([F2]) | U1, U6 |
 | C3 | 화면이 켜진 채로 `gardenStateChanged` 하나를 놓치면 다음 다시 연결이나 화면 복귀 때까지 Festival 전환이 늦는다([Q6] A의 한계). 결혼식 전 시험(FR9.6)에서 확인한다 | U6 |
 | C7 | 보관 기한 뒤 전체 삭제를 자동으로 할지 관리자가 실행할지 정해야 한다. 관리자 실행이면 U7이 C6을 쓴다 | U7 |

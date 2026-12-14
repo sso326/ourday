@@ -1,12 +1,20 @@
 /**
  * Guest app frame with the five C4 slots (functional-spec "하객 앱 뼈대").
  * Every slot may be empty: the frame still renders the garden (BR8.1).
+ * Pieces may open their sheets with params, and rename, disable or annotate their
+ * own dock button (C4 extensions for U4); a broken sheet piece closes, not the app.
  */
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import type { GardenState } from '@contracts/garden-state';
+import type {
+  ActionDockButtonRegistration,
+  ActionDockButtonUpdate,
+  IconFrame,
+} from '@contracts/guest-app-slots';
 import type { Boot } from '../boot';
 import { assetUrl } from '../boot';
 import { COPY } from '../copy';
+import { PieceBoundary, reportPieceError } from './PieceBoundary';
 import { Sheet } from './Sheet';
 import type { SlotRegistry } from './slots';
 
@@ -20,7 +28,6 @@ export interface GuestAppShellProps {
 
 export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppShellProps) {
   const snapshot = useSyncExternalStore(slots.subscribe, slots.getSnapshot, slots.getSnapshot);
-  const [openSheetId, setOpenSheetId] = useState<string | null>(null);
 
   const modeScreen = gardenState
     ? snapshot.modeScreens.find((m) => m.mode === gardenState.mode)
@@ -28,9 +35,14 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
   const dockButtons = gardenState
     ? snapshot.actionDockButtons.filter((b) => safeVisible(b.visibleWhen, gardenState))
     : [];
-  const openSheet = openSheetId ? snapshot.sheets.find((s) => s.id === openSheetId) : undefined;
+  const openSheetState = snapshot.openSheet;
+  const openSheet = openSheetState
+    ? snapshot.sheets.find((s) => s.id === openSheetState.id)
+    : undefined;
   const Screen = modeScreen?.component;
   const SheetBody = openSheet?.component;
+  const params = openSheetState?.params;
+  const closeSheet = () => slots.closeSheet();
 
   return (
     <div className="od-shell" data-testid="guest-app-shell">
@@ -48,7 +60,7 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
               type="button"
               className="od-pill-button"
               data-testid={`top-button-${b.id}`}
-              onClick={() => setOpenSheetId(b.opensSheet)}
+              onClick={() => slots.openSheet(b.opensSheet)}
             >
               {b.label}
             </button>
@@ -62,34 +74,108 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
 
       {dockButtons.length > 0 && (
         <nav className="od-action-dock" aria-label="행동" data-testid="action-dock">
-          {dockButtons.map((b) => {
-            const icon = assetUrl(boot, b.icon);
-            return (
-              <button
-                key={b.id}
-                type="button"
-                className="od-dock-button"
-                data-testid={`dock-button-${b.id}`}
-                onClick={() => setOpenSheetId(b.opensSheet)}
-              >
-                {icon && <img src={icon} alt="" className="od-pixel" width={32} height={32} />}
-                <span>{b.label}</span>
-              </button>
-            );
-          })}
+          {dockButtons.map((b) => (
+            <DockButton
+              key={b.id}
+              button={b}
+              change={snapshot.dockButtonUpdates[b.id]}
+              icon={assetUrl(boot, b.icon)}
+              onOpen={() => slots.openSheet(b.opensSheet)}
+            />
+          ))}
         </nav>
       )}
 
       {openSheet && SheetBody && gardenState && (
         <Sheet
-          title={dockOrTopLabel(snapshot, openSheet.id)}
-          onClose={() => setOpenSheetId(null)}
+          title={openSheet.title ?? dockOrTopLabel(snapshot, openSheet.id)}
+          onClose={closeSheet}
           testId="slot-sheet"
         >
-          <SheetBody gardenState={gardenState} close={() => setOpenSheetId(null)} />
+          <PieceBoundary name={`sheet ${openSheet.id}`}>
+            <SheetBody
+              gardenState={gardenState}
+              close={closeSheet}
+              {...(params !== undefined ? { params } : {})}
+            />
+          </PieceBoundary>
         </Sheet>
       )}
     </div>
+  );
+}
+
+interface DockButtonProps {
+  readonly button: ActionDockButtonRegistration;
+  readonly change: ActionDockButtonUpdate | undefined;
+  readonly icon: string | undefined;
+  readonly onOpen: () => void;
+}
+
+function DockButton({ button, change, icon, onOpen }: DockButtonProps) {
+  const label = change?.label ?? button.label;
+  const disabled = change?.disabled === true;
+  const note = change?.note ?? null;
+  const noteId = `dock-note-${button.id}`;
+
+  function onClick() {
+    if (disabled) return;
+    if (!button.onPress) {
+      onOpen();
+      return;
+    }
+    try {
+      button.onPress();
+    } catch (error) {
+      reportPieceError(`dock button ${button.id}`, error);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="od-dock-button"
+        data-testid={`dock-button-${button.id}`}
+        aria-disabled={disabled || undefined}
+        aria-describedby={note ? noteId : undefined}
+        onClick={onClick}
+      >
+        {icon && <DockIcon url={icon} frame={button.iconFrame} />}
+        <span>{label}</span>
+      </button>
+      {note && (
+        <span id={noteId} className="od-dock-note" data-testid={`dock-note-${button.id}`}>
+          {note}
+        </span>
+      )}
+    </>
+  );
+}
+
+const DOCK_ICON_PX = 32;
+
+function DockIcon({ url, frame }: { readonly url: string; readonly frame: IconFrame | undefined }) {
+  if (!frame) return <img src={url} alt="" className="od-pixel" width={32} height={32} />;
+  const { index, size } = frame;
+  if (!Number.isInteger(index) || index < 0 || !Number.isInteger(size) || size <= 0) return null;
+  // One square frame of a one-row sheet, scaled to 32 x 32.
+  return (
+    <span className="od-dock-icon" aria-hidden="true" data-testid="dock-icon-frame">
+      <span
+        className="od-pixel"
+        style={{
+          display: 'block',
+          width: size,
+          height: size,
+          backgroundImage: `url(${JSON.stringify(url)})`,
+          backgroundPosition: `-${index * size}px 0`,
+          backgroundRepeat: 'no-repeat',
+          transform: `scale(${DOCK_ICON_PX / size})`,
+          transformOrigin: '0 0',
+        }}
+      />
+    </span>
   );
 }
 
