@@ -1,14 +1,17 @@
 /**
  * OUR DAY server start (composition only). One Fastify program serves the guest
  * page, the admin page and APIs, the garden WebSocket and the built files
- * (infrastructure design). U1 and U3 are put together in compose.ts.
+ * (infrastructure design). U1, U3 and U2 are put together in compose.ts.
  *
- * Environment (values live in the hosting platform's secrets, never in the repo):
+ * Environment (values live in the hosting platform's secrets, never in the repo;
+ * .env.example lists the names only):
  *   DATABASE_URL           Postgres connection string (required)
  *   CLIENT_IP_HASH_SECRET  HMAC key for client addresses, 16+ characters (required)
+ *   RECOVERY_HASH_SECRET   HMAC key for recovery codes and lock cookies, 32+ bytes (required, U2)
  *   ALLOWED_ORIGINS        comma-separated origins allowed for writes; falls back to PUBLIC_ORIGIN
  *   HOST                   bind address, default 127.0.0.1 (only the container sets 0.0.0.0)
  *   PORT                   default 8080
+ *   MAX_GUESTS             garden limit (U2 BR6.4); missing, not a number or below 1 -> 50
  *   WEDDING_VENUE_NAME, INVITATION_URL, DELETION_CONTACT   wedding info, checked by U3 (BR3.3)
  */
 import { readFile } from 'node:fs/promises';
@@ -25,6 +28,9 @@ import { composeServer } from './compose';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 8080;
+/** U2 BR6.4 default garden limit. */
+const DEFAULT_MAX_GUESTS = 50;
+const MIN_RECOVERY_HASH_SECRET_BYTES = 32;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, 'public');
@@ -32,6 +38,8 @@ const publicDir = join(here, 'public');
 export interface ServerConfig {
   readonly databaseUrl: string;
   readonly clientIpHashSecret: string;
+  readonly recoveryHashSecret: string;
+  readonly maxGuests: number;
   readonly allowedOrigins: readonly string[];
   readonly host: string;
   readonly port: number;
@@ -51,10 +59,19 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
   const port = env.PORT?.trim() ? Number(env.PORT) : DEFAULT_PORT;
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('PORT must be an integer from 1 to 65535');
+  const recoveryHashSecret = required('RECOVERY_HASH_SECRET');
+  if (Buffer.byteLength(recoveryHashSecret, 'utf8') < MIN_RECOVERY_HASH_SECRET_BYTES)
+    throw new Error(`RECOVERY_HASH_SECRET must be at least ${MIN_RECOVERY_HASH_SECRET_BYTES} bytes`);
+  const maxGuestsRaw = env.MAX_GUESTS?.trim();
+  const maxGuestsValue = maxGuestsRaw ? Number(maxGuestsRaw) : Number.NaN;
+  const maxGuests =
+    Number.isInteger(maxGuestsValue) && maxGuestsValue >= 1 ? maxGuestsValue : DEFAULT_MAX_GUESTS;
 
   return {
     databaseUrl: required('DATABASE_URL'),
     clientIpHashSecret: required('CLIENT_IP_HASH_SECRET'),
+    recoveryHashSecret,
+    maxGuests,
     allowedOrigins: parseAllowedOrigins(origins),
     host: env.HOST?.trim() || DEFAULT_HOST,
     port,
@@ -150,6 +167,8 @@ async function main(): Promise<void> {
       env: config.weddingEnv,
       allowedOrigins: config.allowedOrigins,
       clientIpHashSecret: config.clientIpHashSecret,
+      recoveryHashSecret: config.recoveryHashSecret,
+      maxGuests: config.maxGuests,
       guestPageTemplate: pageTemplate,
       adminPageTemplate,
       logger: app.log,

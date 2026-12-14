@@ -1,0 +1,14 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u2-guest-entry",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "cicd-pipeline.md step 7 device checklist rows for U2 (4 supported browsers)" },
+    { "id": "NFR2", "status": "OK", "target": "infrastructure-specification.md allowed origins and GuestIdentity table boundary; cicd-pipeline.md access-control tests" },
+    { "id": "NFR3", "status": "OK", "target": "Fly secret RECOVERY_HASH_SECRET only in Fly app secrets; browser bundle check extended in cicd-pipeline.md" },
+    { "id": "NFR4", "status": "OK", "target": "infrastructure-specification.md cost table: no new paid resource, 50-guest load within U1 estimate" },
+    { "id": "NFR5", "status": "N/A", "target": "Korean-only screen copy is a functional-design and code concern; no infrastructure resource" },
+    { "id": "NFR6", "status": "OK", "target": "U1 HOST binding unchanged; U2 realtime tests bind the server to 127.0.0.1 (cicd-pipeline.md)" },
+    { "id": "NFR7", "status": "N/A", "target": "guest deletion within 7 days is run by U3 (C7); U2 adds no deletion infrastructure" }
+  ]
+}

@@ -15,6 +15,8 @@ import { createTestDatabase, type TestDatabase } from './test-db';
 export const TEST_ORIGIN = 'https://garden.test';
 /** Test-only HMAC key for client address hashing. Not a real secret. */
 export const TEST_IP_HASH_SECRET = 'test-only-client-ip-hash-secret';
+/** Test-only HMAC key for recovery codes (U2 BR3.2, 32+ bytes). Not a real secret. */
+export const TEST_RECOVERY_HASH_SECRET = 'test-only-recovery-hash-secret-u1-0123456789';
 export const PAGE_TEMPLATE_PATH = fileURLToPath(
   new URL('../../../../apps/web/index.html', import.meta.url),
 );
@@ -71,6 +73,7 @@ export async function startTestServer(options: StartOptions = {}): Promise<TestS
     gardenState,
     allowedOrigins: [TEST_ORIGIN],
     clientIpHashSecret: TEST_IP_HASH_SECRET,
+    recoveryHashSecret: TEST_RECOVERY_HASH_SECRET,
     pageTemplate: readFileSync(PAGE_TEMPLATE_PATH, 'utf8'),
     clock,
     sweepIntervalMs: null,
