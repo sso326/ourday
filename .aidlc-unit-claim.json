@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "status": "claimed",
+  "owner": "ddoottaa",
+  "space": "default",
+  "intent_uuid": "01a254ea-89c9-7c75-bc1c-aa935a2aaf83",
+  "intent_id8": "5a2aaf83",
+  "unit": "u2-guest-entry",
+  "generation": 1,
+  "nonce": "31ed17a9-8d76-4473-908a-346c509ad399",
+  "base_oid": "aced82960ee42ddfb8a24ac6a55e3a017e318b71",
+  "integration_ref": "refs/remotes/origin/main",
+  "claim_ref": "refs/heads/claim/5a2aaf83/u2-guest-entry",
+  "predecessor_oid": null,
+  "gate_rhythm": "unit-end",
+  "audit_shard": "book-bnllctha98-53bb61a81b0b.md"
+}
