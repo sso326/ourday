@@ -5,6 +5,11 @@
  * - One active session per guest; a new one closes the old with OPENED_ELSEWHERE.
  * - Positions live only here and are dropped on leave (BR5.11).
  * - Every outgoing message gets the next server sequence number (BR5.8).
+ * - U2 BR6.1 ([Q5] A): at most `maxGuests` different guests at once. A new guest
+ *   beyond that gets sessionClosed(GARDEN_FULL) and is closed; a guest already
+ *   inside (another tab or device) and venue screens are not counted. The check
+ *   and the seat are taken in one synchronous step, so two guests racing for the
+ *   last seat cannot both get in (one process, one machine: U2 infrastructure).
  */
 import { err, internalError, ok, type Result } from '@contracts/common';
 import {
@@ -45,6 +50,8 @@ export const CLOSE_CODES = {
 /** BR5.9: the guest app sends a heartbeat every 10 s; 25 s of silence closes the connection. */
 export const HEARTBEAT_INTERVAL_MS = 10_000;
 export const SILENCE_LIMIT_MS = 25_000;
+/** U2 BR6.4: default garden limit (MAX_GUESTS). */
+export const DEFAULT_MAX_GUESTS = 50;
 
 export interface HubConnection {
   send(text: string): void;
@@ -76,6 +83,8 @@ export interface PresenceHubDeps {
   readonly map: GardenMap;
   readonly logger: ServerLogger;
   readonly moveGuard?: MoveGuardConfig;
+  /** U2 BR6.1: most different guests at once (default 50). */
+  readonly maxGuests?: number;
 }
 
 export interface ActivateInput {
@@ -98,9 +107,11 @@ export class PresenceHub {
   private allRevokedEpoch = 0;
   private readonly guestRevokedEpoch = new Map<string, number>();
   private readonly moveGuard: MoveGuardConfig;
+  private readonly maxGuests: number;
 
   constructor(private readonly deps: PresenceHubDeps) {
     this.moveGuard = deps.moveGuard ?? DEFAULT_MOVE_GUARD_CONFIG;
+    this.maxGuests = deps.maxGuests ?? DEFAULT_MAX_GUESTS;
   }
 
   /** A transport connection opened: it is authorizing and receives nothing yet (BR5.1). */
@@ -143,6 +154,16 @@ export class PresenceHub {
       const profile = input.profile;
       if (!profile || this.revokedSince(profile.guestId, session.authEpoch)) {
         this.reject(session);
+        return;
+      }
+      // U2 BR6.1: check and take the seat in this same synchronous step.
+      if (!this.guests.has(profile.guestId) && this.guests.size >= this.maxGuests) {
+        this.deps.logger.info(
+          { event: 'presence.garden_full', guestId: profile.guestId, count: this.guests.size },
+          'garden full',
+        );
+        this.send(session, 'sessionClosed', { reason: 'GARDEN_FULL' });
+        this.end(session, CLOSE_CODES.GARDEN_FULL, 'GARDEN_FULL');
         return;
       }
       session.role = 'guest';

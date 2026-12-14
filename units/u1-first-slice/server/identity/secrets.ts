@@ -22,6 +22,30 @@ export function hashClientIp(clientIp: string, hashSecret: string): string {
   return createHmac('sha256', hashSecret).update(clientIp, 'utf8').digest('hex');
 }
 
+/**
+ * U2 BR3.1: recovery codes use these 32 characters (no 0, O, 1, I). 32 divides 256,
+ * so `byte % 32` picks every character with the same chance.
+ */
+export const RECOVERY_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const RECOVERY_CODE_LENGTH = 8;
+
+/** U2 BR3.1: 8 characters from a cryptographically secure source (~40 bits). */
+export function generateRecoveryCode(): string {
+  const bytes = randomBytes(RECOVERY_CODE_LENGTH);
+  let code = '';
+  for (const byte of bytes) code += RECOVERY_CODE_ALPHABET[byte % RECOVERY_CODE_ALPHABET.length];
+  return code;
+}
+
+/**
+ * U2 BR3.2: a recovery code is stored only as HMAC-SHA256 keyed with
+ * RECOVERY_HASH_SECRET. A plain hash of an 8-character code could be reversed by
+ * trying every code if the table leaked.
+ */
+export function hashRecoveryCode(code: string, recoveryHashSecret: string): string {
+  return createHmac('sha256', recoveryHashSecret).update(code, 'utf8').digest('hex');
+}
+
 /** Opaque server-made identifier (guests cannot choose it). */
 export function newId(): string {
   return randomUUID();

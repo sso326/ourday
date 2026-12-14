@@ -21,6 +21,8 @@ export const TEST_ORIGIN = 'https://garden.test';
 export const OTHER_ORIGIN = 'https://elsewhere.test';
 /** Test-only HMAC key for client address hashing. Not a real secret. */
 export const TEST_IP_HASH_SECRET = 'test-only-client-ip-hash-secret';
+/** Test-only HMAC key for recovery codes (U2, 32+ bytes). Not a real secret. */
+export const TEST_RECOVERY_HASH_SECRET = 'test-only-recovery-hash-secret-u3-0123456789';
 /** Low scrypt cost so tests run fast; production cost is checked in password tests. */
 export const TEST_HASH_PARAMS: ScryptParams = { N: 1024, r: 8, p: 1, keyLength: 32 };
 
@@ -67,6 +69,7 @@ export async function startTestServer(options: StartOptions = {}): Promise<TestS
     env: options.env ?? {},
     allowedOrigins: [TEST_ORIGIN],
     clientIpHashSecret: TEST_IP_HASH_SECRET,
+    recoveryHashSecret: TEST_RECOVERY_HASH_SECRET,
     guestPageTemplate: GUEST_PAGE_TEMPLATE,
     adminPageTemplate: TEST_ADMIN_PAGE,
     clock,

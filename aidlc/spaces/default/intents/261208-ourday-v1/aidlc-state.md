@@ -69,6 +69,15 @@
 
 
 
+
+
+
+
+
+
+
+
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -128,9 +137,9 @@
 <!-- Derived, engine-owned projection; routing ignores hand edits. -->
 | unit | owner | functional-design | infrastructure-design | code-generation | gate | merged |
 | --- | --- | --- | --- | --- | --- | --- |
-| u1-first-slice | 소정 | [x] | [x] | [x] | [x] | [x] |
+| u1-first-slice | - | [x] | [x] | [x] | [x] | [x] |
 | u3-admin-core | 소정 김 | [x] | [x] | [x] | [x] | [x] |
-| u2-guest-entry | - | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u2-guest-entry | ddoottaa | [x] | [x] | [x] | [x] | [ ] |
 | u4-flowers-messages | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u5-photos | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u6-festival | - | [ ] | [ ] | [ ] | [ ] | [ ] |
@@ -141,7 +150,7 @@
 - **Current Stage**: code-generation
 - **Next Stage**: infrastructure-design
 - **Status**: Running
-- **Last Updated**: 2026-12-11T03:24:17Z
+- **Last Updated**: 2026-12-14T07:59:56Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
