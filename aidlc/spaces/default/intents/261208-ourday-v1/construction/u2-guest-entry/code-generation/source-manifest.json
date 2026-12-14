@@ -1,0 +1,31 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-guest-entry",
+  "version": 1,
+  "writes": [
+    { "path": "units/u2-guest-entry/" },
+    { "path": ".env.example" },
+    { "path": "package.json" },
+    { "path": "apps/web/client/main.tsx" },
+    { "path": "apps/web/server/compose.ts" },
+    { "path": "apps/web/server/main.ts" },
+    { "path": "apps/web/server/migrations.ts" },
+    { "path": "apps/web/vite.config.ts" },
+    { "path": "units/u1-first-slice/client/GuestApp.tsx" },
+    { "path": "units/u1-first-slice/client/entry/EntryScreen.tsx" },
+    { "path": "units/u1-first-slice/client/garden/GardenScreen.tsx" },
+    { "path": "units/u1-first-slice/client/index.tsx" },
+    { "path": "units/u1-first-slice/server/identity/credential-repository.ts" },
+    { "path": "units/u1-first-slice/server/identity/guest-identity.ts" },
+    { "path": "units/u1-first-slice/server/identity/secrets.ts" },
+    { "path": "units/u1-first-slice/server/presence/presence-hub.ts" },
+    { "path": "units/u1-first-slice/server/u1-server-module.ts" },
+    { "path": "units/u1-first-slice/tests/contracts/c1-get-guest-from-request.test.ts" },
+    { "path": "units/u1-first-slice/tests/identity/fixtures.ts" },
+    { "path": "units/u1-first-slice/tests/identity/guest-identity.test.ts" },
+    { "path": "units/u1-first-slice/tests/identity/registration-service.test.ts" },
+    { "path": "units/u1-first-slice/tests/support/test-server.ts" },
+    { "path": "units/u3-admin-core/tests/db/migrations.test.ts" },
+    { "path": "units/u3-admin-core/tests/support/test-server.ts" }
+  ]
+}

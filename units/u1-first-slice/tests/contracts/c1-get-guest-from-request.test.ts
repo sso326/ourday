@@ -11,6 +11,7 @@ import {
   TEST_GARDEN_STATE,
   TEST_IP_HASH_SECRET,
   TEST_ORIGIN,
+  TEST_RECOVERY_HASH_SECRET,
   type TestServer,
 } from '../support/test-server';
 
@@ -97,6 +98,7 @@ describe('C1 getGuestFromRequest', () => {
       gardenState: { getGardenState: async () => ok(TEST_GARDEN_STATE) },
       allowedOrigins: [TEST_ORIGIN],
       clientIpHashSecret: TEST_IP_HASH_SECRET,
+      recoveryHashSecret: TEST_RECOVERY_HASH_SECRET,
       pageTemplate: '<html lang="ko"><body><!--ourday-boot--></body></html>',
       sweepIntervalMs: null,
     });

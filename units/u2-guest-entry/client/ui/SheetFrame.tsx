@@ -1,0 +1,83 @@
+/**
+ * Bottom sheet frame for U2's own sheets (wedding info before the garden, G3,
+ * the first recovery code, G6 wedding info). Same look and behaviour as the
+ * shell's sheet: a modal dialog, Escape closes, focus stays inside and goes back
+ * to the opener on close. Kept in U2 so U2 never imports U1.
+ */
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { COPY } from '../copy';
+
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export interface SheetFrameProps {
+  readonly title: string;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+  readonly testId?: string;
+}
+
+export function SheetFrame({ title, onClose, children, testId = 'u2-sheet' }: SheetFrameProps) {
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = `${testId}-title`;
+
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+    (first ?? panel.current)?.focus();
+    return () => opener?.focus();
+  }, []);
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab' || !panel.current) return;
+    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  return (
+    <div className="od-sheet-backdrop" data-testid={`${testId}-backdrop`} onClick={onClose}>
+      <div
+        ref={panel}
+        className="od-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        data-testid={testId}
+        onKeyDown={onKeyDown}
+        onClick={(event) => event.stopPropagation()}
+        style={{ maxHeight: '90vh', overflowY: 'auto' }}
+      >
+        <div className="od-sheet-handle" aria-hidden="true" />
+        <div className="od-sheet-header">
+          <h2 id={titleId} className="od-sheet-title">
+            {title}
+          </h2>
+          <button
+            type="button"
+            className="od-link-button"
+            data-testid={`${testId}-close`}
+            onClick={onClose}
+          >
+            {COPY.closeSheet}
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

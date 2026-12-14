@@ -1,7 +1,7 @@
 /**
  * The migration folders of every Unit, in the order they apply, and the function
  * that applies them (`npm run migrate`, Fly `release_command`, tests).
- * File numbers are global across Units (0001 U1, 0002 U3, ...), and each file is
+ * File numbers are global across Units (0001 U1, 0002 U3, 0003 U2, ...), and each file is
  * recorded in `schema_migrations` by its name, so re-running applies nothing new.
  * The server build copies every folder's files into one dist/migrations folder.
  */
@@ -16,6 +16,7 @@ const fromRoot = (path: string) => fileURLToPath(new URL(`../../../${path}`, imp
 export const MIGRATION_SOURCE_DIRS = [
   'units/u1-first-slice/server/db/migrations',
   'units/u3-admin-core/server/db/migrations',
+  'units/u2-guest-entry/server/db/migrations',
 ] as const;
 
 /** Absolute source-tree folders (tests and local runs from the repository). */

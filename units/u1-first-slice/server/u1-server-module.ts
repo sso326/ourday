@@ -1,6 +1,8 @@
 /**
  * U1's server slice in one object: routes, realtime, authorizers, deletion steps,
  * and the C1, C3 (channel access) and C10 implementations. apps/web composes it.
+ * U2 additions ([Q5] A): the recovery code key and the guest limit are options,
+ * and `recoveryCodes` is handed to U2 by apps/web.
  */
 import type { FastifyInstance } from 'fastify';
 import type { GardenChannelApi } from '@contracts/garden-realtime';
@@ -16,18 +18,26 @@ import type { Database } from './db/database';
 import { createOriginCheck } from './http/origin';
 import { registerGuestRoutes } from './http/guest-routes';
 import { createDeletionSteps } from './identity/deletion-steps';
-import { createGuestIdentity } from './identity/guest-identity';
+import {
+  createGuestIdentity,
+  createRecoveryCodes,
+  type RecoveryCodes,
+} from './identity/guest-identity';
 import { createGuestRepository } from './identity/guest-repository';
 import { createRegistrationService } from './identity/registration-service';
 import { createThrottleRepository } from './identity/throttle-repository';
 import { errorFields, silentLogger, type ServerLogger } from './logger';
 import { createAuthorizerRegistry } from './presence/authorizers';
 import { registerGardenSocket } from './presence/garden-socket';
-import { PresenceHub } from './presence/presence-hub';
+import { DEFAULT_MAX_GUESTS, PresenceHub } from './presence/presence-hub';
 
 /** How often silent connections are looked for. 5 s keeps "gone within 30 s" (BR5.9). */
 export const DEFAULT_SWEEP_INTERVAL_MS = 5_000;
 const MAINTENANCE_INTERVAL_MS = 60_000;
+/** U2 BR3.2: RECOVERY_HASH_SECRET must be at least 32 bytes. */
+export const MIN_RECOVERY_HASH_SECRET_BYTES = 32;
+
+export type { RecoveryCodes };
 
 export interface U1ServerModuleOptions {
   readonly db: Database;
@@ -36,6 +46,10 @@ export interface U1ServerModuleOptions {
   readonly gardenState: GardenStateReader;
   readonly allowedOrigins: readonly string[];
   readonly clientIpHashSecret: string;
+  /** HMAC key for recovery codes (U2 BR3.2). Fewer than 32 bytes stops start-up. */
+  readonly recoveryHashSecret: string;
+  /** U2 BR6.1/BR6.4: most guests in the garden at once (default 50). */
+  readonly maxGuests?: number;
   /** apps/web index.html (built), with the boot placeholder. */
   readonly pageTemplate: string;
   readonly clock?: Clock;
@@ -48,6 +62,8 @@ export interface U1ServerModuleOptions {
 
 export interface U1ServerModule {
   readonly identity: GuestIdentityApi;
+  /** GuestIdentity-internal recovery code extras, handed to U2 only (not a shared contract). */
+  readonly recoveryCodes: RecoveryCodes;
   readonly channel: GardenChannelApi;
   readonly presence: PresenceReader;
   /** C7 steps, in order; registered with U3's registry at composition. */
@@ -64,6 +80,14 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
   }
   if (options.allowedOrigins.length === 0)
     throw new Error('at least one allowed origin is required');
+  if (Buffer.byteLength(options.recoveryHashSecret, 'utf8') < MIN_RECOVERY_HASH_SECRET_BYTES) {
+    throw new Error(
+      `RECOVERY_HASH_SECRET must be at least ${MIN_RECOVERY_HASH_SECRET_BYTES} bytes`,
+    );
+  }
+  const maxGuests = options.maxGuests ?? DEFAULT_MAX_GUESTS;
+  if (!Number.isInteger(maxGuests) || maxGuests < 1)
+    throw new Error('maxGuests must be a whole number of at least 1');
 
   const clock = options.clock ?? systemClock;
   const logger = options.logger ?? silentLogger;
@@ -73,7 +97,14 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
     .filter((a) => a.status === 'approved')
     .map((a) => ({ id: a.id, path: a.path }));
 
-  const identity = createGuestIdentity({ db: options.db, clock, gardenState: options.gardenState });
+  const identityDeps = {
+    db: options.db,
+    clock,
+    gardenState: options.gardenState,
+    recoveryHashSecret: options.recoveryHashSecret,
+  };
+  const identity = createGuestIdentity(identityDeps);
+  const recoveryCodes = createRecoveryCodes(identityDeps);
   const registration = createRegistrationService({
     db: options.db,
     clock,
@@ -87,6 +118,7 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
     clock,
     map: GARDEN_MAP,
     logger,
+    maxGuests,
     moveGuard: {
       ...DEFAULT_MOVE_GUARD_CONFIG,
       maxMovesPerSecond: options.maxMovesPerSecond ?? DEFAULT_MOVE_GUARD_CONFIG.maxMovesPerSecond,
@@ -134,6 +166,7 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
 
   return {
     identity,
+    recoveryCodes,
     channel,
     presence: { getPresenceSnapshot: () => hub.getPresenceSnapshot() },
     deletionSteps,
