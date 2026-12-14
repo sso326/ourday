@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "status": "claimed",
+  "owner": "소정 김",
+  "space": "default",
+  "intent_uuid": "01a254ea-89c9-7c75-bc1c-aa935a2aaf83",
+  "intent_id8": "5a2aaf83",
+  "unit": "u4-flowers-messages",
+  "generation": 1,
+  "nonce": "ce7d5e91-c59a-4a2c-8f63-a533ca3a5ce0",
+  "base_oid": "aced82960ee42ddfb8a24ac6a55e3a017e318b71",
+  "integration_ref": "refs/remotes/origin/main",
+  "claim_ref": "refs/heads/claim/5a2aaf83/u4-flowers-messages",
+  "predecessor_oid": null,
+  "gate_rhythm": "unit-end",
+  "audit_shard": "nx-306659-ce7d5e91c59a.md"
+}
