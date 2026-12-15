@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "status": "claimed",
+  "owner": "소정 김",
+  "space": "default",
+  "intent_uuid": "01a254ea-89c9-7c75-bc1c-aa935a2aaf83",
+  "intent_id8": "5a2aaf83",
+  "unit": "u5-photos",
+  "generation": 1,
+  "nonce": "2dc07f62-8499-4860-921b-2ce3b6aa00c4",
+  "base_oid": "3a1627a8851b63107bbbba2c5670739ec9341d5d",
+  "integration_ref": "refs/remotes/origin/main",
+  "claim_ref": "refs/heads/claim/5a2aaf83/u5-photos",
+  "predecessor_oid": null,
+  "gate_rhythm": "unit-end",
+  "audit_shard": "nx-306659-2dc07f628499.md"
+}
