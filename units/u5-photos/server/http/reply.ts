@@ -1,0 +1,78 @@
+/**
+ * Answer helpers shared by U5's guest and admin routes: every answer is the Result
+ * shape, never cached, never sniffed. Same rules as U4's, kept inside U5.
+ */
+import type { FastifyError, FastifyInstance, FastifyReply } from 'fastify';
+import type { AppError, Result } from '@contracts/common';
+import { errorFields, type ServerLogger } from '../logger';
+
+/** JSON bodies of the admin routes ({ to } or { open }). */
+export const U5_JSON_BODY_LIMIT = 1024;
+
+const STATUS_BY_CODE: Readonly<Record<string, number>> = {
+  INVALID_INPUT: 400,
+  CONSENT_REQUIRED: 400,
+  NO_CREDENTIAL: 401,
+  CREDENTIAL_REVOKED: 401,
+  CREDENTIAL_EXPIRED: 401,
+  SESSION_EXPIRED: 401,
+  NOT_ADMIN: 403,
+  FORBIDDEN_ORIGIN: 403,
+  NOT_FOUND: 404,
+  MODE_CLOSED: 409,
+  UPLOADS_CLOSED: 409,
+  TOO_LARGE: 413,
+  INVALID_FORMAT: 415,
+  RATE_LIMITED: 429,
+  INTERNAL: 500,
+  UPLOAD_BUSY: 503,
+  STORAGE_UNAVAILABLE: 503,
+};
+
+export function noStore(reply: FastifyReply): FastifyReply {
+  return reply
+    .header('cache-control', 'no-store')
+    .header('x-content-type-options', 'nosniff')
+    .header('referrer-policy', 'no-referrer');
+}
+
+export function sendError(reply: FastifyReply, error: AppError, status?: number): FastifyReply {
+  return noStore(reply)
+    .status(status ?? STATUS_BY_CODE[error.code] ?? 500)
+    .send({ ok: false, error });
+}
+
+export function sendResult<T>(reply: FastifyReply, result: Result<T>): FastifyReply {
+  if (!result.ok) return sendError(reply, result.error);
+  return noStore(reply).status(200).send({ ok: true, value: result.value });
+}
+
+export const invalidInput = (message: string): AppError => ({
+  code: 'INVALID_INPUT',
+  retryable: false,
+  message,
+});
+
+export const forbiddenOrigin = (): AppError => ({
+  code: 'FORBIDDEN_ORIGIN',
+  retryable: false,
+  message: 'origin not allowed',
+});
+
+export const storageUnconfigured = (): AppError => ({
+  code: 'STORAGE_UNAVAILABLE',
+  retryable: true,
+  message: 'photo store not configured',
+});
+
+/** Bodies that do not parse, are too big or have the wrong type answer INVALID_INPUT. */
+export function setU5ErrorHandler(scope: FastifyInstance, logger: ServerLogger): void {
+  scope.setErrorHandler((error: FastifyError, _request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status >= 400 && status < 500) {
+      return sendError(reply, invalidInput('malformed request'), status === 413 ? 413 : 400);
+    }
+    logger.error({ event: 'http.unhandled_error', ...errorFields(error) }, 'unhandled U5 error');
+    return sendError(reply, { code: 'INTERNAL', retryable: true, message: 'unexpected failure' });
+  });
+}

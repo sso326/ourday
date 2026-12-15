@@ -3,14 +3,19 @@
  * `slots` and hand their screen pieces to U1 here before mounting.
  * - U2 (guest entry): wedding info and "내 정보" slots, G2, G8, G3, G6, G7.
  * - U4 (flowers and messages): dock button, two sheets, garden layer, realtime subscription.
+ * - U5 (photos): dock button "사진" without an icon and the photo sheet.
  */
 import {
   createSlotRegistry,
   mountGuestApp,
   type GuestAppSeams as U1Seams,
 } from '../../../units/u1-first-slice/client/index';
-import { registerU2, type RegisterU2Options } from '../../../units/u2-guest-entry/client/register-u2';
+import {
+  registerU2,
+  type RegisterU2Options,
+} from '../../../units/u2-guest-entry/client/register-u2';
 import { registerU4GuestPieces } from '../../../units/u4-flowers-messages/client/register-guest-pieces';
+import { registerU5GuestPieces } from '../../../units/u5-photos/client/register-guest-pieces';
 
 /** Test seams only; production passes none. */
 export interface GuestAppSeams {
@@ -25,6 +30,8 @@ export function startGuestApp(root: HTMLElement, seams: GuestAppSeams = {}): () 
   const u4 = registerU4GuestPieces(slots);
   // A duplicate id is a composition mistake: the app does not start half-registered.
   if (!u4.ok) throw new Error(`U4 could not register its guest pieces: ${u4.error.code}`);
+  const u5 = registerU5GuestPieces(slots);
+  if (!u5.ok) throw new Error(`U5 could not register its guest pieces: ${u5.error.code}`);
   return mountGuestApp(root, slots, u2, seams.u1);
 }
 

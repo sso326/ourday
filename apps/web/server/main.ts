@@ -1,7 +1,7 @@
 /**
  * OUR DAY server start (composition only). One Fastify program serves the guest
  * page, the admin page and APIs, the garden WebSocket and the built files
- * (infrastructure design). U1, U3 and U2 are put together in compose.ts.
+ * (infrastructure design). U1 to U5 are put together in compose.ts.
  *
  * Environment (values live in the hosting platform's secrets, never in the repo;
  * .env.example lists the names only):
@@ -13,6 +13,12 @@
  *   PORT                   default 8080
  *   MAX_GUESTS             garden limit (U2 BR6.4); missing, not a number or below 1 -> 50
  *   WEDDING_VENUE_NAME, INVITATION_URL, DELETION_CONTACT   wedding info, checked by U3 (BR3.3)
+ *   BUCKET_NAME, AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+ *                          the private Tigris photo bucket (U5); all four or none
+ *   AWS_REGION             Tigris region, default auto (U5)
+ *   PHOTO_STORAGE          "memory" uses an in-memory photo store when none of the four
+ *                          above is set (a developer's machine only). Otherwise, with the
+ *                          four not all set, U5 starts off and the garden runs as usual.
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
@@ -24,6 +30,12 @@ import { BOOT_PLACEHOLDER } from '../../../units/u1-first-slice/server/http/gues
 import { parseAllowedOrigins } from '../../../units/u1-first-slice/server/http/origin';
 import { errorFields } from '../../../units/u1-first-slice/server/logger';
 import { MAX_FRAME_BYTES } from '../../../units/u1-first-slice/server/presence/garden-socket';
+import { createMemoryPhotoStorage } from '../../../units/u5-photos/server/storage/memory-storage';
+import type { PhotoStorage } from '../../../units/u5-photos/server/storage/photo-storage';
+import {
+  createTigrisPhotoStorage,
+  type TigrisSettings,
+} from '../../../units/u5-photos/server/storage/tigris-storage';
 import { composeServer } from './compose';
 
 const DEFAULT_HOST = '127.0.0.1';
@@ -45,6 +57,48 @@ export interface ServerConfig {
   readonly port: number;
   /** Wedding info variables; U3 checks them at start (BR3.3). */
   readonly weddingEnv: Readonly<Record<string, string | undefined>>;
+  /** The U5 photo store choice. */
+  readonly photoStorage: PhotoStorageConfig;
+}
+
+export type PhotoStorageConfig =
+  | { readonly kind: 'tigris'; readonly settings: TigrisSettings }
+  | { readonly kind: 'memory' }
+  | { readonly kind: 'none' };
+
+const TIGRIS_NAMES = [
+  'BUCKET_NAME',
+  'AWS_ENDPOINT_URL_S3',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+] as const;
+
+/** Tigris when all four names are set; memory only when none is and PHOTO_STORAGE=memory. */
+export function readPhotoStorageConfig(env: NodeJS.ProcessEnv): PhotoStorageConfig {
+  const [bucket, endpoint, accessKeyId, secretAccessKey] = TIGRIS_NAMES.map(
+    (name) => env[name]?.trim() ?? '',
+  );
+  if (bucket && endpoint && accessKeyId && secretAccessKey) {
+    return {
+      kind: 'tigris',
+      settings: {
+        bucket,
+        endpoint,
+        accessKeyId,
+        secretAccessKey,
+        region: env.AWS_REGION?.trim() || 'auto',
+      },
+    };
+  }
+  const noneSet = !bucket && !endpoint && !accessKeyId && !secretAccessKey;
+  if (noneSet && env.PHOTO_STORAGE?.trim() === 'memory') return { kind: 'memory' };
+  return { kind: 'none' };
+}
+
+function photoStorageOf(config: PhotoStorageConfig): PhotoStorage | null {
+  if (config.kind === 'tigris') return createTigrisPhotoStorage(config.settings);
+  if (config.kind === 'memory') return createMemoryPhotoStorage();
+  return null;
 }
 
 /** Reads and checks the environment. Error messages name the variable, never its value. */
@@ -61,7 +115,9 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
     throw new Error('PORT must be an integer from 1 to 65535');
   const recoveryHashSecret = required('RECOVERY_HASH_SECRET');
   if (Buffer.byteLength(recoveryHashSecret, 'utf8') < MIN_RECOVERY_HASH_SECRET_BYTES)
-    throw new Error(`RECOVERY_HASH_SECRET must be at least ${MIN_RECOVERY_HASH_SECRET_BYTES} bytes`);
+    throw new Error(
+      `RECOVERY_HASH_SECRET must be at least ${MIN_RECOVERY_HASH_SECRET_BYTES} bytes`,
+    );
   const maxGuestsRaw = env.MAX_GUESTS?.trim();
   const maxGuestsValue = maxGuestsRaw ? Number(maxGuestsRaw) : Number.NaN;
   const maxGuests =
@@ -80,6 +136,7 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
       INVITATION_URL: env.INVITATION_URL,
       DELETION_CONTACT: env.DELETION_CONTACT,
     },
+    photoStorage: readPhotoStorageConfig(env),
   };
 }
 
@@ -172,6 +229,8 @@ async function main(): Promise<void> {
       guestPageTemplate: pageTemplate,
       adminPageTemplate,
       logger: app.log,
+      // null when no store is configured: U5 starts off and logs photos.storage_unconfigured.
+      photoStorage: photoStorageOf(config.photoStorage),
     });
   } catch (error) {
     await db.close().catch(() => undefined);

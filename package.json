@@ -18,15 +18,20 @@
     "test:u1": "vitest run shared/contracts units/u1-first-slice",
     "test:u2": "vitest run units/u2-guest-entry",
     "test:u3": "vitest run units/u3-admin-core",
-    "test:u4": "vitest run units/u4-flowers-messages"
+    "test:u4": "vitest run units/u4-flowers-messages",
+    "test:u5": "vitest run units/u5-photos"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1190.0",
+    "@aws-sdk/s3-request-presigner": "^3.1190.0",
+    "@fastify/multipart": "^10.1.10",
     "@fastify/websocket": "^11.3.8",
     "fastify": "^5.12.8",
     "pg": "^8.23.1",
     "phaser": "^3.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
