@@ -1,7 +1,7 @@
 // G4 dock button and G9 planting: the button names and states (BR7.1), choosing a
 // spot among the 24 offered (BR1.4), the always-visible count and the blocked 61st
 // character (BR3.1), "심는 중", and the failure paths of functional-spec W2 7.
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeFlowerSpots } from '../../domain/flower-spots';
@@ -14,7 +14,8 @@ import {
   type FakeFlowersApi,
 } from './fake-api';
 import { GARDEN_STATE, renderGuestPieces, serverMessage, type GuestHarness } from './guest-harness';
-import type { PlantAnswer } from '../../client/flowers-api';
+import { errorText } from '../../client/copy';
+import type { GuestFlowers, PlantAnswer } from '../../client/flowers-api';
 import type { Result } from '@contracts/common';
 
 afterEach(cleanup);
@@ -67,6 +68,48 @@ describe('flower dock button (BR7.1)', () => {
     harness.slots.setSession({ guestId: 'guest-me', connected: true });
     await waitFor(() => expect(dock().getAttribute('aria-disabled')).toBeNull());
     expect(screen.queryByTestId('dock-note')).toBeNull();
+  });
+
+  it('cannot be pressed before the flower list arrives, and is freed once it does (BR7.1)', async () => {
+    const api = createFakeFlowersApi();
+    const pending = deferred<Result<GuestFlowers>>();
+    api.list = () => pending.promise;
+    await renderGuestPieces({ api });
+    expect(dock().textContent).toBe('꽃 심기');
+    expect(dock().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('dock-note').textContent).toBe('꽃을 불러오면 심을 수 있어요');
+    await userEvent.click(dock());
+    expect(screen.queryByTestId('flower-choose-banner')).toBeNull();
+    await act(async () => {
+      pending.resolve(ok({ flowers: [], myFlowerId: null, writable: true }));
+    });
+    await waitFor(() => expect(dock().getAttribute('aria-disabled')).toBeNull());
+    expect(screen.queryByTestId('dock-note')).toBeNull();
+  });
+
+  it('shows the garden without flowers while the flowers are off (W9), says so before "disconnected", and recovers on a catch-up', async () => {
+    const api = createFakeFlowersApi();
+    api.list = () => fail('FLOWERS_UNAVAILABLE', true);
+    const harness = await renderGuestPieces({ api, connected: false });
+    expect(harness.store.getState().loadState).toBe('failed');
+    expect(harness.host.sprites.size).toBe(0);
+    expect(dock().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByTestId('dock-note').textContent).toBe('꽃을 불러오면 심을 수 있어요');
+    expect(errorText('FLOWERS_UNAVAILABLE')).toBe(
+      '지금은 꽃을 불러올 수 없어요. 잠시 뒤 다시 해 주세요',
+    );
+
+    harness.slots.setSession({ guestId: 'guest-me', connected: true });
+    await waitFor(() => expect(harness.store.getState().connected).toBe(true));
+    expect(screen.getByTestId('dock-note').textContent).toBe('꽃을 불러오면 심을 수 있어요');
+    await userEvent.click(dock());
+    expect(screen.queryByTestId('flower-choose-banner')).toBeNull();
+
+    // The server started again with the flowers on: the next catch-up brings them back.
+    api.list = () => ok({ flowers: [flowerAt(spot(5).spotId)], myFlowerId: null, writable: true });
+    await harness.catchUp();
+    await waitFor(() => expect(dock().getAttribute('aria-disabled')).toBeNull());
+    expect(harness.host.sprites.size).toBe(1);
   });
 
   it('says "정원이 꽃으로 가득 찼어요" and cannot be pressed when all 360 spots have flowers (AC4.2.3)', async () => {

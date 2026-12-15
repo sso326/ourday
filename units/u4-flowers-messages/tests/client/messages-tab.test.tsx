@@ -207,4 +207,33 @@ describe('MessagesTab (A2)', () => {
     await userEvent.click(screen.getByTestId('messages-reload'));
     expect(await screen.findByTestId('message-row-m1')).toBeTruthy();
   });
+
+  it('says "지금은 메시지를 불러올 수 없어요" while the flowers are off (BR1.6), and reads again on reload', async () => {
+    const server = createFakeAdminApi();
+    let calls = 0;
+    server.on('GET', '/messages', () =>
+      ++calls === 1 ? fail('FLOWERS_UNAVAILABLE', true) : ok({ messages: [message('m1')] }),
+    );
+    renderTab(server);
+    const notice = await screen.findByTestId('messages-unavailable');
+    expect(notice.textContent).toContain('지금은 메시지를 불러올 수 없어요');
+    expect(notice.textContent).not.toContain('메시지를 불러오지 못했어요');
+    expect(screen.queryByTestId('messages-error')).toBeNull();
+    expect(screen.queryByTestId('messages-filter-all')).toBeNull();
+    await userEvent.click(screen.getByTestId('messages-reload'));
+    expect(await screen.findByTestId('message-row-m1')).toBeTruthy();
+    expect(server.calls.filter((c) => c === 'GET /messages')).toHaveLength(2);
+  });
+
+  it('says the flowers are off, not "숨기지 못했어요", when a hide meets FLOWERS_UNAVAILABLE', async () => {
+    const server = createFakeAdminApi();
+    server.on('GET', '/messages', () => ok({ messages: [message('m1')] }));
+    server.on('POST', '/messages/m1/hide', () => fail('FLOWERS_UNAVAILABLE', true));
+    renderTab(server);
+    await userEvent.click(await screen.findByTestId('message-hide-m1'));
+    expect((await screen.findByTestId('messages-failure')).textContent).toBe(
+      '지금은 메시지를 불러올 수 없어요',
+    );
+    expect(screen.queryByTestId('message-hidden-chip')).toBeNull();
+  });
 });

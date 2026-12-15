@@ -3,12 +3,17 @@
  * composes it after U3 and hands it U1's C1 and C3 and U3's C2 and C6.
  *
  * At start it computes the 360 spots (fails when the map has fewer, BR1.1) and
- * reads every flower into memory (fails when the database cannot be read or a
- * stored spot is not on the map, BR1.5). Then it gives:
- * - recordsRead (C8) for U6 and U7,
- * - deletionStep (C7, records.flowers-messages, order 40) for U3's registry,
- * - recordCount (C5 column 꽃·메시지) for U3's guest list,
- * - registerRoutes: the guest API (/api/flowers) and the admin API (/admin/api/messages).
+ * reads every flower into memory (flower-start.ts). A stored spot that is not on
+ * the map stops the start (BR1.5). A list that cannot be read in three tries does
+ * not: U4 is put together "off" (BR1.6, W9) and the other Units start as usual.
+ * Either way it gives:
+ * - recordsRead (C8) for U6 and U7 (INTERNAL while off),
+ * - deletionStep (C7, records.flowers-messages, order 40) for U3's registry
+ *   (database only while off),
+ * - recordCount (C5 column 꽃·메시지) for U3's guest list (INTERNAL while off),
+ * - registerRoutes: the guest API (/api/flowers) and the admin API (/admin/api/messages);
+ *   while off they still check the guest or admin and the origin first, then answer
+ *   FLOWERS_UNAVAILABLE (503).
  */
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -28,10 +33,16 @@ import { createOriginCheck } from './http/origin';
 import { silentLogger, type ServerLogger } from './logger';
 import { createDeletionStep } from './records/deletion-step';
 import { createFlowerRepository } from './records/flower-repository';
-import { createFlowerService } from './records/flower-service';
-import { loadFlowerStore } from './records/flower-store';
+import { createFlowerService, type FlowerService } from './records/flower-service';
+import { startFlowerStore, type StartTimers } from './records/flower-start';
+import type { FlowerStore } from './records/flower-store';
+import {
+  unavailableFlowerService,
+  unavailableModerationService,
+  unavailableRecordsReader,
+} from './records/flowers-off';
 import { createKeyedQueue } from './records/keyed-queue';
-import { createModerationService } from './records/moderation-service';
+import { createModerationService, type ModerationService } from './records/moderation-service';
 import { createRecordCount } from './records/record-count';
 import { createRecordsReader } from './records/records-read';
 
@@ -44,9 +55,13 @@ export interface U4ServerModuleOptions {
   readonly allowedOrigins: readonly string[];
   readonly clock?: Clock;
   readonly logger?: ServerLogger;
+  /** The waits and the per-read deadline of the start reads; tests pass instant ones. */
+  readonly startTimers?: StartTimers;
 }
 
 export interface U4ServerModule {
+  /** 'off' when the flower list could not be read at start (BR1.6); stays so until restart. */
+  readonly flowers: 'on' | 'off';
   readonly recordsRead: GardenRecordsReader;
   readonly deletionStep: DeletionStep;
   readonly recordCount: GuestRecordCountRegistration;
@@ -55,7 +70,13 @@ export interface U4ServerModule {
   close(): void;
 }
 
-/** Throws when U4 cannot start; apps/web then does not start (infrastructure design). */
+interface Services {
+  readonly flowers: FlowerService;
+  readonly moderation: ModerationService;
+  readonly recordsRead: GardenRecordsReader;
+}
+
+/** Throws when U4 cannot start (BR1.1, BR1.5); apps/web then does not start. */
 export async function createU4ServerModule(
   options: U4ServerModuleOptions,
 ): Promise<U4ServerModule> {
@@ -67,51 +88,62 @@ export async function createU4ServerModule(
   const spots = computeFlowerSpots();
   if (!spots.ok) throw new Error(`flower spots: ${spots.error.message}`);
   const repo = createFlowerRepository({ db: options.db, logger });
-  const loaded = await loadFlowerStore({
+  const started = await startFlowerStore({
     repo,
     spots: spots.value,
     guests: options.guests,
     logger,
+    ...(options.startTimers ? { timers: options.startTimers } : {}),
   });
-  if (!loaded.ok) throw new Error(`flowers: ${loaded.error.code} ${loaded.error.message}`);
-  const store = loaded.value;
+  if (!started.ok) throw new Error(`flowers: ${started.error.code} ${started.error.message}`);
+  const store: FlowerStore | null = started.value.kind === 'on' ? started.value.store : null;
 
   const queue = createKeyedQueue();
-  const flowers = createFlowerService({
-    store,
-    repo,
-    gardenState: options.gardenState,
-    channel: options.channel,
-    queue,
-    clock,
-    logger,
-    newId: randomUUID,
-  });
-  const moderation = createModerationService({
-    store,
-    repo,
-    channel: options.channel,
-    queue,
-    clock,
-    logger,
-  });
-  const recordsRead = createRecordsReader(store);
+  const services: Services =
+    store === null
+      ? {
+          flowers: unavailableFlowerService,
+          moderation: unavailableModerationService,
+          recordsRead: unavailableRecordsReader,
+        }
+      : {
+          flowers: createFlowerService({
+            store,
+            repo,
+            gardenState: options.gardenState,
+            channel: options.channel,
+            queue,
+            clock,
+            logger,
+            newId: randomUUID,
+          }),
+          moderation: createModerationService({
+            store,
+            repo,
+            channel: options.channel,
+            queue,
+            clock,
+            logger,
+          }),
+          recordsRead: createRecordsReader(store),
+        };
   const isAllowedOrigin = createOriginCheck(options.allowedOrigins);
 
   return {
-    recordsRead,
+    flowers: store === null ? 'off' : 'on',
+    recordsRead: services.recordsRead,
     deletionStep: createDeletionStep({ store, repo, queue }),
-    recordCount: createRecordCount(recordsRead),
+    recordCount: createRecordCount(services.recordsRead),
     async registerRoutes(app) {
       await registerFlowerRoutes(app, {
         guests: options.guests,
-        flowers,
+        flowers: services.flowers,
         isAllowedOrigin,
         logger,
       });
       await registerMessageAdminRoutes(app, {
         adminAccess: options.adminAccess,
-        moderation,
+        moderation: services.moderation,
         isAllowedOrigin,
         logger,
       });

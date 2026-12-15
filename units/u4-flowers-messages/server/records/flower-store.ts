@@ -8,8 +8,10 @@
  * - nicknames read through C1 getGuest (U4 stores no nickname, entities.md); a
  *   guest's entry goes with their flower on deletion.
  *
- * Start fails (Result error) when the database cannot be read or a stored spot is
- * not among the 360 spots (BR1.5).
+ * loadFlowerStore reads once: a Result error when the database cannot be read, or
+ * SPOT_MISMATCH when a stored spot is not among the 360 spots (BR1.5). The server
+ * start goes through flower-start.ts, which reads again on failure and turns the
+ * flower feature off instead of stopping (BR1.6); SPOT_MISMATCH still stops it.
  */
 import { err, ok, type Result } from '@contracts/common';
 import type { GuestIdentityApi } from '@contracts/guest-identity';
@@ -56,12 +58,25 @@ export interface FlowerStoreDeps {
   readonly logger: ServerLogger;
 }
 
+export const SPOT_MISMATCH = 'SPOT_MISMATCH';
+
 export async function loadFlowerStore(deps: FlowerStoreDeps): Promise<Result<FlowerStore>> {
   const loaded = await deps.repo.loadAll();
   if (!loaded.ok) return loaded;
+  return storeFromRows(deps, loaded.value);
+}
+
+/**
+ * Builds the in-memory list from rows already read: checks every stored spot
+ * (BR1.5, SPOT_MISMATCH and `flowers.spot_mismatch`) and logs `flowers.loaded`.
+ */
+export function storeFromRows(
+  deps: FlowerStoreDeps,
+  rows: readonly FlowerRecord[],
+): Result<FlowerStore> {
   const unknown = unknownSpotIds(
     deps.spots,
-    loaded.value.map((f) => f.spotId),
+    rows.map((f) => f.spotId),
   );
   if (unknown.length > 0) {
     deps.logger.error({
@@ -69,13 +84,13 @@ export async function loadFlowerStore(deps: FlowerStoreDeps): Promise<Result<Flo
       spotIds: unknown.slice(0, 20),
       count: unknown.length,
     });
-    return err('SPOT_MISMATCH', `${unknown.length} stored flower spots are not on the map`);
+    return err(SPOT_MISMATCH, `${unknown.length} stored flower spots are not on the map`);
   }
-  const store = createFlowerStore(deps, loaded.value);
-  const messages = loaded.value.filter((f) => f.message !== null);
+  const store = createFlowerStore(deps, rows);
+  const messages = rows.filter((f) => f.message !== null);
   deps.logger.info({
     event: 'flowers.loaded',
-    flowers: loaded.value.length,
+    flowers: rows.length,
     messages: messages.length,
     hiddenMessages: messages.filter((f) => f.message?.hidden).length,
     spots: deps.spots.length,

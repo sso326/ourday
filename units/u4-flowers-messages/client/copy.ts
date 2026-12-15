@@ -35,6 +35,8 @@ export const COPY = {
     MESSAGE_TOO_LONG: '60자까지 적을 수 있어요',
     NO_FLOWER: '먼저 꽃을 심어 주세요',
     MESSAGE_HIDDEN: '이 메시지는 지금 고칠 수 없어요',
+    /** The flower feature is off until the server starts again (BR1.6). */
+    FLOWERS_UNAVAILABLE: '지금은 꽃을 불러올 수 없어요. 잠시 뒤 다시 해 주세요',
     /** INTERNAL, NETWORK and anything else (W2 7, W4 3 use the same words). */
     FAILED: '꽃을 심지 못했어요. 다시 시도해 주세요',
   },
@@ -54,6 +56,8 @@ export const COPY = {
     /** Proposed: the design gives no words for a failed show; same shape as hideFailed. */
     showFailed: '다시 보이게 하지 못했어요. 다시 시도해 주세요',
     loadFailed: '메시지를 불러오지 못했어요. 다시 시도해 주세요',
+    /** FLOWERS_UNAVAILABLE: the flower feature is off (BR1.6, frontend-components MessagesTab). */
+    unavailable: '지금은 메시지를 불러올 수 없어요',
     retry: '다시 불러오기',
   },
 } as const;

@@ -23,6 +23,7 @@ const FIELD_ERRORS = new Set([
   'TOO_MANY_WRITES',
   'NO_FLOWER',
   'MESSAGE_HIDDEN',
+  'FLOWERS_UNAVAILABLE',
 ]);
 
 /** Errors the store already turned into a notice and a closed sheet. */

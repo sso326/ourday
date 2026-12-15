@@ -29,6 +29,8 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   MODE_CLOSED: 409,
   TOO_MANY_WRITES: 429,
   INTERNAL: 500,
+  /** The flower feature is off until the server starts again (BR1.6). */
+  FLOWERS_UNAVAILABLE: 503,
 };
 
 export function noStore(reply: FastifyReply): FastifyReply {

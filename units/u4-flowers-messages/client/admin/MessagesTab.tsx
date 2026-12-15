@@ -8,6 +8,8 @@
  * 5 s; 되돌리기 and "다시 보이기" show the message again (BR4.3). A failure keeps
  * the row as it was. NOT_ADMIN / SESSION_EXPIRED reach the U3 shell through the
  * C5 api client, which shows the login screen; this tab then only stops.
+ * FLOWERS_UNAVAILABLE (the flower feature is off, BR1.6) shows "지금은 메시지를
+ * 불러올 수 없어요" with the reload button.
  * Admin rules: no pixel art (C5 BR5.5).
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -44,6 +46,9 @@ export const messageRequests = {
 const SESSION_ENDED = new Set(['NOT_ADMIN', 'SESSION_EXPIRED']);
 const sessionEnded = (result: Result<unknown>) =>
   !result.ok && SESSION_ENDED.has(result.error.code);
+/** The flower feature is off until the server starts again (BR1.6). */
+const flowersOff = (result: Result<unknown>) =>
+  !result.ok && result.error.code === 'FLOWERS_UNAVAILABLE';
 
 const timeFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -63,6 +68,7 @@ export function writtenAt(iso: string): string {
 type ListState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'error' }
+  | { readonly kind: 'unavailable' }
   | { readonly kind: 'stopped' }
   | { readonly kind: 'ready'; readonly messages: readonly AdminMessage[] };
 
@@ -83,7 +89,8 @@ export function MessagesTab({ api, undoMs }: MessagesTabProps) {
     setState({ kind: 'loading' });
     const result = await messageRequests.list(api);
     if (result.ok) setState({ kind: 'ready', messages: result.value.messages });
-    else setState({ kind: sessionEnded(result) ? 'stopped' : 'error' });
+    else if (sessionEnded(result)) setState({ kind: 'stopped' });
+    else setState({ kind: flowersOff(result) ? 'unavailable' : 'error' });
   }, [api]);
 
   useEffect(() => {
@@ -129,7 +136,8 @@ export function MessagesTab({ api, undoMs }: MessagesTabProps) {
       setState({ kind: 'stopped' });
       return;
     }
-    setFailure(hide ? COPY.admin.hideFailed : COPY.admin.showFailed);
+    if (flowersOff(result)) setFailure(COPY.admin.unavailable);
+    else setFailure(hide ? COPY.admin.hideFailed : COPY.admin.showFailed);
   }
 
   const closeUndo = useCallback(() => setUndoFor(null), []);
@@ -143,10 +151,15 @@ export function MessagesTab({ api, undoMs }: MessagesTabProps) {
     );
   } else if (state.kind === 'stopped') {
     body = null; // the shell shows the login screen
-  } else if (state.kind === 'error') {
+  } else if (state.kind === 'error' || state.kind === 'unavailable') {
+    const off = state.kind === 'unavailable';
     body = (
-      <p className="admin-form-error" role="alert" data-testid="messages-error">
-        {COPY.admin.loadFailed}{' '}
+      <p
+        className="admin-form-error"
+        role="alert"
+        data-testid={off ? 'messages-unavailable' : 'messages-error'}
+      >
+        {off ? COPY.admin.unavailable : COPY.admin.loadFailed}{' '}
         <button
           type="button"
           className="admin-link-button"

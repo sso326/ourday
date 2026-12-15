@@ -136,7 +136,7 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
       ...optional('recordCountTimeoutMs'),
       ...(timers ? {} : { maintenanceIntervalMs: null }),
     });
-    // U4 reads every flower at start; a failure stops start-up.
+    // U4 reads every flower at start (three tries); if it cannot, only its flowers are off.
     u4 = await createU4ServerModule({
       db: options.db,
       guests: u1.identity,

@@ -4,7 +4,7 @@
  * (infrastructure-design monitoring-design.md "Logs & Tracing").
  *
  * The event names U4 writes (monitoring-design.md): flowers.loaded,
- * flowers.spot_mismatch, flowers.planted, flowers.spot_taken, flowers.full,
+ * flowers.spot_mismatch, flowers.load_retry, flowers.disabled, flowers.planted, flowers.spot_taken, flowers.full,
  * messages.rejected, messages.hidden, messages.shown, flowers.broadcast_failed,
  * flowers.store_failed.
  */

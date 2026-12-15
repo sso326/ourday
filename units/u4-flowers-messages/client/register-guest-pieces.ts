@@ -2,7 +2,8 @@
  * The one function apps/web calls to put U4 into the guest app (C4 slots only;
  * functional-spec W8 4). It registers:
  * - the dock button `flowers` (BR7.1): "꽃 심기" / "내 꽃 보기" / "정원이 꽃으로 가득
- *   찼어요", not pressable while disconnected, gone in Memory Garden;
+ *   찼어요", not pressable before the flower list arrived (BR1.6) or while
+ *   disconnected, gone in Memory Garden;
  * - two sheets: `flower-plant` (G9, planting with { spotId } and editing with
  *   { edit: true }) and `flower-card` (G10, { flowerId });
  * - the garden layer `flowers` (flowers, my ring, the 24 offered spots);
@@ -75,7 +76,8 @@ export function registerU4GuestPieces(
       showMyFlower();
       return;
     }
-    if (store.isFull() || !state.connected || !state.writable) return;
+    if (state.loadState !== 'ready' || store.isFull() || !state.connected || !state.writable)
+      return;
     store.startChoosing();
     // C4 gives no avatar position: the camera goes to the nearest free spot to the tree.
     const first = store.offeredSpots()[0];
@@ -165,6 +167,7 @@ function keepDockButtonInStep(slots: GuestAppSlots, store: FlowerStore): void {
       hasFlower: state.myFlowerId !== null,
       full: store.isFull(),
       connected: state.connected,
+      loadState: state.loadState,
     });
     // 'none' is Memory Garden: visibleWhen already hides the button.
     if (button.kind === 'none') return;
