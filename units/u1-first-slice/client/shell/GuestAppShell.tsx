@@ -3,6 +3,7 @@
  * Every slot may be empty: the frame still renders the garden (BR8.1).
  * Pieces may open their sheets with params, and rename, disable or annotate their
  * own dock button (C4 extensions for U4); a broken sheet piece closes, not the app.
+ * A dock button registered without an icon shows its label only (C4 change for U5).
  */
 import { useSyncExternalStore, type ReactNode } from 'react';
 import type { GardenState } from '@contracts/garden-state';
@@ -79,7 +80,7 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
               key={b.id}
               button={b}
               change={snapshot.dockButtonUpdates[b.id]}
-              icon={assetUrl(boot, b.icon)}
+              icon={b.icon === undefined ? undefined : assetUrl(boot, b.icon)}
               onOpen={() => slots.openSheet(b.opensSheet)}
             />
           ))}
