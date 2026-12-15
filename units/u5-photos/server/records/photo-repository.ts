@@ -55,8 +55,13 @@ export interface PhotoRepository {
   insert(photo: NewPhoto): Promise<Result<PhotoRecord>>;
   findByUploadKey(guestId: string, uploadKey: string): Promise<Result<PhotoRecord | null>>;
   get(photoId: string): Promise<Result<PhotoRecord | null>>;
-  /** Approved photos, earliest approval first (BR8.1). */
+  /** Approved photos, earliest approval first (BR8.1). Every one: C9 and its callers. */
   listApproved(): Promise<Result<PhotoRecord[]>>;
+  /**
+   * The latest `limit` approved photos, latest approval first; the cap is in the query
+   * (LIMIT), not applied after reading (BR5.5 guest collection).
+   */
+  listLatestApproved(limit: number): Promise<Result<PhotoRecord[]>>;
   /** pending: oldest upload first; approved and rejected: latest review first (BR4.3). */
   listByStatus(status: PhotoStatus): Promise<Result<PhotoRecord[]>>;
   countsByStatus(): Promise<Result<StatusCounts>>;
@@ -190,6 +195,15 @@ export function createPhotoRepository(deps: {
       attempt('list', async () => {
         const r = await db.query<Row>(
           `SELECT ${COLUMNS} FROM photo WHERE status = 'approved' ORDER BY approved_at ASC, photo_id ASC`,
+        );
+        return ok(r.rows.map(recordOf));
+      }),
+    listLatestApproved: (limit) =>
+      attempt('list', async () => {
+        const r = await db.query<Row>(
+          `SELECT ${COLUMNS} FROM photo WHERE status = 'approved'
+           ORDER BY approved_at DESC, photo_id DESC LIMIT $1`,
+          [limit],
         );
         return ok(r.rows.map(recordOf));
       }),

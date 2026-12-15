@@ -1,20 +1,24 @@
 /**
- * Reading photos (BR5.1 to BR5.4, BR8.1, BR4.3):
- * - the guest collection: approved photos only, latest approval first, each with
- *   signed display and thumbnail URLs, plus the guest's own pending count. A pending
- *   or rejected photo's id or address is never in it (AC5.2.1, AC5.2.3);
- * - the C9 list: approved photos in approval order, display URL only;
- * - the admin list: one status at a time with the counts of all three.
+ * Reading photos (BR5.1 to BR5.5, BR8.1, BR4.3):
+ * - the guest collection: the latest 200 approved photos only (BR5.5; the cap is the
+ *   query's LIMIT), latest approval first, each with signed display and thumbnail
+ *   URLs, plus the guest's own pending count. A pending or rejected photo's id or
+ *   address is never in it (AC5.2.1, AC5.2.3);
+ * - the C9 list: every approved photo in approval order, display URL only (no cap);
+ * - the admin list: one status at a time with the counts of all three (no cap).
  * URLs are signed at the start of the current 10-minute window (BR5.3). If one cannot
  * be signed the whole answer is STORAGE_UNAVAILABLE (retryable).
  *
  * Nicknames come from C1 getGuest at read time, so a renamed guest shows the new name.
- * A guest C1 no longer knows (deleted or blocked) shows an empty nickname; the
- * deletion step removes a deleted guest's photos.
+ * C1 offers only getGuest(guestId) for this (listGuests needs an admin), so each
+ * distinct guest is asked once, all at the same time. A guest C1 no longer knows
+ * (deleted or blocked) shows an empty nickname; the deletion step removes a deleted
+ * guest's photos. Any other C1 failure fails the read.
  */
 import { ok, type Result } from '@contracts/common';
 import type { ApprovedPhoto } from '@contracts/photos-read';
 import type { GuestIdentityApi } from '@contracts/guest-identity';
+import { GUEST_COLLECTION_MAX } from '../../domain/photo-limits';
 import { signingWindow } from '../../domain/signing-window';
 import type { PhotoStatus } from '../../domain/photo-review';
 import type { Clock } from '../clock';
@@ -69,11 +73,14 @@ export function createPhotoReads(deps: {
 }): PhotoReads {
   const { repo, storage, guests, clock } = deps;
 
-  /** Nicknames of the photos' guests, one C1 call per guest. */
+  /** Nicknames of the photos' guests: one C1 call per distinct guest, made concurrently. */
   async function nicknames(records: readonly PhotoRecord[]): Promise<Result<Map<string, string>>> {
+    const guestIds = [...new Set(records.map((r) => r.guestId))];
+    const answers = await Promise.all(guestIds.map((guestId) => guests.getGuest(guestId)));
     const names = new Map<string, string>();
-    for (const guestId of new Set(records.map((r) => r.guestId))) {
-      const guest = await guests.getGuest(guestId);
+    for (const [i, guestId] of guestIds.entries()) {
+      const guest = answers[i];
+      if (guest === undefined) continue;
       if (guest.ok) names.set(guestId, guest.value.nickname);
       else if (guest.error.code === 'NOT_FOUND') names.set(guestId, '');
       else return guest;
@@ -114,8 +121,13 @@ export function createPhotoReads(deps: {
     return ok(signed);
   }
 
-  async function approvedViews(withThumb: boolean): Promise<Result<GuestPhoto[]>> {
-    const approved = await repo.listApproved();
+  /**
+   * Approved photos with names and signed URLs. `latest` reads only that many, latest
+   * approval first (guest collection); without it, every one in approval order (C9).
+   */
+  async function approvedViews(withThumb: boolean, latest?: number): Promise<Result<GuestPhoto[]>> {
+    const approved =
+      latest === undefined ? await repo.listApproved() : await repo.listLatestApproved(latest);
     if (!approved.ok) return approved;
     const names = await nicknames(approved.value);
     if (!names.ok) return names;
@@ -138,12 +150,12 @@ export function createPhotoReads(deps: {
 
   return {
     async guestCollection(guestId) {
-      const views = await approvedViews(true);
+      // The latest 200, latest approval first (rules.md BR5.5, BR8.1).
+      const views = await approvedViews(true, GUEST_COLLECTION_MAX);
       if (!views.ok) return views;
       const pending = await repo.pendingCountOf(guestId);
       if (!pending.ok) return pending;
-      // The sheet shows the latest approval first (rules.md BR8.1).
-      return ok({ photos: [...views.value].reverse(), myPendingCount: pending.value });
+      return ok({ photos: views.value, myPendingCount: pending.value });
     },
     async approvedPhotos() {
       const views = await approvedViews(false);

@@ -1,6 +1,7 @@
 // Upload service: BR1.4 order, BR2.1 to BR2.7 (plan Step 13).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { err } from '@contracts/common';
+import { err, type Result } from '@contracts/common';
+import type { UploadRequest } from '../../server/records/upload-service';
 import { createHarness, until, uploadKey, type Harness } from '../support/service-harness';
 import { holdPuts, storedKeys } from '../support/test-storage';
 import { GIF_BYTES, jpegPhoto } from '../support/test-photos';
@@ -206,5 +207,150 @@ describe('upload service', () => {
       error: { code: 'INTERNAL', retryable: true },
     });
     expect(h.slots.inUse()).toBe(0);
+    // The read deadline timer is cancelled on the error path too.
+    expect(h.timers.size).toBe(0);
+  });
+});
+
+/**
+ * A file read that never finishes by itself (a stalled body): it answers only when the
+ * read deadline aborts it, or when the test calls `finish` (a late arrival).
+ */
+function stalledRead(receivedBytes = 4096) {
+  let started = false;
+  let aborted = false;
+  let finish: (result: Result<Uint8Array>) => void = () => undefined;
+  const overrides: Partial<UploadRequest> = {
+    readFile: (signal) =>
+      new Promise<Result<Uint8Array>>((resolve) => {
+        started = true;
+        finish = resolve;
+        signal.addEventListener('abort', () => {
+          aborted = true;
+          resolve(err('UPLOAD_BUSY', 'stopped at the deadline', true));
+        });
+      }),
+    receivedBytes: () => receivedBytes,
+  };
+  return {
+    overrides,
+    started: () => started,
+    aborted: () => aborted,
+    finish: (result: Result<Uint8Array>) => finish(result),
+  };
+}
+
+describe('upload service: 60-second file read deadline (BR2.7)', () => {
+  let h: Harness;
+  let photo: Buffer;
+  beforeEach(async () => {
+    h = await createHarness();
+    photo = await jpegPhoto();
+  });
+  afterEach(async () => {
+    await h.close();
+  });
+
+  const rows = async () =>
+    (await h.db.query<{ n: number }>('SELECT count(*)::int AS n FROM photo')).rows[0]?.n;
+
+  it('a stalled body hits the deadline: UPLOAD_BUSY, read aborted, slot freed, nothing stored', async () => {
+    const stall = stalledRead(12_345);
+    const pending = h.upload.upload(h.request('g1', photo, stall.overrides));
+    await until(() => stall.started());
+    expect(h.slots.inUse()).toBe(1);
+    h.timers.fire(59_999);
+    expect(stall.aborted()).toBe(false);
+    h.timers.fire(1);
+    expect(await pending).toMatchObject({
+      ok: false,
+      error: { code: 'UPLOAD_BUSY', retryable: true },
+    });
+    expect(stall.aborted()).toBe(true);
+    expect(h.slots.inUse()).toBe(0);
+    expect(h.storage.objects.size).toBe(0);
+    expect(await rows()).toBe(0);
+    expect(h.logger.find('photos.upload_rejected')).toEqual([]);
+  });
+
+  it('logs photos.read_timeout at warn with the received byte count only', async () => {
+    const stall = stalledRead(777);
+    const pending = h.upload.upload(h.request('g1', photo, stall.overrides));
+    await until(() => stall.started());
+    h.timers.fire(60_000);
+    await pending;
+    const lines = h.logger.find('photos.read_timeout');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.level).toBe('warn');
+    expect(lines[0]?.obj).toEqual({ event: 'photos.read_timeout', receivedBytes: 777 });
+    const text = h.logger.text();
+    expect(text).not.toContain('민지');
+    expect(text).not.toContain('memory://');
+    expect(text).not.toContain('g1');
+  });
+
+  it('the freed slot goes to the next upload: two stalled uploads time out and the waiter gets in', async () => {
+    for (const g of ['a', 'b', 'c']) h.guests.known.set(g, g);
+    const stallA = stalledRead();
+    const stallB = stalledRead();
+    const a = h.upload.upload(h.request('a', photo, stallA.overrides));
+    const b = h.upload.upload(h.request('b', photo, stallB.overrides));
+    await until(() => stallA.started() && stallB.started());
+    expect(h.slots.inUse()).toBe(2);
+    // 55 s later a third guest comes and waits (its 10 s wait would end at 65 s).
+    h.clock.advance(55_000);
+    const c = h.upload.upload(h.request('c', photo));
+    await until(() => h.slots.waiting() === 1);
+    // At 60 s both stalled reads hit the deadline; a slot passes straight to c.
+    h.timers.fire(5_000);
+    for (const r of await Promise.all([a, b]))
+      expect(r).toMatchObject({ ok: false, error: { code: 'UPLOAD_BUSY' } });
+    expect(await c).toEqual({ ok: true, value: { alreadyUploaded: false, myPendingCount: 1 } });
+    expect(h.slots.inUse()).toBe(0);
+    expect(h.logger.find('photos.read_timeout')).toHaveLength(2);
+    expect(h.logger.find('photos.busy')).toEqual([]);
+  });
+
+  it('a file that arrives after the deadline is dropped: nothing stored', async () => {
+    let started = false;
+    let finish: (r: Result<Uint8Array>) => void = () => undefined;
+    const late: Partial<UploadRequest> = {
+      readFile: () =>
+        new Promise<Result<Uint8Array>>((resolve) => {
+          started = true;
+          finish = resolve;
+        }),
+    };
+    const pending = h.upload.upload(h.request('g1', photo, late));
+    await until(() => started);
+    h.timers.fire(60_000);
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'UPLOAD_BUSY' } });
+    finish({ ok: true, value: photo });
+    // A normal upload after it runs through the same guest queue, so the late file had its chance.
+    expect((await h.upload.upload(h.request('g1', photo))).ok).toBe(true);
+    expect(await rows()).toBe(1);
+    expect(h.storage.objects.size).toBe(2);
+  });
+
+  it('timeouts do not count toward 5 per minute (BR2.3)', async () => {
+    for (let i = 0; i < 3; i += 1) {
+      const stall = stalledRead();
+      const pending = h.upload.upload(h.request('g1', photo, stall.overrides));
+      await until(() => stall.started());
+      h.timers.fire(60_000);
+      expect((await pending).ok).toBe(false);
+    }
+    for (let i = 0; i < 5; i += 1)
+      expect((await h.upload.upload(h.request('g1', photo))).ok).toBe(true);
+    expect(await h.upload.upload(h.request('g1', photo))).toMatchObject({
+      ok: false,
+      error: { code: 'RATE_LIMITED' },
+    });
+  });
+
+  it('a normal upload is unaffected and leaves no deadline timer behind', async () => {
+    expect((await h.upload.upload(h.request('g1', photo))).ok).toBe(true);
+    expect(h.timers.size).toBe(0);
+    expect(h.logger.find('photos.read_timeout')).toEqual([]);
   });
 });

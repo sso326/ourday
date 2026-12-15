@@ -12,12 +12,14 @@
  *   multipart, so the whole request is bounded by these limits plus a Content-Length
  *   check of 10.5 MB when the file is about to be read.
  * - Only the two fields are read before the service runs its checks; the file stream
- *   is read only once a processing slot was taken (BR2.7), through `readFile`.
+ *   is read only once a processing slot was taken (BR2.7), through `readFile`. When the
+ *   service's 60-second read deadline aborts it, the file stream is destroyed and the
+ *   request is unpiped and paused, so a stalled upload buffers nothing more.
  * - When an answer goes out before the body was read to the end, the connection is
  *   closed instead of reading the rest (`connection: close`).
  * - Answers are the Result shape with cache-control no-store.
  */
-import fastifyMultipart, { type Multipart } from '@fastify/multipart';
+import fastifyMultipart, { type Multipart, type MultipartFile } from '@fastify/multipart';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { err, ok, type Result } from '@contracts/common';
 import type { GuestIdentityApi, GuestProfile } from '@contracts/guest-identity';
@@ -146,26 +148,53 @@ export async function registerPhotoRoutes(
         return answer(err('INVALID_INPUT', 'uploadKey and consent come first, then the photo'));
       }
 
-      const readFile = async (): Promise<Result<Uint8Array>> => {
+      /** The file part's stream once it began; its byte count is logged at the deadline. */
+      let fileStream: MultipartFile['file'] | null = null;
+      /**
+       * At the read deadline (BR2.7): destroy the file stream (the parser then unpipes the
+       * request) and detach and pause the request itself, so nothing more is buffered.
+       * The answer that follows closes the connection (`bodyDone` stays false).
+       */
+      const stopReading = () => {
+        fileStream?.destroy(new Error('photo read deadline'));
+        request.raw.unpipe();
+        request.raw.pause();
+      };
+      const stopped = () => err<never>('UPLOAD_BUSY', 'the photo did not arrive in time', true);
+
+      const readFile = async (signal: AbortSignal): Promise<Result<Uint8Array>> => {
         const length = Number(request.headers['content-length'] ?? 0);
         if (Number.isFinite(length) && length > MAX_BODY_BYTES) return tooLarge();
-        const part = await nextPart();
-        if (!part.ok) return part;
-        if (part.value === null || part.value.type !== 'file')
-          return err('INVALID_INPUT', 'the photo file is missing');
-        let bytes: Buffer;
+        if (signal.aborted) return stopped();
+        signal.addEventListener('abort', stopReading, { once: true });
         try {
-          bytes = await part.value.toBuffer();
+          const part = await nextPart();
+          if (signal.aborted) return stopped();
+          if (!part.ok) return part;
+          if (part.value === null || part.value.type !== 'file')
+            return err('INVALID_INPUT', 'the photo file is missing');
+          fileStream = part.value.file;
+          let bytes: Buffer;
+          try {
+            bytes = await part.value.toBuffer();
+          } catch (error) {
+            if (signal.aborted) return stopped();
+            if ((error as { code?: unknown } | null)?.code === 'FST_REQ_FILE_TOO_LARGE')
+              return tooLarge();
+            throw error;
+          }
+          const extra = await nextPart();
+          if (!extra.ok) return extra;
+          if (extra.value !== null) return err('INVALID_INPUT', 'one photo only');
+          bodyDone = true;
+          return ok(bytes);
         } catch (error) {
-          if ((error as { code?: unknown } | null)?.code === 'FST_REQ_FILE_TOO_LARGE')
-            return tooLarge();
+          // A read stopped at the deadline ends in a parser or stream error; nobody waits for it.
+          if (signal.aborted) return stopped();
           throw error;
+        } finally {
+          signal.removeEventListener('abort', stopReading);
         }
-        const extra = await nextPart();
-        if (!extra.ok) return extra;
-        if (extra.value !== null) return err('INVALID_INPUT', 'one photo only');
-        bodyDone = true;
-        return ok(bytes);
       };
 
       return answer(
@@ -174,6 +203,7 @@ export async function registerPhotoRoutes(
           uploadKey,
           consent: consent === 'true',
           readFile,
+          receivedBytes: () => fileStream?.bytesRead ?? 0,
         }),
       );
     });

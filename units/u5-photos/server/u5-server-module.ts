@@ -4,7 +4,8 @@
  * and the photo store.
  *
  * It reads no data at start (W7), so it cannot fail there. With no photo store
- * configured U5 is put together "off": `photos.storage_unconfigured` is logged (error),
+ * configured U5 is put together "off": `photos.storage_unconfigured` is logged (error,
+ * with the reason apps/web gives, such as the memory store refused when deployed),
  * the garden starts as usual, and every photo request still checks the guest or the
  * admin and the origin first, then answers STORAGE_UNAVAILABLE (503) (project.md
  * Mandated: one Unit that cannot use its data turns off alone). Either way it gives:
@@ -47,10 +48,16 @@ export interface U5ServerModuleOptions {
   readonly adminAccess: AdminAccessApi;
   /** null when no photo store is configured: U5 is off. */
   readonly storage: PhotoStorage | null;
+  /**
+   * Why U5 is off, when `storage` is null (for example the memory store refused in a
+   * deployed environment). Logged with `photos.storage_unconfigured`; a fixed reason
+   * word, never a setting's value.
+   */
+  readonly storageOffReason?: string;
   readonly allowedOrigins: readonly string[];
   readonly clock?: Clock;
   readonly logger?: ServerLogger;
-  /** The 10-second slot wait timer; tests pass a hand-driven one. */
+  /** The 10-second slot wait and 60-second read deadline timer; tests pass a hand-driven one. */
   readonly schedule?: Schedule;
 }
 
@@ -74,7 +81,11 @@ export function createU5ServerModule(options: U5ServerModuleOptions): U5ServerMo
   const queue = createKeyedQueue();
   const limit = createUploadLimit();
   const storage = options.storage === null ? null : withStoreLogging(options.storage, logger);
-  if (storage === null) logger.error({ event: 'photos.storage_unconfigured' });
+  if (storage === null)
+    logger.error({
+      event: 'photos.storage_unconfigured',
+      ...(options.storageOffReason ? { reason: options.storageOffReason } : {}),
+    });
 
   const services =
     storage === null
@@ -99,6 +110,7 @@ export function createU5ServerModule(options: U5ServerModuleOptions): U5ServerMo
               clock,
               logger,
               newId: randomUUID,
+              ...(options.schedule ? { schedule: options.schedule } : {}),
             }),
             review: createReviewService({ repo, gardenWriter: options.gardenState, clock, logger }),
           };

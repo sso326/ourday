@@ -6,7 +6,8 @@
  *
  * The event names U5 writes (monitoring-design.md): photos.uploaded,
  * photos.upload_rejected, photos.busy, photos.store_failed, photos.orphan_file,
- * photos.reviewed, photos.uploads_toggled, photos.storage_unconfigured.
+ * photos.reviewed, photos.uploads_toggled, photos.storage_unconfigured,
+ * photos.read_timeout.
  */
 export interface ServerLogger {
   info(obj: object, msg?: string): void;

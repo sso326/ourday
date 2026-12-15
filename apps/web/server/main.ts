@@ -19,6 +19,9 @@
  *   PHOTO_STORAGE          "memory" uses an in-memory photo store when none of the four
  *                          above is set (a developer's machine only). Otherwise, with the
  *                          four not all set, U5 starts off and the garden runs as usual.
+ *   NODE_ENV               "production" (set by the Dockerfile for both Fly apps) marks a
+ *                          deployed environment: PHOTO_STORAGE=memory is refused there and
+ *                          U5 starts off (photo-storage-config.ts).
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
@@ -30,13 +33,12 @@ import { BOOT_PLACEHOLDER } from '../../../units/u1-first-slice/server/http/gues
 import { parseAllowedOrigins } from '../../../units/u1-first-slice/server/http/origin';
 import { errorFields } from '../../../units/u1-first-slice/server/logger';
 import { MAX_FRAME_BYTES } from '../../../units/u1-first-slice/server/presence/garden-socket';
-import { createMemoryPhotoStorage } from '../../../units/u5-photos/server/storage/memory-storage';
-import type { PhotoStorage } from '../../../units/u5-photos/server/storage/photo-storage';
-import {
-  createTigrisPhotoStorage,
-  type TigrisSettings,
-} from '../../../units/u5-photos/server/storage/tigris-storage';
 import { composeServer } from './compose';
+import {
+  photoStorageOf,
+  readPhotoStorageConfig,
+  type PhotoStorageConfig,
+} from './photo-storage-config';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 8080;
@@ -57,48 +59,8 @@ export interface ServerConfig {
   readonly port: number;
   /** Wedding info variables; U3 checks them at start (BR3.3). */
   readonly weddingEnv: Readonly<Record<string, string | undefined>>;
-  /** The U5 photo store choice. */
+  /** The U5 photo store choice (photo-storage-config.ts). */
   readonly photoStorage: PhotoStorageConfig;
-}
-
-export type PhotoStorageConfig =
-  | { readonly kind: 'tigris'; readonly settings: TigrisSettings }
-  | { readonly kind: 'memory' }
-  | { readonly kind: 'none' };
-
-const TIGRIS_NAMES = [
-  'BUCKET_NAME',
-  'AWS_ENDPOINT_URL_S3',
-  'AWS_ACCESS_KEY_ID',
-  'AWS_SECRET_ACCESS_KEY',
-] as const;
-
-/** Tigris when all four names are set; memory only when none is and PHOTO_STORAGE=memory. */
-export function readPhotoStorageConfig(env: NodeJS.ProcessEnv): PhotoStorageConfig {
-  const [bucket, endpoint, accessKeyId, secretAccessKey] = TIGRIS_NAMES.map(
-    (name) => env[name]?.trim() ?? '',
-  );
-  if (bucket && endpoint && accessKeyId && secretAccessKey) {
-    return {
-      kind: 'tigris',
-      settings: {
-        bucket,
-        endpoint,
-        accessKeyId,
-        secretAccessKey,
-        region: env.AWS_REGION?.trim() || 'auto',
-      },
-    };
-  }
-  const noneSet = !bucket && !endpoint && !accessKeyId && !secretAccessKey;
-  if (noneSet && env.PHOTO_STORAGE?.trim() === 'memory') return { kind: 'memory' };
-  return { kind: 'none' };
-}
-
-function photoStorageOf(config: PhotoStorageConfig): PhotoStorage | null {
-  if (config.kind === 'tigris') return createTigrisPhotoStorage(config.settings);
-  if (config.kind === 'memory') return createMemoryPhotoStorage();
-  return null;
 }
 
 /** Reads and checks the environment. Error messages name the variable, never its value. */
@@ -214,6 +176,9 @@ async function main(): Promise<void> {
   await app.register(websocket, { options: { maxPayload: MAX_FRAME_BYTES } });
 
   const db = createPgDatabase({ connectionString: config.databaseUrl, logger: app.log });
+  // No store (or the memory store refused when deployed): U5 starts off and logs
+  // photos.storage_unconfigured with the reason.
+  const photos = photoStorageOf(config.photoStorage);
   // Throws when the wedding info is invalid or the garden settings cannot be
   // read (BR2.7, BR3.3): the server does not start then.
   let composed;
@@ -229,8 +194,8 @@ async function main(): Promise<void> {
       guestPageTemplate: pageTemplate,
       adminPageTemplate,
       logger: app.log,
-      // null when no store is configured: U5 starts off and logs photos.storage_unconfigured.
-      photoStorage: photoStorageOf(config.photoStorage),
+      photoStorage: photos.storage,
+      ...(photos.offReason ? { photoStorageOffReason: photos.offReason } : {}),
     });
   } catch (error) {
     await db.close().catch(() => undefined);

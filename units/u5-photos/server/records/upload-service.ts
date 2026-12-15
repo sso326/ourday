@@ -11,6 +11,13 @@
  * The file is read only after a slot was taken, through the `readFile` the route hands
  * in. The answer never carries a photoId or a status (AC5.2.3).
  *
+ * Read deadline (BR2.7): once the slot is held, the whole file must arrive within 60
+ * seconds. At the deadline the read is aborted (the route stops the stream, so nothing
+ * more is buffered), nothing is stored, `photos.read_timeout` is logged (warn, received
+ * byte count only) and the answer is UPLOAD_BUSY (retryable). The slot is given back in
+ * the one `finally` of `run`, on every path: deadline, client abort, error and success.
+ * A timeout is not a saved photo, so it does not count toward 5 per minute (BR2.3).
+ *
  * Undo rules: if the second file cannot be stored, the first is deleted; if the guest
  * is gone or the record cannot be written, both files are deleted; a file that cannot
  * be deleted is logged as `photos.orphan_file` (BR2.6) and removed by scope-all
@@ -20,14 +27,18 @@ import { err, ok, type GuestId, type Result } from '@contracts/common';
 import type { GardenStateReader } from '@contracts/garden-state';
 import type { GuestIdentityApi } from '@contracts/guest-identity';
 import { detectFormat, serverAccepts } from '../../domain/photo-format';
+import { FILE_READ_DEADLINE_MS } from '../../domain/photo-limits';
 import type { UploadLimit } from '../../domain/upload-limit';
 import type { Clock } from '../clock';
 import type { PhotoProcessor } from '../image/photo-processor';
 import { errorFields, type ServerLogger } from '../logger';
 import { displayKey, filesOfPhoto, thumbKey, type PhotoStorage } from '../storage/photo-storage';
 import { guestKey, type KeyedQueue } from './keyed-queue';
-import type { ProcessingSlots } from './processing-slots';
+import { realSchedule, type ProcessingSlots, type Schedule } from './processing-slots';
 import { ALREADY_UPLOADED, type PhotoRepository } from './photo-repository';
+
+/** What readWithDeadline answers when the deadline came first. */
+const READ_TIMED_OUT = 'timeout' as const;
 
 export interface UploadAnswer {
   readonly alreadyUploaded: boolean;
@@ -41,9 +52,12 @@ export interface UploadRequest {
   readonly consent: boolean;
   /**
    * Reads the file part. Called at most once, and only after a slot was taken.
+   * When `signal` aborts (the read deadline), it must stop reading at once.
    * Errors: TOO_LARGE, INVALID_INPUT.
    */
-  readonly readFile: () => Promise<Result<Uint8Array>>;
+  readonly readFile: (signal: AbortSignal) => Promise<Result<Uint8Array>>;
+  /** File bytes received so far; logged at the read deadline (no other detail). */
+  readonly receivedBytes: () => number;
 }
 
 export interface UploadService {
@@ -72,9 +86,14 @@ export function createUploadService(deps: {
   readonly clock: Clock;
   readonly logger: ServerLogger;
   readonly newId: () => string;
+  /** The read deadline timer; tests pass a hand-driven one so nothing sleeps. */
+  readonly schedule?: Schedule;
+  readonly readDeadlineMs?: number;
 }): UploadService {
   const { repo, storage, processor, guests, gardenState, limit, slots, queue, clock, logger } =
     deps;
+  const schedule = deps.schedule ?? realSchedule;
+  const readDeadlineMs = deps.readDeadlineMs ?? FILE_READ_DEADLINE_MS;
 
   const refuse = <T>(code: string, message: string, retryable = false): Result<T> => {
     if (REJECTION_CODES.has(code)) logger.info({ event: 'photos.upload_rejected', code });
@@ -95,10 +114,41 @@ export function createUploadService(deps: {
     return ok({ alreadyUploaded, myPendingCount: pending.value });
   }
 
+  /**
+   * Reads the file, racing the deadline (BR2.7). At the deadline the signal aborts so the
+   * route stops the stream; the abandoned read is never awaited and its late result,
+   * value or error, is dropped. The timer is cancelled on every other path.
+   */
+  async function readWithDeadline(
+    request: UploadRequest,
+  ): Promise<Result<Uint8Array> | typeof READ_TIMED_OUT> {
+    const controller = new AbortController();
+    let cancel: () => void = () => undefined;
+    const timedOut = new Promise<typeof READ_TIMED_OUT>((resolve) => {
+      cancel = schedule(() => {
+        // Settle first, so the race is decided before the aborted read can answer.
+        resolve(READ_TIMED_OUT);
+        controller.abort();
+      }, readDeadlineMs);
+    });
+    const reading = request.readFile(controller.signal);
+    reading.catch(() => undefined);
+    try {
+      return await Promise.race([reading, timedOut]);
+    } finally {
+      cancel();
+    }
+  }
+
   /** From reading the file to writing the record, holding a slot. */
   async function store(request: UploadRequest): Promise<Result<UploadAnswer>> {
     const { guestId, uploadKey } = request;
-    const file = await request.readFile();
+    const file = await readWithDeadline(request);
+    if (file === READ_TIMED_OUT) {
+      // Received byte count only: no guest, nickname, file name or URL (BR9.1).
+      logger.warn({ event: 'photos.read_timeout', receivedBytes: request.receivedBytes() });
+      return err('UPLOAD_BUSY', 'the photo did not arrive in time', true);
+    }
     if (!file.ok) return refuse(file.error.code, file.error.message, file.error.retryable);
     if (!serverAccepts(detectFormat(file.value)))
       return refuse('INVALID_FORMAT', 'only JPEG and PNG pictures are accepted');

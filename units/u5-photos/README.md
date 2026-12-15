@@ -69,11 +69,11 @@ await u5.photosRead.countPhotosByGuest(['guest-1']); // { 'guest-1': 대기·승
 
 ## 저장소 설정과 꺼짐
 
-`apps/web/server/main.ts`가 환경 변수로 저장소를 고르고 `composeServer({ photoStorage })`로 넘긴다. 자세한 준비 절차는 `docs/setup/tigris-photos.md`에 있다.
+`apps/web/server/photo-storage-config.ts`가 환경 변수로 저장소를 고르고, `main.ts`가 `composeServer({ photoStorage, photoStorageOffReason })`로 넘긴다. 자세한 준비 절차는 `docs/setup/tigris-photos.md`에 있다.
 
 - Tigris 비밀값 네 개(`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`)가 다 있으면 Tigris. `AWS_REGION`은 없으면 `auto`.
-- 넷 다 없고 `PHOTO_STORAGE=memory`면 메모리 저장소(각자 컴퓨터에서 화면을 볼 때만).
-- 그 밖이면 `photoStorage: null`로 조립돼 U5는 "꺼짐"(`u5.photos === 'off'`)이다. `photos.storage_unconfigured`가 error로 남고 사진 API와 관리 사진 API는 모두 `STORAGE_UNAVAILABLE`(503)로 답한다. 정원 입장, 움직임, 꽃, 관리 화면의 다른 탭은 그대로다.
+- 넷 다 없고 `PHOTO_STORAGE=memory`면 메모리 저장소(각자 컴퓨터에서 화면을 볼 때만). 배포 환경(`NODE_ENV=production`, `Dockerfile`이 넣는다)에서는 받지 않고 U5를 끈다.
+- 그 밖이면 `photoStorage: null`로 조립돼 U5는 "꺼짐"(`u5.photos === 'off'`)이다. `photos.storage_unconfigured`가 error로 이유(`reason`)와 함께 남고 사진 API와 관리 사진 API는 모두 `STORAGE_UNAVAILABLE`(503)로 답한다. 정원 입장, 움직임, 꽃, 관리 화면의 다른 탭은 그대로다.
 - 조립에 `photoStorage`를 아예 넘기지 않으면(테스트에서 `undefined`) U5를 조립하지 않는다. U1~U4 테스트가 삭제 단계와 기록 수 목록을 그대로 보게 하려는 것이다.
 - 비밀값은 서버에서만 읽는다. 브라우저 번들에는 비밀값 이름도 저장소 SDK도 없다(`tests/build/bundles.test.ts`가 본다).
 - 사진 파일 키는 `photos/{photoId}/display.jpg`, `photos/{photoId}/thumb.jpg`다. 버킷은 공개 읽기를 끈다. 화면에는 서버가 서명한 주소만 나간다. 서명 시각은 10분 구간에 맞추고 유효 시간은 900초다. 같은 구간 안에서는 주소가 같아 브라우저가 그림을 다시 받지 않는다.
@@ -86,7 +86,7 @@ await u5.photosRead.countPhotosByGuest(['guest-1']); // { 'guest-1': 대기·승
 2. 같은 `uploadKey`로 이미 올린 사진이면 다시 처리하지 않고 `alreadyUploaded: true`로 답한다(다시 시도해도 한 장).
 3. 정원 모드(Memory Garden이면 `MODE_CLOSED`), 사진 받기 스위치(C2, 꺼져 있으면 `UPLOADS_CLOSED`), 동의(`CONSENT_REQUIRED`), 1분 5장(`RATE_LIMITED`).
 4. 처리 자리. 동시에 두 장만 처리하고 두 요청까지 기다린다. 10초 안에 자리가 나지 않거나 기다림 줄이 차면 `UPLOAD_BUSY`(503, retryable).
-5. 파일 읽기. 10MB를 넘으면 `TOO_LARGE`(413), JPEG·PNG가 아니거나 1천만 화소를 넘거나 깨졌으면 `INVALID_FORMAT`(415). 화소 상한은 해독 전에 본다.
+5. 파일 읽기. 자리를 얻은 뒤 60초 안에 파일이 다 와야 한다. 넘으면 받기를 멈추고(파일 스트림을 끊고 요청을 떼어 멈춤) 아무것도 저장하지 않은 채 자리를 돌려주며 `UPLOAD_BUSY`(503, retryable)로 답한다. 이 시간 초과는 1분 5장에 세지 않는다. 10MB를 넘으면 `TOO_LARGE`(413), JPEG·PNG가 아니거나 1천만 화소를 넘거나 깨졌으면 `INVALID_FORMAT`(415). 화소 상한은 해독 전에 본다.
 6. sharp로 처리(회전 바로잡기, 위치 정보 없앰, 흰 바탕, 1600px 표시용과 400px 썸네일 JPEG). sharp는 동시성 1, 캐시 꺼짐.
 7. 두 파일 저장 → 하객이 그사이 지워지지 않았는지 C1 다시 확인(`CREDENTIAL_REVOKED`) → 기록 저장 → 1분 5장 횟수 기록.
    - 파일 저장이 실패하면 기록을 만들지 않는다(`STORAGE_UNAVAILABLE`).
@@ -98,6 +98,7 @@ await u5.photosRead.countPhotosByGuest(['guest-1']); // { 'guest-1': 대기·승
 
 - "사진" 버튼은 아이콘 없이 글자로만 보인다. 승인된 사진 아이콘이 아직 없기 때문이다(기능 설계 [Q4] C). Memory Garden에서는 버튼이 숨는다. 사진 받기가 멈춰 있어도 버튼과 사진 모음은 보인다.
 - 시트가 열려 있는 동안 30초마다 다시 읽고, 닫으면 멈춘다. 주소가 끝나지 않은 사진은 이전 주소를 그대로 써 그림이 깜빡이지 않는다.
+- 시트에는 최근 승인한 사진 200장까지만 온다(질의의 `LIMIT`). 관리 화면과 C9는 모두 준다. 닉네임은 겹치지 않는 하객마다 C1 `getGuest`를 한 번씩 동시에 묻는다.
 - 내 대기 사진은 그림 없이 "확인을 기다리는 사진 n장"으로만 보인다.
 - 쓰는 그림은 승인된 UI-001 상태 아이콘(성공, 경고, 오류, 다시 시도)뿐이다(`tests/build/assets.test.ts`가 본다).
 
@@ -108,11 +109,12 @@ await u5.photosRead.countPhotosByGuest(['guest-1']); // { 'guest-1': 대기·승
 | `photos.uploaded`             | info  | 사진 한 장을 저장했을 때, 같은 `uploadKey`로 다시 온 요청에 저장된 사진으로 답했을 때 |
 | `photos.upload_rejected`      | info  | 올리기를 거절했을 때(`code`만 남긴다)                                                 |
 | `photos.busy`                 | info  | 처리 자리가 없어 `UPLOAD_BUSY`로 답했을 때(`waitedMs`)                                |
+| `photos.read_timeout`         | warn  | 자리를 얻고 60초 안에 파일이 다 오지 않았을 때(`receivedBytes`만)                     |
 | `photos.store_failed`         | error | 저장소 일(`put`, `delete`, `sign` 등)이나 기록 일(`record.*`)이 실패했을 때           |
 | `photos.orphan_file`          | warn  | 기록 저장이 실패한 뒤 파일 지우기도 실패했을 때                                       |
 | `photos.reviewed`             | info  | 관리자가 상태를 바꿨을 때                                                             |
 | `photos.uploads_toggled`      | info  | 관리자가 사진 받기를 켜거나 껐을 때                                                   |
-| `photos.storage_unconfigured` | error | 저장소 설정 없이 서버가 떠서 U5가 꺼졌을 때                                           |
+| `photos.storage_unconfigured` | error | 저장소 설정 없이(또는 배포 환경의 메모리 저장소로) 떠서 U5가 꺼졌을 때(`reason`)      |
 
 로그에는 사진 내용, 파일 이름, 서명된 주소, 비밀값을 남기지 않는다.
 

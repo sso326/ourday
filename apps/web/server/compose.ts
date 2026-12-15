@@ -76,6 +76,8 @@ export interface ComposeOptions {
    * null composes U5 off; undefined leaves U5 out (U1 to U4 test servers).
    */
   readonly photoStorage?: PhotoStorage | null;
+  /** Why `photoStorage` is null (photo-storage-config.ts); U5 logs it with storage_unconfigured. */
+  readonly photoStorageOffReason?: string;
 }
 
 export interface ComposedServer {
@@ -173,6 +175,9 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
         gardenState: u3.gardenState,
         adminAccess: u3.adminAccess,
         storage: options.photoStorage,
+        ...(options.photoStorageOffReason === undefined
+          ? {}
+          : { storageOffReason: options.photoStorageOffReason }),
         allowedOrigins: options.allowedOrigins,
         ...optional('clock'),
         ...optional('logger'),

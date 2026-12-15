@@ -57,6 +57,8 @@ export interface StartOptions {
   readonly clockStart?: string;
   /** null starts U5 with no photo store configured (U5 off, plan Step 15). */
   readonly storage?: MemoryPhotoStorage | null;
+  /** Why U5 is off (photoStorageOffReason), when `storage` is null. */
+  readonly storageOffReason?: string;
   /**
    * U3 starts with photo uploads closed (photo_uploads_open default false). The test
    * server opens them through C2 unless this is false.
@@ -85,6 +87,9 @@ export async function startTestServer(options: StartOptions = {}): Promise<TestS
     timers: false,
     passwordHashParams: TEST_HASH_PARAMS,
     photoStorage: storage,
+    ...(options.storageOffReason === undefined
+      ? {}
+      : { photoStorageOffReason: options.storageOffReason }),
   });
   await composed.registerRoutes(app);
   if (options.uploadsOpen !== false) {

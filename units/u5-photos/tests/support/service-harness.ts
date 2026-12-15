@@ -122,6 +122,8 @@ export async function createHarness(
       clock,
       logger,
       newId: () => `photo-${(n += 1)}`,
+      // The 60-second read deadline runs on the same hand-driven timers.
+      schedule: timers.schedule,
     }),
     reads,
     review: createReviewService({
@@ -147,6 +149,7 @@ export async function createHarness(
           harness.fileReads += 1;
           return ok(bytes);
         },
+        receivedBytes: () => bytes.byteLength,
         ...overrides,
       };
     },

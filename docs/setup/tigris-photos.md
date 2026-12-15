@@ -45,13 +45,16 @@ fly storage create -a ourday-prod -n ourday-photos-prod
 
 ## 4. 서버가 저장소를 고르는 규칙
 
-`apps/web/server/main.ts`의 `readPhotoStorageConfig`가 정한다.
+`apps/web/server/photo-storage-config.ts`의 `readPhotoStorageConfig`가 정한다.
 
 | 환경 변수 | 결과 |
 |---|---|
 | `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` 네 개가 다 있음 | Tigris를 쓴다. `AWS_REGION`이 없으면 `auto` |
-| 넷 다 없고 `PHOTO_STORAGE=memory` | 메모리 저장소를 쓴다. 서버를 다시 띄우면 사진 파일이 사라진다. 각자 컴퓨터에서 화면을 볼 때만 쓴다 |
-| 그 밖(일부만 있거나 아무것도 없음) | 사진 기능만 꺼진 채 서버가 뜬다. `photos.storage_unconfigured`가 error로 남고, 사진 API는 `STORAGE_UNAVAILABLE`(503)로 답한다. 정원 입장과 움직임은 그대로다 |
+| 넷 다 없고 `PHOTO_STORAGE=memory`, `NODE_ENV`가 `production`이 아님 | 메모리 저장소를 쓴다. 서버를 다시 띄우면 사진 파일이 사라진다. 각자 컴퓨터에서 화면을 볼 때만 쓴다 |
+| 넷 다 없고 `PHOTO_STORAGE=memory`, `NODE_ENV=production` | 배포 환경이므로 메모리 저장소를 받지 않는다. 사진 기능만 꺼진 채 서버가 뜨고 `photos.storage_unconfigured`가 error로 `reason: memory-store-refused-in-deployed-environment`와 함께 남는다 |
+| 그 밖(일부만 있거나 아무것도 없음) | 사진 기능만 꺼진 채 서버가 뜬다. `photos.storage_unconfigured`가 error로 남고(`reason`은 `tigris-settings-incomplete` 또는 `not-configured`), 사진 API는 `STORAGE_UNAVAILABLE`(503)로 답한다. 정원 입장과 움직임은 그대로다 |
+
+`NODE_ENV=production`은 `Dockerfile`이 넣는다. 미리보기와 운영 Fly 앱이 같은 이미지를 쓰므로 둘 다 배포 환경으로 본다.
 
 미리보기에 올린 뒤 로그에 `photos.storage_unconfigured`가 보이면 1~3단계의 비밀값이 빠진 것이다.
 

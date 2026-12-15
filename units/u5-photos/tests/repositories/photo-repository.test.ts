@@ -93,6 +93,27 @@ describe('photo repository', () => {
     expect(pending.ok && pending.value.map((p) => p.photoId)).toEqual([c.photoId]);
   });
 
+  it('listLatestApproved reads only the latest N approved photos, latest approval first (BR5.5)', async () => {
+    const a = photo('g1');
+    const b = photo('g1');
+    const c = photo('g2');
+    const d = photo('g2');
+    for (const p of [a, b, c, d]) await repo.insert(p);
+    await approve(repo, a.photoId, at(100));
+    await approve(repo, b.photoId, at(300));
+    await approve(repo, c.photoId, at(200));
+    // d stays pending and is never listed.
+    const latest = await repo.listLatestApproved(2);
+    expect(latest.ok && latest.value.map((p) => p.photoId)).toEqual([b.photoId, c.photoId]);
+    const all = await repo.listLatestApproved(10);
+    expect(all.ok && all.value.map((p) => p.photoId)).toEqual([b.photoId, c.photoId, a.photoId]);
+    const failing = createPhotoRepository({ db: createFailingDatabase(), logger });
+    expect(await failing.listLatestApproved(2)).toMatchObject({
+      ok: false,
+      error: { code: 'INTERNAL', retryable: true },
+    });
+  });
+
   it('counts by status, by guest (0 for none) and pending of one guest', async () => {
     const a = photo('g1');
     const b = photo('g1');

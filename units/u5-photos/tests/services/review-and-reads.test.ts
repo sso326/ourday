@@ -1,5 +1,8 @@
-// Review service, photo reads, C9 reader (plan Step 13).
+// Review service, photo reads, C9 reader (plan Step 13), and the guest collection cap
+// with one C1 call per guest made concurrently (BR5.5, Unit-end review fixes).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { err, type Result } from '@contracts/common';
+import type { GuestProfile } from '@contracts/guest-identity';
 import { createHarness, type Harness } from '../support/service-harness';
 import { jpegPhoto } from '../support/test-photos';
 
@@ -147,6 +150,18 @@ describe('photo reads and C9', () => {
     });
   });
 
+  it('a C1 failure for one of several guests fails the guest read too', async () => {
+    await h.review.review('admin-1', 'photo-1', 'approved');
+    await h.review.review('admin-1', 'photo-3', 'approved');
+    const original = h.guests.getGuest.bind(h.guests);
+    h.guests.getGuest = async (guestId) =>
+      guestId === 'g2' ? err<GuestProfile>('INTERNAL', 'test', true) : original(guestId);
+    expect(await h.reads.guestCollection('g1')).toMatchObject({
+      ok: false,
+      error: { code: 'INTERNAL' },
+    });
+  });
+
   it('the admin list gives counts of all three and one status at a time', async () => {
     await h.review.review('admin-1', 'photo-1', 'approved');
     await h.review.review('admin-1', 'photo-2', 'rejected');
@@ -164,5 +179,84 @@ describe('photo reads and C9', () => {
       approvedAt: null,
       width: expect.any(Number),
     });
+  });
+});
+
+describe('guest collection cap (BR5.5) and nickname lookups', () => {
+  const APPROVED = 201;
+  let h: Harness;
+  let calls: string[];
+  let maxInFlight: number;
+  beforeEach(async () => {
+    h = await createHarness({ g1: '민지', g2: '준호' });
+    // 201 approved photos straight into the table (no files needed to sign), one a
+    // second, from three guests: g1, g2 and one C1 no longer knows.
+    await h.db.query(
+      `INSERT INTO photo (photo_id, guest_id, upload_key, status, consented_at, uploaded_at,
+                          width, height, byte_size, reviewed_at, reviewed_by, approved_at)
+       SELECT 'p' || lpad(i::text, 3, '0'),
+              (ARRAY['g1', 'g2', 'gone'])[1 + i % 3],
+              'cap-upload-key-' || lpad(i::text, 6, '0'),
+              'approved', $1::timestamptz, $1::timestamptz, 800, 600, 1000,
+              $1::timestamptz + i * interval '1 second', 'admin-1',
+              $1::timestamptz + i * interval '1 second'
+       FROM generate_series(1, ${APPROVED}) AS i`,
+      ['2027-01-05T03:00:00Z'],
+    );
+    calls = [];
+    maxInFlight = 0;
+    let inFlight = 0;
+    const original = h.guests.getGuest.bind(h.guests);
+    h.guests.getGuest = async (guestId): Promise<Result<GuestProfile>> => {
+      calls.push(guestId);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await Promise.resolve();
+      try {
+        return await original(guestId);
+      } finally {
+        inFlight -= 1;
+      }
+    };
+  });
+  afterEach(async () => {
+    await h.close();
+  });
+
+  it('201 approved photos: the guest gets the latest 200, newest first, without the oldest', async () => {
+    const read = await h.reads.guestCollection('g1');
+    if (!read.ok) throw new Error(`read failed: ${read.error.code}`);
+    const ids = read.value.photos.map((p) => p.photoId);
+    expect(ids).toHaveLength(200);
+    expect(ids[0]).toBe('p201');
+    expect(ids[199]).toBe('p002');
+    expect(ids).not.toContain('p001');
+    const times = read.value.photos.map((p) => Date.parse(p.approvedAt));
+    expect(times.every((t, i) => i === 0 || t < (times[i - 1] ?? Infinity))).toBe(true);
+    // i % 3: 0 -> g1, 1 -> g2, 2 -> the guest C1 no longer knows (empty nickname).
+    expect(read.value.photos.find((p) => p.photoId === 'p003')?.nickname).toBe('민지');
+    expect(read.value.photos.find((p) => p.photoId === 'p004')?.nickname).toBe('준호');
+    expect(read.value.photos.find((p) => p.photoId === 'p005')?.nickname).toBe('');
+  });
+
+  it('C9 and the admin list stay uncapped: all 201, C9 in approval order', async () => {
+    const c9 = await h.photosRead.listApprovedPhotos();
+    if (!c9.ok) throw new Error(`C9 failed: ${c9.error.code}`);
+    expect(c9.value).toHaveLength(APPROVED);
+    expect(c9.value[0]?.photoId).toBe('p001');
+    expect(c9.value[APPROVED - 1]?.photoId).toBe('p201');
+    const admin = await h.reads.adminList('approved');
+    expect(admin.ok && admin.value.photos).toHaveLength(APPROVED);
+  });
+
+  it('asks C1 once per distinct guest, all at the same time, for the guest read and C9', async () => {
+    await h.reads.guestCollection('g1');
+    expect([...calls].sort()).toEqual(['g1', 'g2', 'gone']);
+    expect(maxInFlight).toBe(3);
+    calls.length = 0;
+    maxInFlight = 0;
+    await h.photosRead.listApprovedPhotos();
+    expect([...calls].sort()).toEqual(['g1', 'g2', 'gone']);
+    expect(maxInFlight).toBe(3);
   });
 });
