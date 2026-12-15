@@ -16,7 +16,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test:u1": "vitest run shared/contracts units/u1-first-slice",
-    "test:u3": "vitest run units/u3-admin-core"
+    "test:u2": "vitest run units/u2-guest-entry",
+    "test:u3": "vitest run units/u3-admin-core",
+    "test:u4": "vitest run units/u4-flowers-messages"
   },
   "dependencies": {
     "@fastify/websocket": "^11.3.8",

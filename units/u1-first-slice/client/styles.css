@@ -380,6 +380,32 @@ body {
   color: var(--od-paper);
 }
 
+/* C4 dock button extensions: a disabled button stays readable, its note sits above the dock. */
+.od-dock-button[aria-disabled='true'] {
+  background: var(--od-disabled-surface);
+  color: var(--od-disabled-text);
+}
+
+.od-dock-icon {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+}
+
+.od-dock-note {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--od-paper);
+  color: var(--od-ink);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 .od-tap-hint,
 .od-garden-notice {
   position: absolute;

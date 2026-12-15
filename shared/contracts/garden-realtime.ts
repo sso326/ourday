@@ -8,6 +8,8 @@
  * - GardenChannelApi gains publish() so the data-owning Unit can send its server
  *   messages (U3 gardenStateChanged, U4 flowerPlanted and message events). Additive
  *   only (U3 functional-spec "공유 계약에 필요한 변경"); the other person reviews it.
+ * - Message text length written down: 1 to 60 visible characters (U4 BR3.1, agreed
+ *   2026-12-14, U4 functional design Q1, Q6). Comment only; shapes and checks unchanged.
  */
 import { z } from 'zod';
 import { modeSchema, ok, err, type GuestId, type Result } from './common';
@@ -56,6 +58,11 @@ export const payloadSchemas = {
   }),
   presenceMoved: z.object({ guestId: guestIdSchema, position: positionSchema }),
   presenceLeft: z.object({ guestId: guestIdSchema }),
+  /**
+   * flowerPlanted, messageUpdated and messageShown carry message `text` of 1 to 60
+   * visible characters (grapheme clusters, line breaks included), already cleaned up by
+   * U4 (U4 BR3.1). U4 checks the length before it publishes; receivers show it as text.
+   */
   flowerPlanted: z.object({
     flowerId: z.string(),
     spotId: z.string(),

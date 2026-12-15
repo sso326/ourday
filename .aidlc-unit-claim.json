@@ -8,10 +8,12 @@
   "unit": "u4-flowers-messages",
   "generation": 1,
   "nonce": "ce7d5e91-c59a-4a2c-8f63-a533ca3a5ce0",
-  "base_oid": "aced82960ee42ddfb8a24ac6a55e3a017e318b71",
+  "base_oid": "ad129f2b2fca1b1effdabb3d57b9f8bcf2f2fcf7",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u4-flowers-messages",
-  "predecessor_oid": null,
+  "predecessor_oid": "7772e0576caece87dea3f7173effa3c7ae3934a6",
   "gate_rhythm": "unit-end",
-  "audit_shard": "nx-306659-ce7d5e91c59a.md"
+  "audit_shard": "nx-306659-ce7d5e91c59a.md",
+  "candidate_tree_oid": "f13374544e31e10728da70a546eaa61afeacc231",
+  "candidate_head_oid": "93bf77a9f650af2503f39beb59968ad4187bd29e"
 }

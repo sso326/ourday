@@ -21,6 +21,8 @@ const catalogPath = fromRoot('assets/asset-catalog.json');
 const migrationDirs = [
   fromRoot('units/u1-first-slice/server/db/migrations'),
   fromRoot('units/u3-admin-core/server/db/migrations'),
+  fromRoot('units/u2-guest-entry/server/db/migrations'),
+  fromRoot('units/u4-flowers-messages/server/db/migrations'),
 ];
 
 function serverFilesPlugin(): Plugin {

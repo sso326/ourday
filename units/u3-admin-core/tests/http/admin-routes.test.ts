@@ -105,7 +105,8 @@ describe('admin routes', () => {
     });
     const value = valueOf<Record<string, unknown>>(removed);
     expect(Object.keys(value).sort()).toEqual(['deletionId', 'stepsDone', 'stepsSkipped']);
-    expect(value.stepsSkipped).toEqual(['records.flowers-messages', 'photos.photos']);
+    // U4's step is composed; U5's photo step is not yet.
+    expect(value.stepsSkipped).toEqual(['photos.photos']);
 
     const listed = valueOf<{ records: Array<Record<string, unknown>> }>(
       await adminCall(server, 'GET', '/admin/api/deletions', { cookie }),
@@ -122,7 +123,7 @@ describe('admin routes', () => {
       'stepsSkipped',
       'subjectGuestId',
     ]);
-    expect(listed.records[0]?.stepsSkipped).toEqual(['records.flowers-messages', 'photos.photos']);
+    expect(listed.records[0]?.stepsSkipped).toEqual(['photos.photos']);
     expect(JSON.stringify(listed)).not.toContain('건너뜀확인');
   });
 
@@ -201,9 +202,12 @@ describe('admin routes', () => {
       body: {},
     });
     expect(valueOf(undone)).toMatchObject({ mode: 'normal' });
+    // `flowers-messages` is U4's real composed column (order 40, ties sort by id); this guest
+    // has planted nothing, so it counts 0. `flowers` and `photos` are this test's stand-ins.
     expect(valueOf(await adminCall(server, 'GET', '/admin/api/guests', { cookie }))).toEqual({
       columns: [
         { id: 'flowers', label: '꽃' },
+        { id: 'flowers-messages', label: '꽃·메시지' },
         { id: 'photos', label: '사진' },
       ],
       partial: true,
@@ -212,7 +216,7 @@ describe('admin routes', () => {
           guestId: guest.guestId,
           nickname: '민지',
           createdAt: '2027-02-27T05:00:00.000Z',
-          counts: { flowers: 2, photos: null },
+          counts: { flowers: 2, 'flowers-messages': 0, photos: null },
         },
       ],
     });
