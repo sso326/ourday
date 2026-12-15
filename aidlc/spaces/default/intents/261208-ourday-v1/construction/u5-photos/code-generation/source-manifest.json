@@ -1,0 +1,28 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-photos",
+  "version": 1,
+  "writes": [
+    { "path": "units/u5-photos/" },
+    { "path": "apps/web/admin/main.tsx" },
+    { "path": "apps/web/client/main.tsx" },
+    { "path": "apps/web/server/compose.ts" },
+    { "path": "apps/web/server/main.ts" },
+    { "path": "apps/web/server/migrations.ts" },
+    { "path": "apps/web/server/photo-storage-config.ts" },
+    { "path": "apps/web/vite.config.ts" },
+    { "path": "docs/setup/tigris-photos.md" },
+    { "path": ".env.example" },
+    { "path": "package.json" },
+    { "path": "package-lock.json" },
+    { "path": "shared/contracts/guest-app-slots.ts" },
+    { "path": "shared/contracts/photos-read.ts" },
+    { "path": "shared/contracts/photos-read.test.ts" },
+    { "path": "units/u1-first-slice/client/shell/GuestAppShell.tsx" },
+    { "path": "units/u1-first-slice/tests/client/c4-icon-optional.test.tsx" },
+    { "path": "units/u1-first-slice/tests/contracts/c4-icon-optional.test.ts" },
+    { "path": "units/u2-guest-entry/tests/db/migrations.test.ts" },
+    { "path": "units/u3-admin-core/tests/build/admin-bundle.test.ts" },
+    { "path": "units/u3-admin-core/tests/db/migrations.test.ts" }
+  ]
+}

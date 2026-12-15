@@ -1,0 +1,50 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u5-photos",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "four-device manual check adds photo picking, iPhone HEIC, HEIC-unreadable browser notice, portrait orientation, retry after screen lock, approval visible within 30 s (cicd-pipeline step 7, Q2 B)"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "private Tigris buckets with public read off; files only through SigV4 signed URLs fixed to 10-minute windows; guest responses and C9 carry approved photos only; access tests in CI (infrastructure-specification Deployment, Q1 A, Q3 A; cicd-pipeline step 2)"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "Tigris credentials only in Fly app secrets set by fly storage create; .env.example lists names only; bundle check for credential names and storage SDK; CI uses a fake store and no Tigris secrets (cicd-pipeline Secrets, step 3)"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "same Fly machine size 512MB (Q2 B); Tigris storage, writes and reads within free tier with 400px thumbnails (Q4 A); photos served from Tigris so no Fly egress; monthly cost unchanged at about 9,000 KRW (infrastructure-specification cost table)"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "screen copy language needs no infrastructure"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "bind address unchanged from U1: default 127.0.0.1, HOST=0.0.0.0 only inside the container; test server on 127.0.0.1"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "C7 step photos.photos deletes both Tigris files then the Photo row, idempotent on rerun; delete-all clears the photos/ prefix; deletion.steps_registered check after deploy (infrastructure-specification files-and-records table, monitoring-design Metrics)"
+    }
+  ]
+}
