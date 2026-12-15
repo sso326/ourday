@@ -67,6 +67,18 @@ function isLoopbackHost(connectionString: string): boolean {
   }
 }
 
+/**
+ * pg resolves a query with several statements (a migration file) to an array of
+ * results, one per statement. The last statement's result stands for the query,
+ * as in psql. An empty array (only comments) is an empty result.
+ */
+export function toQueryResult<R>(r: pg.QueryResult | pg.QueryResult[]): QueryResult<R> {
+  const last = Array.isArray(r) ? r[r.length - 1] : r;
+  if (last === undefined) return { rows: [], rowCount: 0 };
+  const rows = (last.rows ?? []) as R[];
+  return { rows, rowCount: last.rowCount ?? rows.length };
+}
+
 export interface PgDatabaseOptions {
   connectionString: string;
   logger?: DbLogger;
@@ -108,10 +120,7 @@ export function createPgDatabase(options: PgDatabaseOptions): Database {
     }
   }
 
-  const toResult = <R>(r: pg.QueryResult): QueryResult<R> => ({
-    rows: r.rows as R[],
-    rowCount: r.rowCount ?? r.rows.length,
-  });
+  const toResult = <R>(r: pg.QueryResult | pg.QueryResult[]): QueryResult<R> => toQueryResult<R>(r);
 
   return {
     query: <R = Record<string, unknown>>(sql: string, params?: readonly unknown[]) =>
