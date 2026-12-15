@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "stage": "code-generation",
+  "unit": "u5-photos",
+  "workflow": null,
+  "attempt": "e863c4ef788e1e48",
+  "iteration": 1,
+  "reviewer": "aidlc-architecture-reviewer-agent",
+  "verdict": "READY",
+  "request_id": "review:a29c90815cfe2a4aaf12314a18d0a307",
+  "request_challenge": null,
+  "artifact_fingerprint": "sha256:c5f0783b0b67694a400ad2c13e437f528b3454fdaf2028fc86b1d4ce3afbbb1a",
+  "source_fingerprint": "f7cf19864cefb453fb42e270b4c98268a223715556b9a2d806ff532a814ddf2e",
+  "unit_source_fingerprint": "sha256:2256d90dfd52c7ca58ce6fb39d6354917f9b148a2752faa62d7f71ae98170839",
+  "findings": [
+    {
+      "id": "R-01",
+      "severity": "Major",
+      "location": "units/u5-photos/server/records/upload-service.ts > run() and store(); units/u5-photos/server/http/photo-routes.ts > readFile",
+      "finding": "The 2 processing slots are taken BEFORE the file body is read (BR1.4/BR2.7 order is implemented correctly), so a slot stays held for as long as the client takes to stream up to 10 MB. I found no read deadline for the file part in U5 (no timeout in photo-routes.ts, processing-slots.ts, or compose.ts/main.ts). Only the Node default request timeout would end a stalled upload. Two slow or stalled uploads from guests who hold a valid cookie can therefore hold both slots, and every other guest then gets UPLOAD_BUSY after the 10 s wait. A slow mobile connection does the same thing by accident. The rate limit only counts saved photos, so it does not limit this. The garden itself is not affected (the realtime test passes), but photo upload is.",
+      "required_action": "Add a deadline for reading the file once a slot is held, for example 20-30 s. When it passes, release the slot and answer a retryable error. Add a test with a stalled stream. If the team accepts the risk at this scale (at most 50 guests), record it as an accepted risk and add a preview-deploy check with a real phone on a slow network.",
+      "status": "New"
+    },
+    {
+      "id": "R-02",
+      "severity": "Major",
+      "location": "aidlc/spaces/default/intents/261208-ourday-v1/construction/u5-photos/code-generation/code-generation-plan.md > Step 15 `.env.example` checkbox (unchecked) and code-summary.md \"계획과 다른 점\" 1",
+      "finding": "The plan has one step still open: the six names (`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `PHOTO_STORAGE`) are not in `.env.example`. The team rule says the repo keeps a value-less `.env.example` as the one list of secret names, and `docs/setup/tigris-photos.md` depends on it. The cause is the tool policy that blocks `.env.*`, and the summary states it openly. As it stands, the Unit would land with a task marked incomplete and the secret names recorded only in the `main.ts` header comment and the setup doc.",
+      "required_action": "Add the six names with empty values (a person can do it, or the tool policy can be relaxed for this one file) before landing. Otherwise move this one item to a named follow-up and say so at the gate.",
+      "status": "New"
+    },
+    {
+      "id": "R-03",
+      "severity": "Minor",
+      "location": "units/u2-guest-entry/tests/db/migrations.test.ts; units/u3-admin-core/tests/db/migrations.test.ts; units/u3-admin-core/tests/build/admin-bundle.test.ts (commit b0c2233)",
+      "finding": "U5 edits three test files that belong to other Units, outside the original plan. They are listed in source-manifest.json and the summary says Jinyong must review them. The changes are small (the migration list gains `0005_u5_photos`, the admin-bundle allow-list gains the U5 tab files), and the exact-equality checks stay. Still, they relax U3's allow-list of what may enter the admin bundle, which is a shared boundary.",
+      "required_action": "Have the second person review these three files as the shared-folder rule requires. In the admin-bundle test, confirm that the allow-list names only `units/u5-photos/client/admin/` files and not a broader pattern.",
+      "status": "New"
+    },
+    {
+      "id": "R-04",
+      "severity": "Minor",
+      "location": "apps/web/server/main.ts > readPhotoStorageConfig / photoStorageOf",
+      "finding": "`PHOTO_STORAGE=memory` is honored whenever the four Tigris names are all unset, in any environment. If the production or preview app is deployed without the secrets and someone has set `PHOTO_STORAGE=memory`, uploads will appear to work but vanish on restart. Photos would also render as broken `memory://` links (summary deviation 6).",
+      "required_action": "Log a warning at start when the memory store is used and `NODE_ENV=production`, or refuse memory outside development.",
+      "status": "New"
+    },
+    {
+      "id": "R-05",
+      "severity": "Minor",
+      "location": "units/u5-photos/server/records/photo-reads.ts > approvedViews / nicknames",
+      "finding": "Every collection read lists all approved photos with no limit, signs two URLs per photo, and calls C1 `getGuest` once per distinct guest, one after another. The sheet polls this every 30 s per open sheet. With at most 50 guests this is fine for local signing, but the cost grows with the number of photos. Also, a guest C1 no longer knows shows an empty nickname (deviation 8), so a blocked guest's approved photos stay visible.",
+      "required_action": "Record the expected maximum photo count in the README, and say whether photos of a blocked guest should remain visible. Consider a cap or paging if the wedding gets many photos.",
+      "status": "New"
+    },
+    {
+      "id": "R-06",
+      "severity": "Minor",
+      "location": "code-summary.md > \"써 두었지만 이 단계에서 돌리지 않은 것\"",
+      "finding": "These are verified only with fakes or not at all: the real Tigris signed-URL open, the Fly proxy passing 10 MB bodies, the container sharp check (Docker was off), HEIC conversion on real phones, and `readPhotoStorageConfig` (no unit test). The summary lists them honestly, and each has a named check in the preview deploy.",
+      "required_action": "Make the preview-deploy checklist (`docs/setup/tigris-photos.md` step 5 plus the Q6 device list) a gate before the first production deploy. A small unit test for `readPhotoStorageConfig` would be easy if it is moved to its own module.",
+      "status": "New"
+    }
+  ],
+  "derived_findings": [
+    {
+      "id": "R-01",
+      "severity": "Major",
+      "location": "units/u5-photos/server/records/upload-service.ts > run() and store(); units/u5-photos/server/http/photo-routes.ts > readFile",
+      "finding": "The 2 processing slots are taken BEFORE the file body is read (BR1.4/BR2.7 order is implemented correctly), so a slot stays held for as long as the client takes to stream up to 10 MB. I found no read deadline for the file part in U5 (no timeout in photo-routes.ts, processing-slots.ts, or compose.ts/main.ts). Only the Node default request timeout would end a stalled upload. Two slow or stalled uploads from guests who hold a valid cookie can therefore hold both slots, and every other guest then gets UPLOAD_BUSY after the 10 s wait. A slow mobile connection does the same thing by accident. The rate limit only counts saved photos, so it does not limit this. The garden itself is not affected (the realtime test passes), but photo upload is.",
+      "required_action": "Add a deadline for reading the file once a slot is held, for example 20-30 s. When it passes, release the slot and answer a retryable error. Add a test with a stalled stream. If the team accepts the risk at this scale (at most 50 guests), record it as an accepted risk and add a preview-deploy check with a real phone on a slow network.",
+      "status": "New",
+      "introduced_in_review": true
+    },
+    {
+      "id": "R-02",
+      "severity": "Major",
+      "location": "aidlc/spaces/default/intents/261208-ourday-v1/construction/u5-photos/code-generation/code-generation-plan.md > Step 15 `.env.example` checkbox (unchecked) and code-summary.md \"계획과 다른 점\" 1",
+      "finding": "The plan has one step still open: the six names (`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `PHOTO_STORAGE`) are not in `.env.example`. The team rule says the repo keeps a value-less `.env.example` as the one list of secret names, and `docs/setup/tigris-photos.md` depends on it. The cause is the tool policy that blocks `.env.*`, and the summary states it openly. As it stands, the Unit would land with a task marked incomplete and the secret names recorded only in the `main.ts` header comment and the setup doc.",
+      "required_action": "Add the six names with empty values (a person can do it, or the tool policy can be relaxed for this one file) before landing. Otherwise move this one item to a named follow-up and say so at the gate.",
+      "status": "New",
+      "introduced_in_review": true
+    },
+    {
+      "id": "R-03",
+      "severity": "Minor",
+      "location": "units/u2-guest-entry/tests/db/migrations.test.ts; units/u3-admin-core/tests/db/migrations.test.ts; units/u3-admin-core/tests/build/admin-bundle.test.ts (commit b0c2233)",
+      "finding": "U5 edits three test files that belong to other Units, outside the original plan. They are listed in source-manifest.json and the summary says Jinyong must review them. The changes are small (the migration list gains `0005_u5_photos`, the admin-bundle allow-list gains the U5 tab files), and the exact-equality checks stay. Still, they relax U3's allow-list of what may enter the admin bundle, which is a shared boundary.",
+      "required_action": "Have the second person review these three files as the shared-folder rule requires. In the admin-bundle test, confirm that the allow-list names only `units/u5-photos/client/admin/` files and not a broader pattern.",
+      "status": "New",
+      "introduced_in_review": true
+    },
+    {
+      "id": "R-04",
+      "severity": "Minor",
+      "location": "apps/web/server/main.ts > readPhotoStorageConfig / photoStorageOf",
+      "finding": "`PHOTO_STORAGE=memory` is honored whenever the four Tigris names are all unset, in any environment. If the production or preview app is deployed without the secrets and someone has set `PHOTO_STORAGE=memory`, uploads will appear to work but vanish on restart. Photos would also render as broken `memory://` links (summary deviation 6).",
+      "required_action": "Log a warning at start when the memory store is used and `NODE_ENV=production`, or refuse memory outside development.",
+      "status": "New",
+      "introduced_in_review": true
+    },
+    {
+      "id": "R-05",
+      "severity": "Minor",
+      "location": "units/u5-photos/server/records/photo-reads.ts > approvedViews / nicknames",
+      "finding": "Every collection read lists all approved photos with no limit, signs two URLs per photo, and calls C1 `getGuest` once per distinct guest, one after another. The sheet polls this every 30 s per open sheet. With at most 50 guests this is fine for local signing, but the cost grows with the number of photos. Also, a guest C1 no longer knows shows an empty nickname (deviation 8), so a blocked guest's approved photos stay visible.",
+      "required_action": "Record the expected maximum photo count in the README, and say whether photos of a blocked guest should remain visible. Consider a cap or paging if the wedding gets many photos.",
+      "status": "New",
+      "introduced_in_review": true
+    },
+    {
+      "id": "R-06",
+      "severity": "Minor",
+      "location": "code-summary.md > \"써 두었지만 이 단계에서 돌리지 않은 것\"",
+      "finding": "These are verified only with fakes or not at all: the real Tigris signed-URL open, the Fly proxy passing 10 MB bodies, the container sharp check (Docker was off), HEIC conversion on real phones, and `readPhotoStorageConfig` (no unit test). The summary lists them honestly, and each has a named check in the preview deploy.",
+      "required_action": "Make the preview-deploy checklist (`docs/setup/tigris-photos.md` step 5 plus the Q6 device list) a gate before the first production deploy. A small unit test for `readPhotoStorageConfig` would be easy if it is moved to its own module.",
+      "status": "New",
+      "introduced_in_review": true
+    }
+  ],
+  "body": "## Review\n\n**Verdict:** READY\n**Reviewer:** aidlc-architecture-reviewer-agent\n**Date:** 2026-12-15T08:49:33Z\n**Iteration:** 1\n**Verdict Dictated:** no\n\n### Findings\n\n**Prior findings**\n\n| ID | Now | Severity | Note |\n|---|---|---|---|\n\n**New findings**\n\n| Severity | Location | Finding | Required action |\n|---|---|---|---|\n| Major | units/u5-photos/server/records/upload-service.ts > run() and store(); units/u5-photos/server/http/photo-routes.ts > readFile | The 2 processing slots are taken BEFORE the file body is read (BR1.4/BR2.7 order is implemented correctly), so a slot stays held for as long as the client takes to stream up to 10 MB. I found no read deadline for the file part in U5 (no timeout in photo-routes.ts, processing-slots.ts, or compose.ts/main.ts). Only the Node default request timeout would end a stalled upload. Two slow or stalled uploads from guests who hold a valid cookie can therefore hold both slots, and every other guest then gets UPLOAD_BUSY after the 10 s wait. A slow mobile connection does the same thing by accident. The rate limit only counts saved photos, so it does not limit this. The garden itself is not affected (the realtime test passes), but photo upload is. | Add a deadline for reading the file once a slot is held, for example 20-30 s. When it passes, release the slot and answer a retryable error. Add a test with a stalled stream. If the team accepts the risk at this scale (at most 50 guests), record it as an accepted risk and add a preview-deploy check with a real phone on a slow network. |\n| Major | aidlc/spaces/default/intents/261208-ourday-v1/construction/u5-photos/code-generation/code-generation-plan.md > Step 15 `.env.example` checkbox (unchecked) and code-summary.md \"계획과 다른 점\" 1 | The plan has one step still open: the six names (`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `PHOTO_STORAGE`) are not in `.env.example`. The team rule says the repo keeps a value-less `.env.example` as the one list of secret names, and `docs/setup/tigris-photos.md` depends on it. The cause is the tool policy that blocks `.env.*`, and the summary states it openly. As it stands, the Unit would land with a task marked incomplete and the secret names recorded only in the `main.ts` header comment and the setup doc. | Add the six names with empty values (a person can do it, or the tool policy can be relaxed for this one file) before landing. Otherwise move this one item to a named follow-up and say so at the gate. |\n| Minor | units/u2-guest-entry/tests/db/migrations.test.ts; units/u3-admin-core/tests/db/migrations.test.ts; units/u3-admin-core/tests/build/admin-bundle.test.ts (commit b0c2233) | U5 edits three test files that belong to other Units, outside the original plan. They are listed in source-manifest.json and the summary says Jinyong must review them. The changes are small (the migration list gains `0005_u5_photos`, the admin-bundle allow-list gains the U5 tab files), and the exact-equality checks stay. Still, they relax U3's allow-list of what may enter the admin bundle, which is a shared boundary. | Have the second person review these three files as the shared-folder rule requires. In the admin-bundle test, confirm that the allow-list names only `units/u5-photos/client/admin/` files and not a broader pattern. |\n| Minor | apps/web/server/main.ts > readPhotoStorageConfig / photoStorageOf | `PHOTO_STORAGE=memory` is honored whenever the four Tigris names are all unset, in any environment. If the production or preview app is deployed without the secrets and someone has set `PHOTO_STORAGE=memory`, uploads will appear to work but vanish on restart. Photos would also render as broken `memory://` links (summary deviation 6). | Log a warning at start when the memory store is used and `NODE_ENV=production`, or refuse memory outside development. |\n| Minor | units/u5-photos/server/records/photo-reads.ts > approvedViews / nicknames | Every collection read lists all approved photos with no limit, signs two URLs per photo, and calls C1 `getGuest` once per distinct guest, one after another. The sheet polls this every 30 s per open sheet. With at most 50 guests this is fine for local signing, but the cost grows with the number of photos. Also, a guest C1 no longer knows shows an empty nickname (deviation 8), so a blocked guest's approved photos stay visible. | Record the expected maximum photo count in the README, and say whether photos of a blocked guest should remain visible. Consider a cap or paging if the wedding gets many photos. |\n| Minor | code-summary.md > \"써 두었지만 이 단계에서 돌리지 않은 것\" | These are verified only with fakes or not at all: the real Tigris signed-URL open, the Fly proxy passing 10 MB bodies, the container sharp check (Docker was off), HEIC conversion on real phones, and `readPhotoStorageConfig` (no unit test). The summary lists them honestly, and each has a named check in the preview deploy. | Make the preview-deploy checklist (`docs/setup/tigris-photos.md` step 5 plus the Q6 device list) a gate before the first production deploy. A small unit test for `readPhotoStorageConfig` would be easy if it is moved to its own module. |\n\n### Validation Tool Results\n\n| Tool | Result | Interpretation |\n|---|---|---|\n| `npm run test:u5` | PASS: 33 files, 203 tests | Matches the summary. The tests I read check real behavior (bundle import-graph walk, ordered access tests, a realtime test with two waiting uploads), not trivial passes. |\n| `npm run typecheck` | PASS | Server and client configs both clean. |\n| `npm run lint` | PASS | No ESLint findings. |\n| Cross-Unit import scan of `units/u5-photos` (non-test) | PASS: no imports from u1-u4 folders | The only cross-Unit import is the test helper `tests/support/admin-account-command.ts` (u3 `createAdminAccount`), which the summary discloses and which matches the U4 precedent. |\n| Migration `0005_u5_photos.sql` vs entities.md | PASS | One table `photo`, columns and constraints as designed, no foreign keys to other Units, only additive. No extra table or column. |\n| Sensors `required-sections` / `traceability` | Not run separately | The plan and summary have the expected sections and the story-to-step table. |\n\n### Summary\n\nI checked the points you named against the code and found them sound. The BR1.4 order in `upload-service.ts` is the planned one (same upload, mode, switch, consent, rate limit, slot, then file read), and the file is read only through `readFile` after a slot is held. Pending and rejected photos never reach guest responses or C9. URLs are signed at the window start, and the S3 settings come only from the server environment. A bundle test enforces the browser separation. The two Major items are an upload-read deadline that is missing while slots are held, and the unfinished `.env.example` step. Both are small to fix or to accept explicitly at the gate.\n",
+  "recorded_at": "2026-12-15T08:52:13Z"
+}

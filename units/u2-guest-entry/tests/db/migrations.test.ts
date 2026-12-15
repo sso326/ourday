@@ -43,6 +43,7 @@ describe('U2 migration 0003_u2_guest_entry', () => {
           '0002_u3_admin_core',
           '0003_u2_guest_entry',
           '0004_u4_flowers_messages',
+          '0005_u5_photos',
         ],
       },
     });

@@ -1,0 +1,188 @@
+/*
+ * U5 guest photo sheet (G11). Paper sheet styling with U1's design tokens (--od-*)
+ * only; no new colours. Photos are real photos, so they are not pixelated.
+ */
+
+.u5-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--od-ink);
+  font-family: var(--od-font);
+}
+
+.u5-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.u5-grid-cell {
+  aspect-ratio: 1 / 1;
+}
+
+.u5-grid-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--od-line);
+  cursor: pointer;
+}
+
+.u5-grid-button:focus-visible {
+  outline: 3px solid var(--od-forest);
+  outline-offset: 2px;
+}
+
+.u5-grid-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.u5-empty,
+.u5-pending,
+.u5-muted {
+  margin: 0;
+  color: var(--od-muted);
+  font-size: 15px;
+}
+
+.u5-load-failed,
+.u5-closed,
+.u5-status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.u5-status-error {
+  color: var(--od-error);
+}
+
+.u5-status-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.u5-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--od-line);
+  border-radius: var(--od-radius-card);
+  background: var(--od-paper);
+}
+
+.u5-upload-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.u5-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.u5-consent input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--od-forest);
+}
+
+.u5-consent-hint {
+  display: block;
+  font-size: 13px;
+}
+
+.u5-pick {
+  min-height: 48px;
+}
+
+.u5-file-input {
+  display: none;
+}
+
+.u5-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.u5-progress {
+  flex: 1;
+  height: 8px;
+  accent-color: var(--od-forest);
+}
+
+.u5-progress-text {
+  min-width: 3em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.u5-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top)) var(--od-gutter)
+    calc(16px + env(safe-area-inset-bottom));
+  background: var(--od-ivory);
+  animation: u5-fade-in 0.2s ease-out;
+}
+
+.u5-viewer-image {
+  max-width: 100%;
+  max-height: calc(100% - 72px);
+  margin: 0 auto;
+  object-fit: contain;
+  border-radius: var(--od-radius-card);
+}
+
+.u5-viewer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.u5-viewer-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes u5-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u5-viewer {
+    animation: none;
+  }
+}

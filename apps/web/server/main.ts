@@ -1,7 +1,7 @@
 /**
  * OUR DAY server start (composition only). One Fastify program serves the guest
  * page, the admin page and APIs, the garden WebSocket and the built files
- * (infrastructure design). U1, U3 and U2 are put together in compose.ts.
+ * (infrastructure design). U1 to U5 are put together in compose.ts.
  *
  * Environment (values live in the hosting platform's secrets, never in the repo;
  * .env.example lists the names only):
@@ -13,6 +13,15 @@
  *   PORT                   default 8080
  *   MAX_GUESTS             garden limit (U2 BR6.4); missing, not a number or below 1 -> 50
  *   WEDDING_VENUE_NAME, INVITATION_URL, DELETION_CONTACT   wedding info, checked by U3 (BR3.3)
+ *   BUCKET_NAME, AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+ *                          the private Tigris photo bucket (U5); all four or none
+ *   AWS_REGION             Tigris region, default auto (U5)
+ *   PHOTO_STORAGE          "memory" uses an in-memory photo store when none of the four
+ *                          above is set (a developer's machine only). Otherwise, with the
+ *                          four not all set, U5 starts off and the garden runs as usual.
+ *   NODE_ENV               "production" (set by the Dockerfile for both Fly apps) marks a
+ *                          deployed environment: PHOTO_STORAGE=memory is refused there and
+ *                          U5 starts off (photo-storage-config.ts).
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
@@ -25,6 +34,11 @@ import { parseAllowedOrigins } from '../../../units/u1-first-slice/server/http/o
 import { errorFields } from '../../../units/u1-first-slice/server/logger';
 import { MAX_FRAME_BYTES } from '../../../units/u1-first-slice/server/presence/garden-socket';
 import { composeServer } from './compose';
+import {
+  photoStorageOf,
+  readPhotoStorageConfig,
+  type PhotoStorageConfig,
+} from './photo-storage-config';
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 8080;
@@ -45,6 +59,8 @@ export interface ServerConfig {
   readonly port: number;
   /** Wedding info variables; U3 checks them at start (BR3.3). */
   readonly weddingEnv: Readonly<Record<string, string | undefined>>;
+  /** The U5 photo store choice (photo-storage-config.ts). */
+  readonly photoStorage: PhotoStorageConfig;
 }
 
 /** Reads and checks the environment. Error messages name the variable, never its value. */
@@ -61,7 +77,9 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
     throw new Error('PORT must be an integer from 1 to 65535');
   const recoveryHashSecret = required('RECOVERY_HASH_SECRET');
   if (Buffer.byteLength(recoveryHashSecret, 'utf8') < MIN_RECOVERY_HASH_SECRET_BYTES)
-    throw new Error(`RECOVERY_HASH_SECRET must be at least ${MIN_RECOVERY_HASH_SECRET_BYTES} bytes`);
+    throw new Error(
+      `RECOVERY_HASH_SECRET must be at least ${MIN_RECOVERY_HASH_SECRET_BYTES} bytes`,
+    );
   const maxGuestsRaw = env.MAX_GUESTS?.trim();
   const maxGuestsValue = maxGuestsRaw ? Number(maxGuestsRaw) : Number.NaN;
   const maxGuests =
@@ -80,6 +98,7 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
       INVITATION_URL: env.INVITATION_URL,
       DELETION_CONTACT: env.DELETION_CONTACT,
     },
+    photoStorage: readPhotoStorageConfig(env),
   };
 }
 
@@ -157,6 +176,9 @@ async function main(): Promise<void> {
   await app.register(websocket, { options: { maxPayload: MAX_FRAME_BYTES } });
 
   const db = createPgDatabase({ connectionString: config.databaseUrl, logger: app.log });
+  // No store (or the memory store refused when deployed): U5 starts off and logs
+  // photos.storage_unconfigured with the reason.
+  const photos = photoStorageOf(config.photoStorage);
   // Throws when the wedding info is invalid or the garden settings cannot be
   // read (BR2.7, BR3.3): the server does not start then.
   let composed;
@@ -172,6 +194,8 @@ async function main(): Promise<void> {
       guestPageTemplate: pageTemplate,
       adminPageTemplate,
       logger: app.log,
+      photoStorage: photos.storage,
+      ...(photos.offReason ? { photoStorageOffReason: photos.offReason } : {}),
     });
   } catch (error) {
     await db.close().catch(() => undefined);

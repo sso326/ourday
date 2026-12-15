@@ -11,6 +11,9 @@
  *   flowers (U4 functional design [Q3] A, "공유 계약과 다른 폴더에 필요한 변경" 2).
  *   Additive only: with nothing registered the app looks and behaves as before.
  *   Exact names and shapes are reviewed by the other person in the contract PR.
+ * - ActionDockButtonRegistration.icon becomes optional for U5 photos (U5 functional
+ *   design [Q4] C, "공유 계약과 다른 폴더에 필요한 변경" 2): a button without an icon
+ *   shows its label only. Buttons that pass an icon (U4) are unchanged.
  *
  * Changing this folder needs a review by the other person (team.md Way of Working).
  */
@@ -53,8 +56,12 @@ export interface ActionDockButtonRegistration {
   readonly id: string;
   readonly order: number;
   readonly label: string;
-  readonly icon: AssetId;
-  /** Show only this frame of the icon sheet instead of the whole picture. */
+  /**
+   * Approved catalog icon. Optional: without one (or before its asset is approved) the
+   * dock draws the label only, with the same touch target (U5 BR7.1, [Q4] C).
+   */
+  readonly icon?: AssetId;
+  /** Show only this frame of the icon sheet instead of the whole picture. Needs `icon`. */
   readonly iconFrame?: IconFrame;
   readonly opensSheet: string;
   /** When given, a press calls this instead of opening `opensSheet`. */

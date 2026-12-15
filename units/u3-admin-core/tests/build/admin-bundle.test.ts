@@ -18,10 +18,12 @@ const SECRET_NAMES = [
   'SERVICE_ROLE',
   'service_role',
 ];
-/** Other Units' files the admin entry may reach: the C5 tabs it composes (U4 messages). */
+/** Other Units' files the admin entry may reach: the C5 tabs it composes (U4 messages, U5 photos). */
 const COMPOSED_ADMIN_TAB_FILES = [
   /^units\/u4-flowers-messages\/client\/admin\/[^/]+$/,
   /^units\/u4-flowers-messages\/client\/copy\.ts$/,
+  /^units\/u5-photos\/client\/admin\/[^/]+$/,
+  /^units\/u5-photos\/client\/copy\.ts$/,
 ];
 
 function resolveImport(from: string, specifier: string): string | null {

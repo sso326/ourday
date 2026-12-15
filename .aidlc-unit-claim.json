@@ -8,10 +8,12 @@
   "unit": "u5-photos",
   "generation": 1,
   "nonce": "2dc07f62-8499-4860-921b-2ce3b6aa00c4",
-  "base_oid": "3a1627a8851b63107bbbba2c5670739ec9341d5d",
+  "base_oid": "75218e65fa7576b3403aaf10ce6203b92d66b75c",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u5-photos",
-  "predecessor_oid": null,
+  "predecessor_oid": "7b20206c9fa927e82b3fa4646da9e4dc6c6bd401",
   "gate_rhythm": "unit-end",
-  "audit_shard": "nx-306659-2dc07f628499.md"
+  "audit_shard": "nx-306659-2dc07f628499.md",
+  "candidate_tree_oid": "0e87c728058c7a7c567a7aae4c71a14b2dafdef3",
+  "candidate_head_oid": "16a12520dbef3d0027b215ff3f17440271ee5cb3"
 }
