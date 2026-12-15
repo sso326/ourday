@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "status": "claimed",
+  "owner": "소정 김",
+  "space": "default",
+  "intent_uuid": "01a254ea-89c9-7c75-bc1c-aa935a2aaf83",
+  "intent_id8": "5a2aaf83",
+  "unit": "u6-festival",
+  "generation": 1,
+  "nonce": "4c791f7d-70e0-41d5-a36e-ed405ceeb0a8",
+  "base_oid": "e2fa1a1cb135776bf040927aa91b1fd6e82a1f17",
+  "integration_ref": "refs/remotes/origin/main",
+  "claim_ref": "refs/heads/claim/5a2aaf83/u6-festival",
+  "predecessor_oid": null,
+  "gate_rhythm": "unit-end",
+  "audit_shard": "nx-306659-4c791f7d70e0.md"
+}
