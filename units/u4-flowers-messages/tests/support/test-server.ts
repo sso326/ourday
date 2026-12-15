@@ -1,5 +1,5 @@
 /**
- * U1+U3+U4 test server built with the real apps/web composition (compose.ts).
+ * U1+U3+U2+U4 test server built with the real apps/web composition (compose.ts).
  * Listens on 127.0.0.1, port 0 (NFR6). Each test file starts and closes its own.
  * The asset catalog is the real assets/asset-catalog.json (unit-test-instructions).
  */
@@ -21,6 +21,8 @@ export const TEST_ORIGIN = 'https://garden.test';
 export const OTHER_ORIGIN = 'https://elsewhere.test';
 /** Test-only HMAC key for client address hashing. Not a real secret. */
 export const TEST_IP_HASH_SECRET = 'test-only-client-ip-hash-secret';
+/** Test-only HMAC key for recovery codes (U2, 32+ bytes). Not a real secret. */
+export const TEST_RECOVERY_HASH_SECRET = 'test-only-recovery-hash-secret-u4-0123456789';
 /** Low scrypt cost so admin logins in tests are fast. */
 export const TEST_HASH_PARAMS = { N: 1024, r: 8, p: 1, keyLength: 32 } as const;
 
@@ -69,6 +71,7 @@ export async function startTestServer(options: StartOptions = {}): Promise<TestS
     env: {},
     allowedOrigins: [TEST_ORIGIN],
     clientIpHashSecret: TEST_IP_HASH_SECRET,
+    recoveryHashSecret: TEST_RECOVERY_HASH_SECRET,
     guestPageTemplate: GUEST_PAGE_TEMPLATE,
     adminPageTemplate: TEST_ADMIN_PAGE,
     clock,

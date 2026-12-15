@@ -18,6 +18,11 @@ const SECRET_NAMES = [
   'SERVICE_ROLE',
   'service_role',
 ];
+/** Other Units' files the admin entry may reach: the C5 tabs it composes (U4 messages). */
+const COMPOSED_ADMIN_TAB_FILES = [
+  /^units\/u4-flowers-messages\/client\/admin\/[^/]+$/,
+  /^units\/u4-flowers-messages\/client\/copy\.ts$/,
+];
 
 function resolveImport(from: string, specifier: string): string | null {
   let base: string;
@@ -64,14 +69,22 @@ describe('admin and guest bundles stay apart', () => {
     expect([...guest.keys()].filter((f) => f.startsWith('units/u3-admin-core/'))).toEqual([]);
   });
 
-  it('the admin entry reaches the U3 console but no server code and no other Unit', () => {
+  it('the admin entry reaches the U3 console but no server code and no other Unit beyond its composed tabs', () => {
     const files = [...admin.keys()];
     expect(files).toContain('units/u3-admin-core/client/AdminApp.tsx');
     expect(files).toContain('units/u3-admin-core/client/guests/GuestRecordsTab.tsx');
     expect(files.filter((f) => /(^|\/)server\//.test(f))).toEqual([]);
+    // apps/web/admin/main.tsx composes other Units' C5 tabs. Only their admin tab folder (and the
+    // U4 copy strings that tab shows) may be reached; nothing else of another Unit.
     expect(
-      files.filter((f) => f.startsWith('units/') && !f.startsWith('units/u3-admin-core/')),
+      files.filter(
+        (f) =>
+          f.startsWith('units/') &&
+          !f.startsWith('units/u3-admin-core/') &&
+          !COMPOSED_ADMIN_TAB_FILES.some((allowed) => allowed.test(f)),
+      ),
     ).toEqual([]);
+    expect(files).toContain('units/u4-flowers-messages/client/admin/messages-tab.ts');
   });
 
   it('no file the admin entry reaches names a server secret', () => {

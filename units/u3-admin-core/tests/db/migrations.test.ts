@@ -123,11 +123,13 @@ describe('U3 migration 0002_u3_admin_core', () => {
     const versions = await db.query<{ version: string }>(
       'SELECT version FROM schema_migrations ORDER BY version',
     );
-    // The shared migration list also carries U2's additive 0003 (U2 plan Step 5).
+    // The shared migration list also carries U2's additive 0003 (U2 plan Step 5) and
+    // U4's additive 0004 (U4 plan).
     expect(versions.rows.map((r) => r.version)).toEqual([
       '0001_guest_identity',
       '0002_u3_admin_core',
       '0003_u2_guest_entry',
+      '0004_u4_flowers_messages',
     ]);
   });
 

@@ -37,7 +37,14 @@ describe('U2 migration 0003_u2_guest_entry', () => {
     const result = await applyMigrationDirs(db, sourceMigrationDirs());
     expect(result).toEqual({
       ok: true,
-      value: { applied: ['0001_guest_identity', '0002_u3_admin_core', '0003_u2_guest_entry'] },
+      value: {
+        applied: [
+          '0001_guest_identity',
+          '0002_u3_admin_core',
+          '0003_u2_guest_entry',
+          '0004_u4_flowers_messages',
+        ],
+      },
     });
     expect(await lockoutColumns(db)).toEqual([
       { column_name: 'lock_key', is_nullable: 'NO', data_type: 'text' },
@@ -50,7 +57,10 @@ describe('U2 migration 0003_u2_guest_entry', () => {
   it('fills the new column for rows that existed before', async () => {
     const [u1, u3] = sourceMigrationDirs();
     await applyMigrationDirs(db, [u1 as string, u3 as string]);
-    await db.query(`INSERT INTO recovery_lockout (lock_key, failed_count) VALUES ('old-key', 2)`, []);
+    await db.query(
+      `INSERT INTO recovery_lockout (lock_key, failed_count) VALUES ('old-key', 2)`,
+      [],
+    );
     await applyMigrationDirs(db, sourceMigrationDirs());
     const row = await db.query<{ failed_count: number; updated_at: Date | null }>(
       `SELECT failed_count, updated_at FROM recovery_lockout WHERE lock_key = 'old-key'`,
