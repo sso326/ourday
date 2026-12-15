@@ -1,0 +1,179 @@
+/**
+ * The one function apps/web calls to put U4 into the guest app (C4 slots only;
+ * functional-spec W8 4). It registers:
+ * - the dock button `flowers` (BR7.1): "꽃 심기" / "내 꽃 보기" / "정원이 꽃으로 가득
+ *   찼어요", not pressable while disconnected, gone in Memory Garden;
+ * - two sheets: `flower-plant` (G9, planting with { spotId } and editing with
+ *   { edit: true }) and `flower-card` (G10, { flowerId });
+ * - the garden layer `flowers` (flowers, my ring, the 24 offered spots);
+ * - the realtime subscription `flowers` (W7) with the catch-up re-read (BR5.1).
+ *
+ * Nothing is registered when INT-001 is not approved: no button and no flower
+ * pictures (BR7.1). A duplicate id stops at the first refusal and nothing else is
+ * registered, so the first set stays whole.
+ */
+import { createElement } from 'react';
+import { err, ok, type Result } from '@contracts/common';
+import type { GuestAppSlots, SheetProps } from '@contracts/guest-app-slots';
+import { flowerButtonState } from '../domain/flower-button';
+import { computeFlowerSpots, FLOWER_FRAME } from '../domain/flower-spots';
+import { COPY } from './copy';
+import { FlowerCard } from './FlowerCard';
+import { CARD_SHEET_ID, createFlowerLayer, FLOWER_ASSET, PLANT_SHEET_ID } from './FlowerLayer';
+import { createFlowerStore, type FlowerStore } from './flower-store';
+import { createFlowersApi, type FlowersApi } from './flowers-api';
+import { PlantFlowerSheet } from './PlantFlowerSheet';
+import './flowers.css';
+
+export const DOCK_BUTTON_ID = 'flowers';
+export const SUBSCRIPTION_ID = 'flowers';
+/** Leaves room for other Units' dock buttons (U5 photos) on either side. */
+export const DOCK_BUTTON_ORDER = 40;
+/** INT-002 points down from the card (the card sits in the bottom sheet). */
+export const CARD_TAIL_FILE = 'tail-down.svg';
+
+export interface RegisterU4GuestPiecesOptions {
+  /** The guest API; tests pass a fake. */
+  readonly api?: FlowersApi;
+  /** Timers for short notices; tests may replace them. */
+  readonly setTimer?: (fn: () => void, ms: number) => unknown;
+}
+
+export interface U4GuestPieces {
+  readonly store: FlowerStore;
+}
+
+export function registerU4GuestPieces(
+  slots: GuestAppSlots,
+  options: RegisterU4GuestPiecesOptions = {},
+): Result<U4GuestPieces | null> {
+  const flowerUrl = slots.assetUrl(FLOWER_ASSET);
+  if (flowerUrl === undefined) return ok(null); // BR7.1: no button, no pictures
+  const spots = computeFlowerSpots();
+  if (!spots.ok) return err(spots.error.code, spots.error.message);
+
+  const store = createFlowerStore({
+    api: options.api ?? createFlowersApi(),
+    spots: spots.value,
+    ...(options.setTimer ? { setTimer: options.setTimer } : {}),
+  });
+  const openSheet = (id: string, params?: Readonly<Record<string, unknown>>) => {
+    slots.openSheet(id, params);
+  };
+  const layer = createFlowerLayer(store, openSheet);
+
+  function showMyFlower() {
+    const mine = store.myFlower();
+    if (!mine) return;
+    layer.focus({ x: mine.tileX, y: mine.tileY });
+    openSheet(CARD_SHEET_ID, { flowerId: mine.flowerId });
+  }
+
+  function pressDockButton() {
+    const state = store.getState();
+    if (state.myFlowerId !== null) {
+      showMyFlower();
+      return;
+    }
+    if (store.isFull() || !state.connected || !state.writable) return;
+    store.startChoosing();
+    // C4 gives no avatar position: the camera goes to the nearest free spot to the tree.
+    const first = store.offeredSpots()[0];
+    if (first) layer.focus(first.tile);
+  }
+
+  function PlantSheetPiece(props: SheetProps) {
+    const edit = props.params?.edit === true;
+    const spotId = typeof props.params?.spotId === 'string' ? props.params.spotId : '';
+    return createElement(PlantFlowerSheet, {
+      ...props,
+      key: edit ? 'edit' : `plant:${spotId}`,
+      store,
+      mode: edit ? 'edit' : 'plant',
+      flowerUrl,
+      showMyFlower,
+    });
+  }
+
+  function CardSheetPiece(props: SheetProps) {
+    return createElement(FlowerCard, {
+      ...props,
+      store,
+      tailUrl: slots.assetUrl('INT-002', CARD_TAIL_FILE),
+      openEdit: () => openSheet(PLANT_SHEET_ID, { edit: true }),
+    });
+  }
+
+  const steps: Array<() => Result<void>> = [
+    () =>
+      slots.registerActionDockButton({
+        id: DOCK_BUTTON_ID,
+        order: DOCK_BUTTON_ORDER,
+        label: COPY.dockPlant,
+        icon: FLOWER_ASSET,
+        iconFrame: { index: FLOWER_FRAME.tulip, size: 32 },
+        opensSheet: PLANT_SHEET_ID,
+        onPress: pressDockButton,
+        visibleWhen: (gardenState) => gardenState.mode !== 'memory',
+      }),
+    () =>
+      slots.registerSheet({
+        id: PLANT_SHEET_ID,
+        title: COPY.sheetPlantTitle,
+        component: PlantSheetPiece,
+      }),
+    () =>
+      slots.registerSheet({
+        id: CARD_SHEET_ID,
+        title: COPY.sheetCardTitle,
+        component: CardSheetPiece,
+      }),
+    () => slots.registerGardenLayer(layer.registration),
+    () =>
+      slots.registerRealtimeSubscription({
+        id: SUBSCRIPTION_ID,
+        types: [
+          'flowerPlanted',
+          'messageUpdated',
+          'messageHidden',
+          'messageShown',
+          'gardenStateChanged',
+        ],
+        onMessage: (message) => store.apply(message),
+        onCatchUp: () => void store.load(),
+      }),
+  ];
+  for (const step of steps) {
+    const registered = step();
+    if (!registered.ok) return { ok: false, error: registered.error };
+  }
+
+  keepDockButtonInStep(slots, store);
+  store.setConnected(slots.getSession().connected);
+  slots.subscribeSession((session) => store.setConnected(session.connected));
+  return ok({ store });
+}
+
+/** Renames, disables or annotates the dock button whenever the flower state changes (BR7.1). */
+function keepDockButtonInStep(slots: GuestAppSlots, store: FlowerStore): void {
+  let last = '';
+  const update = () => {
+    const state = store.getState();
+    const button = flowerButtonState({
+      flowerApproved: true,
+      mode: state.writable ? 'normal' : 'memory',
+      hasFlower: state.myFlowerId !== null,
+      full: store.isFull(),
+      connected: state.connected,
+    });
+    // 'none' is Memory Garden: visibleWhen already hides the button.
+    if (button.kind === 'none') return;
+    const change = { label: button.label, disabled: button.disabled, note: button.note };
+    const key = JSON.stringify(change);
+    if (key === last) return;
+    last = key;
+    slots.updateActionDockButton(DOCK_BUTTON_ID, change);
+  };
+  store.subscribe(update);
+  update();
+}

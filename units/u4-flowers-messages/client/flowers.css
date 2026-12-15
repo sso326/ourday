@@ -1,0 +1,202 @@
+/*
+ * U4 guest pieces (G4, G9, G10). Uses U1's design tokens (--od-*) only; no new
+ * colours. Messages keep their line breaks and wrap even without spaces (BR3.5).
+ */
+
+/* Over the garden: the choosing banner and short notices */
+.u4-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.u4-choose-banner,
+.u4-notice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--od-gutter));
+  margin: 0;
+  border-radius: 999px;
+  background: var(--od-paper);
+  color: var(--od-ink);
+  font-size: 15px;
+  pointer-events: auto;
+}
+
+.u4-choose-banner {
+  top: calc(56px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 14px;
+  white-space: nowrap;
+}
+
+.u4-choose-banner .od-pill-button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.u4-notice {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  padding: 6px 14px;
+  animation: u4-fade-in 0.2s ease-out;
+}
+
+/* Off screen, still reachable by focus and read by screen readers (G4 전체 보기) */
+.u4-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* One INT-001 frame, 32 x 32, pixel edges kept */
+.u4-flower-picture {
+  display: inline-block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  animation: u4-grow 0.4s ease-out;
+}
+
+/* G9 sheet */
+.u4-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.u4-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.u4-sheet-question {
+  margin: 0;
+  font-weight: 600;
+}
+
+.u4-sheet .od-primary-button[aria-disabled='true'] {
+  background: var(--od-disabled-surface);
+  color: var(--od-disabled-text);
+}
+
+.u4-message-input {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  font: inherit;
+}
+
+.u4-message-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.u4-field-error {
+  color: var(--od-error);
+}
+
+.u4-count {
+  flex: none;
+  color: var(--od-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* G10 card: a Paper card; INT-002 tail only when approved */
+.u4-card {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--od-line);
+  border-radius: var(--od-radius-card);
+  background: var(--od-paper);
+  color: var(--od-ink);
+}
+
+.u4-card-tail {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 20px;
+  height: 11px;
+  transform: translateX(-50%);
+}
+
+.u4-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.u4-card-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.u4-card-day {
+  flex: none;
+  color: var(--od-muted);
+  font-size: 14px;
+}
+
+/* BR3.5 / AC4.4.2 / AC4.4.3: line breaks stay, 60 characters without spaces still wrap */
+.u4-card-message {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.u4-card-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.u4-card-actions .od-pill-button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+@keyframes u4-grow {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes u4-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: things appear at once */
+@media (prefers-reduced-motion: reduce) {
+  .u4-flower-picture,
+  .u4-notice {
+    animation: none;
+  }
+}

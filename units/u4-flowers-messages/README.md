@@ -1,0 +1,95 @@
+# U4 꽃·메시지 (u4-flowers-messages)
+
+하객이 정원에 꽃 한 송이를 심고 메시지를 붙이는 일(US4.1~US4.4), 관리자가 메시지를 숨기고 다시 보이게 하는 일(US4.5), 하객 기록을 지울 때 꽃과 메시지를 함께 지우는 단계(US8.2의 U4 몫)를 맡는다. 다른 Unit 폴더의 코드는 가져오지 않는다. 받는 것도 주는 것도 `shared/contracts`의 계약 모양뿐이다.
+
+## 폴더 구조
+
+```
+domain/                    서버와 화면이 함께 쓰는 순수 규칙
+  flower-spots.ts          꽃 자리 360개, 자리 종류, 빈 자리 24개, 저장된 자리 맞춰 보기(BR1.1~BR1.5)
+  message-text.ts          메시지 정리와 보이는 글자 세기, 1~60자 판정(BR3.1)
+  write-limit.ts           1분에 5번 쓰기 제한(BR3.3)
+  planted-day.ts           "D-n에 심음"(BR7.3)
+  flower-button.ts         행동 모음 꽃 버튼 상태(BR7.1)
+server/
+  db/                      데이터베이스 모양, 0004 마이그레이션(flower, flower_message)
+  records/                 저장소, 메모리 꽃 목록, 차례 대기열, 심기·쓰기 서비스, 관리 서비스,
+                           C8 읽기, C7 삭제 단계, C5 기록 수
+  http/                    하객 API(/api/flowers), 관리 API(/admin/api/messages), 출처 확인, 응답 모양
+  clock.ts, logger.ts      시계와 로그 모양(U1·U3과 같은 모양, 가져오지 않음)
+  u4-server-module.ts      위 조각을 하나로 묶어 apps/web에 넘긴다
+client/                    하객 화면 조각(C4)
+  register-guest-pieces.ts C4에 버튼, 시트 두 개, 정원 층, 실시간 구독을 등록하는 함수 하나
+  flower-store.ts          화면이 함께 보는 꽃 상태(따라잡기 때 통째로 바꿈)
+  FlowerLayer.tsx          정원 층, 고르는 중 안내, 화면 밖 "심은 꽃 목록"
+  PlantFlowerSheet.tsx     G9 시트(심기와 메시지 고치기), MessageField.tsx
+  FlowerCard.tsx           G10 꽃 카드
+  flowers-api.ts, copy.ts, flowers.css
+  admin/                   관리 화면 조각(C5): MessagesTab, UndoToast, 탭 등록 값
+tests/                     계약, 수용 기준, 데이터 구조, 도메인, 저장소, 서비스, 접근 권한, API,
+                           화면, 실시간, 번들 테스트
+```
+
+조립은 `apps/web/server/compose.ts`(서버), `apps/web/client/main.tsx`(하객 화면), `apps/web/admin/main.tsx`(관리 화면)에서 한다. 규칙은 조립 코드에 두지 않는다.
+
+## 테스트
+
+```sh
+npx vitest run units/u4-flowers-messages   # 또는 npm run test:u4
+```
+
+데이터베이스는 메모리에서 도는 PGlite를 쓰고 테스트 서버는 `127.0.0.1`에만 바인드한다. 따로 띄울 것은 없다. 테스트 묶음과 흉내 내기 지침은 AI-DLC 기록의 `unit-test-instructions.md`에 있다.
+
+## 다른 Unit이 C8을 쓰는 법
+
+U6(Festival 큰 화면)과 U7(Memory Garden)은 조립 때 `u4.recordsRead`(`GardenRecordsReader`)를 받는다. 세 함수 모두 예외를 던지지 않고 `Result`로 답한다.
+
+```ts
+const flowers = await u4.recordsRead.listVisibleFlowers();
+if (!flowers.ok) return flowers; // INTERNAL(retryable)
+for (const flower of flowers.value) {
+  // flower.message가 null이면 메시지가 없거나 관리자가 숨긴 것이다. 둘을 구분하지 않는다.
+  // 메시지는 글자로만 보인다(HTML로 넣지 않는다, BR3.5).
+}
+
+await u4.recordsRead.countRecordsByGuest(['guest-1']); // { 'guest-1': 꽃 1 + 메시지 1(숨긴 것 포함) }
+await u4.recordsRead.countFlowers(); // { planted, spots: 360 }
+```
+
+- 숨긴 메시지 본문은 C8로 나가지 않는다(BR4.4). 관리 메시지 목록만 숨긴 본문을 보인다.
+- 지운 하객의 꽃은 저장소와 메모리에서 바로 빠지므로 다음 읽기부터 없다.
+- 메모리 목록을 읽으므로 C8 읽기는 데이터베이스를 깨우지 않는다.
+
+## 메모리 목록과 차례 처리
+
+인프라 설계를 따른다.
+
+- **시작**: 서버가 뜰 때 꽃과 메시지를 데이터베이스에서 한 번 읽어 메모리에 둔다. 읽지 못하거나 저장된 자리가 지도의 360자리에 없으면(BR1.5) U4가 시작하지 않고, 그러면 앱 전체가 뜨지 않는다.
+- **쓰기 순서**: 데이터베이스 저장 → 메모리 → 실시간 알림. 저장이 실패하면 메모리는 그대로이고 오류로 답한다. 알림이 실패해도 쓰기는 성공으로 답하고 `flowers.broadcast_failed`를 남긴다.
+- **메모리에만 두는 것**: 하객별 메시지 쓰기 시각(1분 5번 제한, 저장하지 않음)과 C1 `getGuest`로 읽은 닉네임. 둘 다 그 하객을 지울 때 함께 지운다. 서버가 다시 뜨면 쓰기 시각은 비고, 닉네임은 다시 읽는다.
+- **차례 처리**(`server/records/keyed-queue.ts`): 같은 키의 일은 앞의 일이 끝난 뒤에 돈다.
+  - `guest:<guestId>`: 꽃 심기, 메시지 쓰기(쓰기 횟수 확인과 기록), 하객 하나 지우기
+  - `flower:<flowerId>`: 메시지 쓰기, 숨기기, 다시 보이기, 하객 하나 지우기
+  - 두 키가 다 필요한 일은 늘 `guest` 다음 `flower` 순서로 잡는다. 서로 상대를 기다리며 멈추는 일이 없다.
+  - 그래서 관리자가 숨기는 순간 글쓴이가 고쳐도, 숨긴 뒤에 본문이 실린 `messageUpdated`가 나가지 않는다(AC4.5.2).
+- 동시에 같은 자리를 고르면 데이터베이스의 유일 제약이 하나만 받는다. 나머지는 `SPOT_TAKEN`이다.
+
+## 로그 사건 이름
+
+인프라 설계 monitoring-design.md의 이름만 쓴다. 메시지 본문과 닉네임은 어느 로그에도 넣지 않는다.
+
+| 사건                       | 언제                                               |
+| -------------------------- | -------------------------------------------------- |
+| `flowers.loaded`           | 시작 때 꽃 목록을 다 읽었다(개수만)                |
+| `flowers.spot_mismatch`    | 시작 때 저장된 자리가 지도에 없다. 시작하지 않는다 |
+| `flowers.planted`          | 꽃을 심었다                                        |
+| `flowers.spot_taken`       | 자리 충돌로 거절했다                               |
+| `flowers.full`             | 360송이라 거절했다                                 |
+| `messages.rejected`        | 메시지 검사나 쓰기 횟수로 거절했다(이유 코드만)    |
+| `messages.hidden`          | 관리자가 숨겼다(messageId, adminId)                |
+| `messages.shown`           | 관리자가 다시 보이게 했다(messageId, adminId)      |
+| `flowers.broadcast_failed` | 저장은 됐는데 실시간 알림을 보내지 못했다          |
+| `flowers.store_failed`     | 저장이나 읽기가 실패했다(오류 이름만)              |
+| `http.unhandled_error`     | U4 API에서 잡지 못한 오류(오류 이름만)             |
+
+서버 조립은 등록된 삭제 단계 목록을 `deletion.steps_registered`로 남긴다. U4가 들어가면 그 목록에 `records.flowers-messages`(order 40)가 보인다.

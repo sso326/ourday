@@ -1,9 +1,11 @@
 /**
- * Puts U1, U3 and U2 together (composition only; no rules live here).
+ * Puts U1, U3, U2 and U4 together (composition only; no rules live here).
  *
  * - U3 owns the C2 garden state and checks the wedding info (BR3.3); U1 reads
  *   C2 through a late-bound reader, because U3 needs U1's C1, C3 and C10 first.
- * - U1's two C7 deletion steps are registered with U3; a refusal stops start-up.
+ * - U4 is made after U3 with U1's C1 and C3 and U3's C2 and C6.
+ * - U1's two C7 deletion steps and U4's step are registered with U3, and U4's
+ *   C5 record-count column too; a refusal stops start-up.
  * - The registered step ids are logged as `deletion.steps_registered`, so each
  *   deploy can check the list (U3 infrastructure-design monitoring-design.md).
  * - U2 is made after U1: it gets C1 and U1's recovery code extras (never a shared
@@ -32,6 +34,10 @@ import {
   createU3ServerModule,
   type U3ServerModule,
 } from '../../../units/u3-admin-core/server/u3-server-module';
+import {
+  createU4ServerModule,
+  type U4ServerModule,
+} from '../../../units/u4-flowers-messages/server/u4-server-module';
 
 export interface ComposeOptions {
   readonly db: Database;
@@ -61,6 +67,7 @@ export interface ComposedServer {
   readonly u1: U1ServerModule;
   readonly u3: U3ServerModule;
   readonly u2: U2ServerModule;
+  readonly u4: U4ServerModule;
   registerRoutes(app: FastifyInstance): Promise<void>;
   /** Stops timers and realtime connections. Does not close the database. */
   close(): void;
@@ -75,6 +82,7 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
 
   // U1 is made first, so it reads C2 through U3 once U3 exists.
   let u3: U3ServerModule | null = null;
+  let u4: U4ServerModule | null = null;
   const gardenState: GardenStateReader = {
     getGardenState: async () =>
       u3 === null
@@ -128,16 +136,31 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
       ...optional('recordCountTimeoutMs'),
       ...(timers ? {} : { maintenanceIntervalMs: null }),
     });
-    for (const step of u1.deletionSteps) {
+    // U4 reads every flower at start; a failure stops start-up.
+    u4 = await createU4ServerModule({
+      db: options.db,
+      guests: u1.identity,
+      gardenState: u3.gardenState,
+      channel: u1.channel,
+      adminAccess: u3.adminAccess,
+      allowedOrigins: options.allowedOrigins,
+      ...optional('clock'),
+      ...optional('logger'),
+    });
+    for (const step of [...u1.deletionSteps, u4.deletionStep]) {
       const registered = u3.deletionRegistry.registerDeletionStep(step);
       if (!registered.ok) throw new Error(`deletion step ${step.id}: ${registered.error.code}`);
     }
+    const column = u3.recordCounts.registerGuestRecordCount(u4.recordCount);
+    if (!column.ok) throw new Error(`record count ${u4.recordCount.id}: ${column.error.code}`);
   } catch (error) {
     u1.close();
     u3?.close();
+    u4?.close();
     throw error;
   }
   const ready = u3;
+  const flowers = u4;
   options.logger?.info(
     { event: 'deletion.steps_registered', steps: ready.registeredDeletionStepIds() },
     'deletion steps registered',
@@ -147,12 +170,15 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
     u1,
     u3: ready,
     u2,
+    u4: flowers,
     async registerRoutes(app) {
       await u1.registerRoutes(app);
       await ready.registerRoutes(app);
       await u2.registerRoutes(app);
+      await flowers.registerRoutes(app);
     },
     close() {
+      flowers.close();
       ready.close();
       u1.close();
     },

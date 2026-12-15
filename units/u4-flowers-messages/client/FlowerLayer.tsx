@@ -1,0 +1,197 @@
+/**
+ * FlowerLayer (G4, G9) through the C4 garden layer: flower sprites (one INT-001
+ * frame per spot kind, BR1.2), the dashed Paper ring and "내 꽃" plate on my flower,
+ * and while choosing, a ring and a plus on the 24 nearest empty spots (BR1.4).
+ *
+ * Taps: a flower opens its card (the avatar still walks next to it); an offered
+ * spot opens the plant sheet (no walk); anything else goes on to U1's walking.
+ *
+ * The overlay shows the choosing banner, the short notices, and the off-screen
+ * PlantedFlowerList for screen readers. Every message goes in as a text node (BR3.5).
+ *
+ * The host draws what U1's garden scene can draw; a grow animation for a new flower
+ * needs a host feature C4 does not have (see the U4 code-generation diary).
+ */
+import type {
+  GardenLayerHost,
+  GardenLayerRegistration,
+  GardenTapResult,
+} from '@contracts/guest-app-slots';
+import { flowerKindAt, FLOWER_FRAME } from '../domain/flower-spots';
+import { COPY } from './copy';
+import { useFlowerState, type FlowerStore } from './flower-store';
+
+export const FLOWER_ASSET = 'INT-001';
+export const LAYER_ID = 'flowers';
+/** G9 sheet: planting (params { spotId }) and message editing (params { edit: true }). */
+export const PLANT_SHEET_ID = 'flower-plant';
+export const CARD_SHEET_ID = 'flower-card';
+
+type Drawing =
+  | { readonly kind: 'sprite'; readonly x: number; readonly y: number; readonly frame: number }
+  | {
+      readonly kind: 'mark';
+      readonly x: number;
+      readonly y: number;
+      readonly mark: 'ring' | 'plus';
+    }
+  | { readonly kind: 'label'; readonly x: number; readonly y: number; readonly text: string };
+
+const signature = (d: Drawing) => JSON.stringify(d);
+
+/** Everything the layer should show for the state now, by host key. */
+export function drawingsFor(store: FlowerStore): Map<string, Drawing> {
+  const state = store.getState();
+  const out = new Map<string, Drawing>();
+  for (const flower of state.flowers.values()) {
+    const tile = { x: flower.tileX, y: flower.tileY };
+    out.set(`flower:${flower.flowerId}`, {
+      kind: 'sprite',
+      ...tile,
+      frame: FLOWER_FRAME[flowerKindAt(tile)],
+    });
+  }
+  const mine = store.myFlower();
+  if (mine) {
+    out.set('mine:ring', { kind: 'mark', x: mine.tileX, y: mine.tileY, mark: 'ring' });
+    out.set('mine:label', { kind: 'label', x: mine.tileX, y: mine.tileY, text: COPY.myFlower });
+  }
+  if (state.phase.kind !== 'idle' && state.writable && !mine) {
+    for (const spot of store.offeredSpots()) {
+      out.set(`spot-ring:${spot.spotId}`, { kind: 'mark', ...spot.tile, mark: 'ring' });
+      out.set(`spot-plus:${spot.spotId}`, { kind: 'mark', ...spot.tile, mark: 'plus' });
+    }
+  }
+  return out;
+}
+
+export interface FlowerLayerController {
+  readonly registration: GardenLayerRegistration;
+  /** Moves the camera when the garden view is up; does nothing otherwise. */
+  focus(tile: { x: number; y: number }): void;
+}
+
+export function createFlowerLayer(
+  store: FlowerStore,
+  openSheet: (id: string, params?: Readonly<Record<string, unknown>>) => void,
+): FlowerLayerController {
+  let host: GardenLayerHost | null = null;
+  let unsubscribe: (() => void) | null = null;
+  const drawn = new Map<string, string>();
+
+  function redraw() {
+    const target = host;
+    if (!target) return;
+    const wanted = drawingsFor(store);
+    for (const key of [...drawn.keys()]) {
+      if (!wanted.has(key)) {
+        target.remove(key);
+        drawn.delete(key);
+      }
+    }
+    for (const [key, drawing] of wanted) {
+      const sig = signature(drawing);
+      if (drawn.get(key) === sig) continue;
+      const tile = { x: drawing.x, y: drawing.y };
+      if (drawing.kind === 'sprite') target.showSprite(key, tile, FLOWER_ASSET, drawing.frame);
+      else if (drawing.kind === 'mark') target.showMark(key, tile, drawing.mark);
+      else target.showLabel(key, tile, drawing.text);
+      drawn.set(key, sig);
+    }
+  }
+
+  function onTap(tile: { x: number; y: number }): GardenTapResult {
+    const flower = store.flowerAt(tile);
+    if (flower) {
+      openSheet(CARD_SHEET_ID, { flowerId: flower.flowerId });
+      return { handled: true, walk: true };
+    }
+    const state = store.getState();
+    if (state.phase.kind === 'choosing') {
+      const spot = store.offeredSpots().find((s) => s.tile.x === tile.x && s.tile.y === tile.y);
+      if (spot) {
+        store.chooseSpot(spot.spotId);
+        openSheet(PLANT_SHEET_ID, { spotId: spot.spotId });
+        return { handled: true, walk: false };
+      }
+    }
+    return { handled: false, walk: true };
+  }
+
+  const registration: GardenLayerRegistration = {
+    id: LAYER_ID,
+    attach(next) {
+      unsubscribe?.();
+      host = next;
+      drawn.clear();
+      next.clear();
+      unsubscribe = store.subscribe(redraw);
+      redraw();
+      // W1 1: the garden view is ready, so read the flowers (again after a rebuild).
+      void store.load();
+      return onTap;
+    },
+    detach() {
+      unsubscribe?.();
+      unsubscribe = null;
+      host = null;
+      drawn.clear();
+    },
+    overlay: function FlowerOverlayPiece() {
+      return <FlowerOverlay store={store} />;
+    },
+  };
+
+  return {
+    registration,
+    focus: (tile) => host?.focusTile(tile),
+  };
+}
+
+export function FlowerOverlay({ store }: { readonly store: FlowerStore }) {
+  const state = useFlowerState(store);
+  return (
+    <div className="u4-overlay">
+      {state.phase.kind === 'choosing' && (
+        <div className="u4-choose-banner" role="status" data-testid="flower-choose-banner">
+          <span>{COPY.chooseSpot}</span>
+          <button
+            type="button"
+            className="od-pill-button"
+            data-testid="flower-choose-cancel"
+            onClick={() => store.cancelChoosing()}
+          >
+            {COPY.cancel}
+          </button>
+        </div>
+      )}
+      {state.notice && (
+        <div className="u4-notice" role="status" data-testid="flower-notice" key={state.notice.id}>
+          {state.notice.text}
+        </div>
+      )}
+      <PlantedFlowerList store={store} />
+    </div>
+  );
+}
+
+/** Off-screen list for screen readers (G4 전체 보기): "{이름}의 꽃, {메시지 또는 '메시지 없음'}". */
+export function PlantedFlowerList({ store }: { readonly store: FlowerStore }) {
+  const state = useFlowerState(store);
+  const flowers = [...state.flowers.values()];
+  return (
+    <ul
+      className="u4-visually-hidden"
+      aria-label={COPY.plantedList}
+      tabIndex={0}
+      data-testid="planted-flower-list"
+    >
+      {flowers.map((flower) => (
+        <li key={flower.flowerId} data-testid="planted-flower-item">
+          {flower.flowerId === state.myFlowerId ? `${COPY.myFlower}, ` : ''}
+          {COPY.flowerOf(flower.nickname)}, {flower.message ? flower.message.text : COPY.noMessage}
+        </li>
+      ))}
+    </ul>
+  );
+}

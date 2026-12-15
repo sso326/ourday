@@ -1,0 +1,62 @@
+/*
+ * A2 messages tab, on top of the U3 console classes (admin-list, admin-chip, admin-button).
+ * Uses U3's --ad-* tokens only; no pixel art (C5 BR5.5).
+ */
+.u4-admin-filter {
+  display: flex;
+  gap: 8px;
+}
+
+.u4-admin-filter .admin-button[aria-pressed='true'] {
+  border: 2px solid var(--ad-forest-deep);
+}
+
+.u4-admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+}
+
+.u4-admin-row-main {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* One line until the row is opened. */
+.u4-admin-text {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* BR3.5: the whole message, line breaks kept, long text without spaces wraps. */
+.u4-admin-text--full {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.u4-admin-time {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+
+.u4-admin-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
