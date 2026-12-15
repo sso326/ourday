@@ -1,0 +1,90 @@
+/*
+ * A4 photo review tab, on top of the U3 console classes (admin-button, admin-chip).
+ * Uses U3's --ad-* tokens only; no pixel art (C5 BR5.5).
+ */
+.u5-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.u5-admin-switch,
+.u5-admin-filter,
+.u5-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.u5-admin-filter .admin-button[aria-pressed='true'] {
+  border: 2px solid var(--ad-forest-deep);
+}
+
+.u5-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.u5-admin-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--ad-line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--ad-paper);
+  color: var(--ad-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.u5-admin-cell img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: var(--ad-line);
+}
+
+.u5-admin-cell-name,
+.u5-admin-cell-time {
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u5-admin-cell-time {
+  padding-bottom: 8px;
+  font-size: 0.8125rem;
+}
+
+.u5-admin-viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ad-border);
+  border-radius: 12px;
+  background: var(--ad-paper);
+}
+
+.u5-admin-viewer img {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  align-self: center;
+}
+
+.u5-admin-viewer-name {
+  margin: 0;
+  color: var(--ad-muted);
+}

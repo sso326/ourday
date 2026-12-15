@@ -11,8 +11,9 @@ import { GUESTS_TAB } from '../../../units/u3-admin-core/client/guests/GuestReco
 import { createAdminTabRegistry } from '../../../units/u3-admin-core/client/tab-registry';
 import '../../../units/u3-admin-core/client/admin.css';
 import { MESSAGES_TAB } from '../../../units/u4-flowers-messages/client/admin/messages-tab';
+import { PHOTOS_TAB } from '../../../units/u5-photos/client/admin/photos-tab';
 
-const registry = createAdminTabRegistry([GUESTS_TAB, MESSAGES_TAB]);
+const registry = createAdminTabRegistry([GUESTS_TAB, MESSAGES_TAB, PHOTOS_TAB]);
 
 const root = document.getElementById('admin-root');
 if (root) {

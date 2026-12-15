@@ -1,5 +1,5 @@
 /**
- * Puts U1, U3, U2 and U4 together (composition only; no rules live here).
+ * Puts U1, U3, U2, U4 and U5 together (composition only; no rules live here).
  *
  * - U3 owns the C2 garden state and checks the wedding info (BR3.3); U1 reads
  *   C2 through a late-bound reader, because U3 needs U1's C1, C3 and C10 first.
@@ -10,6 +10,11 @@
  *   deploy can check the list (U3 infrastructure-design monitoring-design.md).
  * - U2 is made after U1: it gets C1 and U1's recovery code extras (never a shared
  *   contract), and U1 gets RECOVERY_HASH_SECRET and MAX_GUESTS.
+ * - U5 is made after U4 with U1's C1 and U3's C2 (reader and photo-upload switch) and
+ *   C6, and the photo store from `photoStorage`. Its C7 step (photos.photos, order 50)
+ *   and C5 column (사진) are registered with U3 like U4's. `photoStorage: null` puts
+ *   U5 together off (no store configured); leaving `photoStorage` out does not
+ *   compose U5 at all, which is what the U1 to U4 test servers do.
  *
  * main.ts calls this for the real server; the U3 and U2 tests call it so they run
  * the same composition.
@@ -38,6 +43,11 @@ import {
   createU4ServerModule,
   type U4ServerModule,
 } from '../../../units/u4-flowers-messages/server/u4-server-module';
+import type { PhotoStorage } from '../../../units/u5-photos/server/storage/photo-storage';
+import {
+  createU5ServerModule,
+  type U5ServerModule,
+} from '../../../units/u5-photos/server/u5-server-module';
 
 export interface ComposeOptions {
   readonly db: Database;
@@ -61,6 +71,13 @@ export interface ComposeOptions {
   readonly timers?: boolean;
   readonly passwordHashParams?: ScryptParams;
   readonly recordCountTimeoutMs?: number;
+  /**
+   * The U5 photo store (Tigris, or memory on a developer's machine and in tests).
+   * null composes U5 off; undefined leaves U5 out (U1 to U4 test servers).
+   */
+  readonly photoStorage?: PhotoStorage | null;
+  /** Why `photoStorage` is null (photo-storage-config.ts); U5 logs it with storage_unconfigured. */
+  readonly photoStorageOffReason?: string;
 }
 
 export interface ComposedServer {
@@ -68,6 +85,8 @@ export interface ComposedServer {
   readonly u3: U3ServerModule;
   readonly u2: U2ServerModule;
   readonly u4: U4ServerModule;
+  /** null when ComposeOptions.photoStorage was left out. */
+  readonly u5: U5ServerModule | null;
   registerRoutes(app: FastifyInstance): Promise<void>;
   /** Stops timers and realtime connections. Does not close the database. */
   close(): void;
@@ -83,6 +102,7 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
   // U1 is made first, so it reads C2 through U3 once U3 exists.
   let u3: U3ServerModule | null = null;
   let u4: U4ServerModule | null = null;
+  let u5: U5ServerModule | null = null;
   const gardenState: GardenStateReader = {
     getGardenState: async () =>
       u3 === null
@@ -147,20 +167,41 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
       ...optional('clock'),
       ...optional('logger'),
     });
-    for (const step of [...u1.deletionSteps, u4.deletionStep]) {
+    // U5 reads nothing at start; with no store it is put together off.
+    if (options.photoStorage !== undefined) {
+      u5 = createU5ServerModule({
+        db: options.db,
+        guests: u1.identity,
+        gardenState: u3.gardenState,
+        adminAccess: u3.adminAccess,
+        storage: options.photoStorage,
+        ...(options.photoStorageOffReason === undefined
+          ? {}
+          : { storageOffReason: options.photoStorageOffReason }),
+        allowedOrigins: options.allowedOrigins,
+        ...optional('clock'),
+        ...optional('logger'),
+      });
+    }
+    const steps = [...u1.deletionSteps, u4.deletionStep, ...(u5 ? [u5.deletionStep] : [])];
+    for (const step of steps) {
       const registered = u3.deletionRegistry.registerDeletionStep(step);
       if (!registered.ok) throw new Error(`deletion step ${step.id}: ${registered.error.code}`);
     }
-    const column = u3.recordCounts.registerGuestRecordCount(u4.recordCount);
-    if (!column.ok) throw new Error(`record count ${u4.recordCount.id}: ${column.error.code}`);
+    for (const count of [u4.recordCount, ...(u5 ? [u5.recordCount] : [])]) {
+      const column = u3.recordCounts.registerGuestRecordCount(count);
+      if (!column.ok) throw new Error(`record count ${count.id}: ${column.error.code}`);
+    }
   } catch (error) {
     u1.close();
     u3?.close();
     u4?.close();
+    u5?.close();
     throw error;
   }
   const ready = u3;
   const flowers = u4;
+  const photos = u5;
   options.logger?.info(
     { event: 'deletion.steps_registered', steps: ready.registeredDeletionStepIds() },
     'deletion steps registered',
@@ -171,13 +212,16 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
     u3: ready,
     u2,
     u4: flowers,
+    u5: photos,
     async registerRoutes(app) {
       await u1.registerRoutes(app);
       await ready.registerRoutes(app);
       await u2.registerRoutes(app);
       await flowers.registerRoutes(app);
+      await photos?.registerRoutes(app);
     },
     close() {
+      photos?.close();
       flowers.close();
       ready.close();
       u1.close();
