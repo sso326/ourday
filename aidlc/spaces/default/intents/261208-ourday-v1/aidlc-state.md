@@ -149,7 +149,7 @@
 | u1-first-slice | - | [x] | [x] | [x] | [x] | [x] |
 | u3-admin-core | 소정 김 | [x] | [x] | [x] | [x] | [x] |
 | u2-guest-entry | ddoottaa | [x] | [x] | [x] | [x] | [x] |
-| u4-flowers-messages | 소정 김 | [x] | [x] | [x] | [x] | [ ] |
+| u4-flowers-messages | 소정 김 | [x] | [x] | [x] | [x] | [x] |
 | u5-photos | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u6-festival | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u7-memory-garden | - | [ ] | [ ] | [ ] | [ ] | [ ] |
