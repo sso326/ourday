@@ -11,9 +11,9 @@
   "base_oid": "75218e65fa7576b3403aaf10ce6203b92d66b75c",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u5-photos",
-  "predecessor_oid": "7b20206c9fa927e82b3fa4646da9e4dc6c6bd401",
+  "predecessor_oid": "4edb26c23f2757c8cba52773855a562a3e3dd925",
   "gate_rhythm": "unit-end",
   "audit_shard": "nx-306659-2dc07f628499.md",
-  "candidate_tree_oid": "0e87c728058c7a7c567a7aae4c71a14b2dafdef3",
-  "candidate_head_oid": "16a12520dbef3d0027b215ff3f17440271ee5cb3"
+  "candidate_tree_oid": "2d5e07ebe694129a8f6552249b420eb74a500693",
+  "candidate_head_oid": "8f4455cca45a48b6fbd295a22e9b9542704e66d2"
 }
