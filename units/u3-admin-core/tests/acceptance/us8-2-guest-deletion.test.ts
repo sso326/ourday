@@ -24,8 +24,14 @@ interface DeletionView {
   stepsSkipped: string[];
 }
 
-/** The two steps that U4 and U5 will register; R1 has neither yet. */
-const NOT_YET_REGISTERED = ['records.flowers-messages', 'photos.photos'];
+/**
+ * The composed server now carries U4's real `records.flowers-messages` step (order 40);
+ * U5's photo step is not composed yet. Skipping two steps in order is checked at the C7
+ * level (tests/contracts/c7-run-deletion.test.ts).
+ */
+const NOT_YET_REGISTERED = ['photos.photos'];
+/** The steps the composed server runs, in C7 order. */
+const COMPOSED_STEPS = ['identity.revoke-access', 'records.flowers-messages', 'identity.delete'];
 
 describe('US8.2 요청 받은 하객 기록 지우기', () => {
   let server: TestServer;
@@ -56,10 +62,7 @@ describe('US8.2 요청 받은 하객 기록 지우기', () => {
 
     const result = await remove(target.guestId, '2027-01-10');
     expect(result.status).toBe(200);
-    expect(valueOf<{ stepsDone: string[] }>(result).stepsDone).toEqual([
-      'identity.revoke-access',
-      'identity.delete',
-    ]);
+    expect(valueOf<{ stepsDone: string[] }>(result).stepsDone).toEqual(COMPOSED_STEPS);
     expect(await guestIds()).toEqual([keep.guestId]);
     const rows = await server.db.query<{ n: number }>(
       'SELECT (SELECT count(*) FROM guest WHERE guest_id = $1) + (SELECT count(*) FROM guest_credential WHERE guest_id = $1) AS n',
@@ -122,14 +125,14 @@ describe('US8.2 요청 받은 하객 기록 지우기', () => {
     for (const r of records) expect(JSON.stringify(r)).not.toMatch(/제때|늦게/);
   });
 
-  it('AC8.2.1 Given 꽃·메시지와 사진 단계가 아직 없는 서버 When 하객을 지우면 Then 건너뛴 두 단계가 순서대로 기록되고 응답과 지운 기록 목록에 보인다 (BR4.2)', async () => {
+  it('AC8.2.1 Given 사진 단계가 아직 없는 서버 When 하객을 지우면 Then 건너뛴 단계가 기록되고 응답과 지운 기록 목록에 보인다 (BR4.2)', async () => {
     const target = await registerGuest(server, '건너뜀하객');
     const result = await remove(target.guestId, null);
     expect(result.status).toBe(200);
     const done = valueOf<{ deletionId: string; stepsDone: string[]; stepsSkipped: string[] }>(
       result,
     );
-    expect(done.stepsDone).toEqual(['identity.revoke-access', 'identity.delete']);
+    expect(done.stepsDone).toEqual(COMPOSED_STEPS);
     expect(done.stepsSkipped).toEqual(NOT_YET_REGISTERED);
 
     const saved = await server.db.query<{ steps_skipped: string[]; completed_at: unknown }>(
@@ -152,11 +155,9 @@ describe('US8.2 요청 받은 하객 기록 지우기', () => {
   });
 
   it('AC8.2.1 Given 모든 삭제 단계가 등록된 서버 When 하객을 지우면 Then 건너뛴 단계는 빈 목록이다 (BR4.2)', async () => {
+    // U4's real step is already composed; only U5's photo step is stood in for here.
     const ran: string[] = [];
-    for (const [id, order] of [
-      ['records.flowers-messages', 40],
-      ['photos.photos', 50],
-    ] as const) {
+    for (const [id, order] of [['photos.photos', 50]] as const) {
       const registered = server.composed.u3.deletionRegistry.registerDeletionStep({
         id,
         order,
@@ -179,10 +180,7 @@ describe('US8.2 요청 받은 하객 기록 지우기', () => {
       'identity.delete',
     ]);
     expect(done.stepsSkipped).toEqual([]);
-    expect(ran).toEqual([
-      `records.flowers-messages:${target.guestId}`,
-      `photos.photos:${target.guestId}`,
-    ]);
+    expect(ran).toEqual([`photos.photos:${target.guestId}`]);
     const { records } = valueOf<{ records: DeletionView[] }>(
       await adminCall(server, 'GET', '/admin/api/deletions', { cookie }),
     );

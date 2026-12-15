@@ -1,6 +1,6 @@
 /**
  * Admin console start (composition only). Other Units register their C5 tabs on
- * `registry` here before mounting (U4 messages, U5 photos, U6 mode); none yet.
+ * `registry` here before mounting (U4 messages, U5 photos, U6 mode).
  * A duplicate tab id throws, and the console does not start (BR5.1).
  */
 import { StrictMode } from 'react';
@@ -10,8 +10,9 @@ import { createAdminConsoleApi } from '../../../units/u3-admin-core/client/admin
 import { GUESTS_TAB } from '../../../units/u3-admin-core/client/guests/GuestRecordsTab';
 import { createAdminTabRegistry } from '../../../units/u3-admin-core/client/tab-registry';
 import '../../../units/u3-admin-core/client/admin.css';
+import { MESSAGES_TAB } from '../../../units/u4-flowers-messages/client/admin/messages-tab';
 
-const registry = createAdminTabRegistry([GUESTS_TAB]);
+const registry = createAdminTabRegistry([GUESTS_TAB, MESSAGES_TAB]);
 
 const root = document.getElementById('admin-root');
 if (root) {

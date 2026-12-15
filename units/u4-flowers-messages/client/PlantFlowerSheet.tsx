@@ -1,0 +1,150 @@
+/**
+ * PlantFlowerSheet (G9), two uses on one component:
+ * - plant (sheet flower-plant, params { spotId }): flower preview, MessageField, "심기";
+ * - edit (sheet flower-message): MessageField filled with my message, "저장".
+ *
+ * While sending the button says "심는 중" / "저장하는 중" and cannot be pressed.
+ * Failures follow functional-spec W2 7 and W4 3: the spot and the written text stay;
+ * SPOT_TAKEN closes the sheet back to the empty-spot marks and keeps the text.
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { SheetProps } from '@contracts/guest-app-slots';
+import { FLOWER_FRAME } from '../domain/flower-spots';
+import { COPY, errorText } from './copy';
+import { FlowerPicture } from './FlowerPicture';
+import { useFlowerState, type FlowerStore } from './flower-store';
+import { MessageField } from './MessageField';
+
+/** Errors shown under the field with the sheet left open. */
+const FIELD_ERRORS = new Set([
+  'MESSAGE_BLANK',
+  'MESSAGE_INVALID',
+  'MESSAGE_TOO_LONG',
+  'TOO_MANY_WRITES',
+  'NO_FLOWER',
+  'MESSAGE_HIDDEN',
+  'FLOWERS_UNAVAILABLE',
+]);
+
+/** Errors the store already turned into a notice and a closed sheet. */
+const SHEET_CLOSING_ERRORS = new Set(['SPOT_TAKEN', 'FLOWERS_FULL', 'MODE_CLOSED']);
+
+export interface PlantFlowerSheetProps extends SheetProps {
+  readonly store: FlowerStore;
+  readonly mode: 'plant' | 'edit';
+  /** INT-001 URL, or undefined when it is not approved. */
+  readonly flowerUrl: string | undefined;
+  /** Opens my flower's card after an alreadyPlanted answer. */
+  readonly showMyFlower: () => void;
+}
+
+export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
+  const { store, mode, close } = props;
+  const state = useFlowerState(store);
+  const spotId = typeof props.params?.spotId === 'string' ? props.params.spotId : null;
+  const spot = spotId ? store.spotById(spotId) : undefined;
+  const mine = store.myFlower();
+  const [text, setText] = useState(() =>
+    mode === 'edit' ? (mine?.message?.text ?? '') : state.draft,
+  );
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const finished = useRef(false);
+
+  // The sheet goes away when its reason does: the spot was taken by someone else
+  // (W7), the garden became Memory Garden (BR7.1), or there is no flower to edit.
+  const lost =
+    !state.writable ||
+    (mode === 'plant' && (state.phase.kind !== 'sheet' || state.phase.spotId !== spotId)) ||
+    (mode === 'edit' && !mine);
+  useEffect(() => {
+    if (lost && !sending) close();
+  }, [lost, sending, close]);
+
+  // Closing without planting returns to the empty-spot marks.
+  useEffect(
+    () => () => {
+      if (mode === 'plant' && !finished.current) store.sheetClosed();
+    },
+    [mode, store],
+  );
+
+  function update(value: string) {
+    setText(value);
+    setError(null);
+    if (mode === 'plant') store.setDraft(value);
+  }
+
+  async function submitPlant(target: string) {
+    const result = await store.plant(target, text);
+    setSending(false);
+    if (result.ok) {
+      finished.current = true;
+      close();
+      if (result.value.alreadyPlanted) props.showMyFlower();
+      return;
+    }
+    const code = result.error.code;
+    if (FIELD_ERRORS.has(code)) setError(errorText(code));
+    else if (!SHEET_CLOSING_ERRORS.has(code)) setError(COPY.errors.FAILED);
+  }
+
+  async function submitEdit() {
+    const result = await store.writeMessage(text);
+    setSending(false);
+    if (result.ok) {
+      finished.current = true;
+      close();
+      return;
+    }
+    if (result.error.code !== 'MODE_CLOSED') setError(errorText(result.error.code));
+  }
+
+  function submit() {
+    if (sending) return;
+    if (mode === 'plant' && !spotId) return;
+    setSending(true);
+    setError(null);
+    void (mode === 'plant' && spotId ? submitPlant(spotId) : submitEdit());
+  }
+
+  const label = mode === 'plant' ? COPY.plant : COPY.save;
+  const busyLabel = mode === 'plant' ? COPY.planting : COPY.saving;
+
+  return (
+    <form
+      className="u4-sheet"
+      data-testid={mode === 'plant' ? 'plant-flower-sheet' : 'edit-message-sheet'}
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      {mode === 'plant' && (
+        <div className="u4-sheet-head">
+          {spot && props.flowerUrl && (
+            <FlowerPicture url={props.flowerUrl} frame={FLOWER_FRAME[spot.kind]} />
+          )}
+          <p className="u4-sheet-question">{COPY.plantQuestion}</p>
+        </div>
+      )}
+      {mode === 'edit' && <p className="u4-sheet-question">{COPY.editMessage}</p>}
+      <MessageField
+        value={text}
+        onChange={update}
+        label={mode === 'plant' ? COPY.messageLabel : COPY.messageLabelEdit}
+        error={error}
+        disabled={sending}
+        autoFocus
+      />
+      <button
+        type="submit"
+        className="od-primary-button"
+        aria-disabled={sending || undefined}
+        data-testid={mode === 'plant' ? 'plant-flower-submit' : 'edit-message-submit'}
+      >
+        {sending ? busyLabel : label}
+      </button>
+    </form>
+  );
+}
