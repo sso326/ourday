@@ -347,6 +347,8 @@ const PX = {
   couple: pngUri(`${REVIEW}/couple-with-guests@4x.png`),
   pathReview: pngUri(`${REVIEW}/path-petals@4x.png`),
   fallingReview: pngUri(`${REVIEW}/petals-falling@6x.png`),
+  hairVariants: pngUri(`${REVIEW}/groom-hair-variants.png`),
+  groomBowl: pngUri(`${REVIEW}/drafts/groom-hair-bowl.png`),
 };
 const FU = Object.fromEntries(Object.entries(fesSvg).map(([k, v]) => [k, svgUri(v)]));
 
@@ -362,8 +364,9 @@ const pixelRows = [
   { label: "GAR-009 (제안) 두 사람의 매화 피는 단계", file: "assets/pixel/garden/landmarks/couple-plum-bloom.png", uri: PX.bloom, w: 288, h: 96, layout: "288 x 96. 96 x 96 세 칸: 봉오리(GAR-008과 같음), 반개, 만개" },
   { label: "GAR-010 (제안) 흩날리는 매화 꽃잎", file: "assets/pixel/garden/overlays/plum-petals-falling.png", uri: PX.falling, w: 64, h: 16, layout: "64 x 16. 16 x 16 네 칸: 앞면, 기울임, 옆면, 뒷면" },
   { label: "GAR-010 (제안) 길 위 매화 꽃잎", file: "assets/pixel/garden/overlays/plum-petals-path.png", uri: PX.path, w: 128, h: 32, layout: "128 x 32. 32 x 32 네 칸, 투명 배경, 꽃잎 5·7·10·13장" },
-  { label: "CHR-008 (제안) 신부", file: "assets/pixel/characters/couple/bride.png", uri: PX.bride, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치: 열 idle0, idle1, walk0~3 / 행 front, back, right (32 x 48)" },
-  { label: "CHR-009 (제안) 신랑", file: "assets/pixel/characters/couple/groom.png", uri: PX.groom, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치" },
+  { label: "CHR-008 (제안) 신부", file: "assets/pixel/characters/couple/bride.png", uri: PX.bride, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치: 열 idle0, idle1, walk0~3 / 행 front, back, right (32 x 48). 피부 1" },
+  { label: "CHR-009 (제안) 신랑, 기본: 안으로 모은 가르마 앞머리", file: "assets/pixel/characters/couple/groom.png", uri: PX.groom, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치. 피부 2" },
+  { label: "신랑 다른 안: 바가지머리 (시안)", file: "docs/asset-review/batch-04/drafts/groom-hair-bowl.png", uri: PX.groomBowl, w: 192, h: 144, layout: "192 x 144. 머리만 다르고 나머지는 기본과 같음" },
 ];
 
 const pixelSection = pixelRows
@@ -482,12 +485,19 @@ ${pixelSection}
 </div>
 <figure class="wide"><img src="${PX.sequence}" width="1408" height="512" alt="매화 세 단계를 나란히 놓은 그림"><figcaption><code>plum-bloom-sequence@4x.png</code> 봉오리(GAR-008), 반개, 만개</figcaption></figure>
 
-<h2>4. 신랑·신부와 꽃잎 검수 그림</h2>
+<h2 id="hair">4. 신랑 머리 두 가지 (2026-12-16 검수 수정)</h2>
+<p>두 줄 모두 왼쪽부터 신부(피부 1), 하객 프리셋 1(짧은 짙은 갈색 머리), 신랑 앞·뒤·오른쪽입니다. 윗줄이 기본으로 넣은 <strong>안으로 모은 가르마 앞머리</strong>, 아랫줄이 <strong>바가지머리</strong>입니다. 바가지머리 시트는 <code>drafts/groom-hair-bowl.png</code>에 있어 바꿔 쓸 수 있습니다.</p>
+<figure class="px">
+  <div class="px-row"><img src="${PX.hairVariants}" width="216" height="144" alt="신랑 머리 두 가지, 실제 크기"><img src="${PX.hairVariants}" width="864" height="576" alt="신랑 머리 두 가지, 4배"></div>
+  <figcaption>왼쪽 실제 크기(1x), 오른쪽 4배. <code>groom-hair-variants.png</code>, <code>groom-hair-variants@4x.png</code></figcaption>
+</figure>
+
+<h2>5. 신랑·신부와 꽃잎 검수 그림</h2>
 <figure class="wide"><img src="${PX.couple}" width="1984" height="832" alt="하객 프리셋 옆에 선 신부와 신랑, 네 방향과 걷기"><figcaption><code>couple-with-guests@4x.png</code> 첫 줄은 신부, 신랑, 하객 프리셋 4명. 둘째·셋째 줄은 앞·오른쪽·뒤·왼쪽과 앞·오른쪽 걷기. 신랑 왼쪽 가슴에 작은 매화 부토니에르가 있습니다(2026-12-16 결정).</figcaption></figure>
 <figure class="wide"><img src="${PX.pathReview}" width="1504" height="320" alt="길 타일 위의 꽃잎"><figcaption><code>path-petals@4x.png</code> 길(GAR-002) 가운데 칸 위의 네 칸, 그리고 섞어 깐 길</figcaption></figure>
 <figure class="wide"><img src="${PX.fallingReview}" width="624" height="192" alt="잔디 위 흩날리는 꽃잎 네 칸"><figcaption><code>petals-falling@6x.png</code> 잔디 위 흩날리는 꽃잎 네 칸</figcaption></figure>
 
-<h2 id="phone">5. 하객 휴대폰: 환영 알림(FES-001)과 메시지(FES-002 세로)</h2>
+<h2 id="phone">6. 하객 휴대폰: 환영 알림(FES-001)과 메시지(FES-002 세로)</h2>
 <div class="row">
   <figure>
     <div class="scene" style="width:360px;height:640px;background-image:url('${PX.garden3}')">
@@ -514,7 +524,7 @@ ${pixelSection}
   </figure>
 </div>
 
-<h2 id="venue">6. 예식장 큰 화면 가로 (V1)</h2>
+<h2 id="venue">7. 예식장 큰 화면 가로 (V1)</h2>
 <p>큰 화면은 정원 전체와 축하 액자만 보입니다(U6 기능 설계 [Q1]). 1920 x 1080 실제 크기로 그린 뒤 절반(960 x 540)으로 줄여 보였습니다. 장식은 픽셀 크기가 고정이라 실제 크기로 그려야 비율이 맞습니다.</p>
 <div class="row">
   <figure>
@@ -535,7 +545,7 @@ ${pixelSection}
   </figure>
 </div>
 
-<h2>7. 사진 액자 (FES-003, 크기 가변)</h2>
+<h2>8. 사진 액자 (FES-003, 크기 가변)</h2>
 <p>사진 위에 액자를 겹칩니다. 가운데는 투명이라 사진이 보입니다. 같은 파일을 여러 크기로 보였습니다.</p>
 <div class="row">
   <figure><div class="photo" style="width:300px;height:300px;background-image:url('${PX.garden3}')"><div class="over" style="background-image:url('${FU["fes-003-frame-a.svg"]}')"></div></div><figcaption>액자 A, 300 x 300</figcaption></figure>
@@ -544,7 +554,7 @@ ${pixelSection}
   <figure><div class="photo" style="width:440px;height:330px;background-image:url('${PX.couple}')"><div class="over" style="background-image:url('${FU["fes-003-frame-b.svg"]}')"></div><div class="cap">${SAMPLE.photoNick}</div></div><figcaption>액자 B, 440 x 330</figcaption></figure>
 </div>
 
-<h2>8. 화풍 시안 기록</h2>
+<h2>9. 화풍 시안 기록</h2>
 <p>Step 9에서 만든 FES-002 시안 세 장입니다. 2026-12-16 두 분이 선화 매화 가지를 골랐습니다. 시안은 기록으로만 남기고 <code>assets/</code>에는 넣지 않습니다.</p>
 <div class="drafts">
 ${draftCards}

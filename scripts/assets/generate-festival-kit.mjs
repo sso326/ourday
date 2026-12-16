@@ -17,6 +17,7 @@
 //   assets/pixel/characters/couple/groom.png               CHR-009?  192 x 144, CHR-005 layout
 // Review artifacts (not production assets):
 //   docs/asset-review/batch-04/*.png
+//   docs/asset-review/batch-04/drafts/groom-hair-<variant>.png   the groom hair variant not in groom.png
 //
 // Source: functional-spec.md "Batch 04 에셋" (U6, 2026-12-15) and the U6 code
 // generation plan Step 8.
@@ -38,8 +39,8 @@ import {
   buildLayers,
   compose,
   dot,
-  drawHair,
   drawOutfit,
+  hairMasks,
   flipX,
   frameOf,
   paint,
@@ -190,9 +191,12 @@ save("assets/pixel/garden/overlays/plum-petals-path.png", pathSheet);
 // fixed look, so there is nothing to layer at runtime.
 // ---------------------------------------------------------------------------
 const L = buildLayers(A);
-const BODY = L.body["skin-2"];
+// Skin tones: bride skin 1 (the lightest ramp, changed from skin 2 at the
+// 2026-12-16 review), groom skin 2.
+const BRIDE_SKIN = "skin-1";
+const GROOM_SKIN = "skin-2";
 
-// Bride: skin 2, the approved bun in black, ivory dress, long veil, bouquet.
+// Bride: skin 1, the approved bun in black, ivory dress, long veil, bouquet.
 const DRESS = PAPER; // paper, ivory, ivory shade, ivory line
 const VEIL = ["#FFFCF6", "#F4F1EA", "#E6E2D8", "#B9B3A8"];
 const BOUQUET = `
@@ -228,9 +232,9 @@ function drawDress(c, ox, oy, g) {
   for (let x = g.tx0; x <= g.tx1; x++) dot(c, ox, oy, x, g.waist - 1, DRESS[2]); // sash
   if (g.dir === "front") {
     // open neckline: skin shows above the bodice
-    for (const x of [14, 15, 16, 17]) dot(c, ox, oy, x, g.tTop, SKIN["skin-2"][1]);
-    dot(c, ox, oy, 15, g.tTop + 1, SKIN["skin-2"][1]);
-    dot(c, ox, oy, 16, g.tTop + 1, SKIN["skin-2"][2]);
+    for (const x of [14, 15, 16, 17]) dot(c, ox, oy, x, g.tTop, SKIN[BRIDE_SKIN][1]);
+    dot(c, ox, oy, 15, g.tTop + 1, SKIN[BRIDE_SKIN][1]);
+    dot(c, ox, oy, 16, g.tTop + 1, SKIN[BRIDE_SKIN][2]);
   }
   // cap sleeves; no outline over the bodice, or the side view shows a ring on the chest
   const sleeveOpt = { ringIf: (x, y) => y >= g.tTop && !bodice.has(x, y) && !skirt.has(x, y) };
@@ -279,7 +283,7 @@ function bride() {
   const layers = [
     sheet(A, (c, ox, oy, g) => drawVeil(c, ox, oy, g, "behind")),
     hair.back,
-    BODY,
+    L.body[BRIDE_SKIN],
     L.face,
     sheet(A, (c, ox, oy, g) => drawDress(c, ox, oy, g)),
     sheet(A, (c, ox, oy, g) => drawBouquet(c, ox, oy, g)),
@@ -290,17 +294,71 @@ function bride() {
   return out;
 }
 
-// Groom: skin 2, short dark-brown hair with a slight side part, dark navy
-// tuxedo with satin lapels, white tie and a plum boutonnière. The tuxedo is the approved suit cut
+// Groom: skin 2, short dark-brown hair, dark navy tuxedo with satin lapels,
+// white tie and a plum boutonnière. The tuxedo is the approved suit cut
 // recoloured from its key ramp.
 const NAVY = ["#56617E", "#3B4560", "#2D354B", "#1D2233", "#151926"];
 
-function drawGroomHair(c, ox, oy, g) {
-  drawHair(c, ox, oy, g, "short", "front");
+// Two hair variants (2026-12-16 review: "the parted fringe tips should gather
+// in toward the centre of the forehead; if that does not read at 32 x 48, a
+// bowl cut"). Both are drawn; GROOM_HAIR picks the one in groom.png and the
+// other goes to the review drafts so the owners can switch.
+//   inward: short hair with the side part kept; the fringe edge is high at the
+//           temples and comes down to a point over the middle of the forehead,
+//           with two shade strands running in toward that point.
+//   bowl:   바가지머리, a rounded cap with one straight hem: a straight fringe
+//           two rows above the eyes, cut level at the ears and the nape.
+const GROOM_HAIR = "inward";
+const GROOM_HAIR_VARIANTS = ["inward", "bowl"];
+const BROWN = HAIR["dark-brown"];
+
+// Fringe depth below hy0 for each column of the front view (A head: columns
+// 8..23). Columns outside the table keep the short cut's crown (to hy0 + 4 in
+// the temple columns is the approved short style's side hair).
+const INWARD_FRINGE = { 11: 2, 12: 2, 13: 3, 14: 4, 15: 5, 16: 5, 17: 4, 18: 3, 19: 2, 20: 2, 21: 2 };
+
+function groomHairMask(g, variant) {
+  const { hx, hy, hy0 } = g;
+  const D1 = g.head.dilate(1);
+  const m = new M();
+  if (variant === "inward") {
+    if (g.dir !== "front") return hairMasks("short", g).front; // back and side keep the short cut
+    // temple hair stops at the fringe's deepest row, so nothing flares out below it
+    m.or(D1.filter((x, y) => y <= hy0 + 2));
+    m.or(D1.filter((x, y) => (x <= hx(0.1) || x >= hx(0.9)) && y <= hy0 + 5));
+    for (const [x, depth] of Object.entries(INWARD_FRINGE)) for (let y = hy0 + 3; y <= hy0 + depth; y++) m.add(Number(x), y);
+    return m;
+  }
+  // bowl
+  if (g.dir === "front") {
+    m.or(D1.filter((x, y) => y <= hy0 + 4));
+    m.or(D1.filter((x, y) => (x <= hx(0.06) || x >= hx(0.94)) && y <= hy0 + 6));
+  } else if (g.dir === "back") {
+    m.or(D1.filter((x, y) => y <= hy0 + 8));
+  } else {
+    m.or(D1.filter((x, y) => y <= hy0 + 4 || (x <= hx(0.55) && y <= hy0 + 8)));
+  }
+  return m;
+}
+
+function drawGroomHair(c, ox, oy, g, variant = GROOM_HAIR) {
+  const m = groomHairMask(g, variant);
+  paint(c, ox, oy, m, BROWN);
+  // shine on the crown, lit from the top-left, as drawHair does
+  const shineY = g.hy(0.1);
+  for (let x = g.hx(0.18); x <= g.hx(0.42); x++) if (m.has(x, shineY) && m.has(x, shineY + 1)) dot(c, ox, oy, x, shineY, BROWN[0]);
   if (g.dir !== "front") return;
-  const x = g.hx(0.25);
-  for (let y = g.hy0 - 1; y <= g.hy(0.2); y++) dot(c, ox, oy, x, y, HAIR["dark-brown"][3]);
-  dot(c, ox, oy, x + 1, g.hy(0.1), HAIR["dark-brown"][0]); // the lifted side of the part catches the light
+  const y0 = g.hy0;
+  if (variant === "inward") {
+    // the side part, a dark line from the crown down to the fringe edge
+    for (let y = y0 - 1; y <= y0 + 2; y++) dot(c, ox, oy, 12, y, BROWN[3]);
+    dot(c, ox, oy, 13, y0 + 1, BROWN[0]); // the lifted side of the part catches the light
+    // strands running in toward the point over the middle of the forehead
+    for (const [x, y] of [[13, y0 + 2], [14, y0 + 3], [19, y0 + 1], [18, y0 + 2], [17, y0 + 3]]) dot(c, ox, oy, x, y, BROWN[2]);
+  } else {
+    // cut ends along the straight fringe
+    for (let x = 10; x <= 21; x += 3) dot(c, ox, oy, x, y0 + 4, BROWN[2]);
+  }
 }
 
 function drawTie(c, ox, oy, g) {
@@ -336,29 +394,33 @@ function drawBoutonniere(c, ox, oy, g) {
   else if (g.side) stamp(c, BOUTONNIERE, BOUTONNIERE_KEYS, ox + 16, oy + g.tTop + 3);
 }
 
-function groom() {
+function groom(variant) {
   const suit = recolor(
     sheet(A, (c, ox, oy, g) => drawOutfit(c, ox, oy, g, "suit")),
     rampMap(KEY.outfit, NAVY),
   );
   const out = new Canvas(FW * 6, FH * 3);
   const layers = [
-    BODY,
+    L.body[GROOM_SKIN],
     L.face,
     suit,
     sheet(A, (c, ox, oy, g) => drawTie(c, ox, oy, g)),
     sheet(A, (c, ox, oy, g) => drawBoutonniere(c, ox, oy, g)),
-    sheet(A, (c, ox, oy, g) => drawGroomHair(c, ox, oy, g)),
+    sheet(A, (c, ox, oy, g) => drawGroomHair(c, ox, oy, g, variant)),
   ];
   for (const layer of layers) out.blit(layer, 0, 0);
   return out;
 }
 
 if (OUTFIT.forest !== KEY.outfit) throw new Error("the suit key ramp moved; the navy recolour would miss");
+if (KEY.hair !== BROWN) throw new Error("the hair key ramp moved; the groom's hair colour would drift");
 const brideSheet = bride();
-const groomSheet = groom();
+const groomSheets = Object.fromEntries(GROOM_HAIR_VARIANTS.map((v) => [v, groom(v)]));
+const groomSheet = groomSheets[GROOM_HAIR];
 save("assets/pixel/characters/couple/bride.png", brideSheet);
 save("assets/pixel/characters/couple/groom.png", groomSheet);
+// the other variant, kept with the review drafts so the owners can switch
+for (const v of GROOM_HAIR_VARIANTS) if (v !== GROOM_HAIR) save(`${REVIEW}/drafts/groom-hair-${v}.png`, groomSheets[v]);
 
 // ---------------------------------------------------------------------------
 // Review images
@@ -450,6 +512,31 @@ function standOnTile(c, fr, tx, ty, ground = "grass") {
     }
   });
   save(`${REVIEW}/couple-with-guests@4x.png`, c.scale(4));
+}
+
+// 3b. The groom's two hair variants (2026-12-16 review). One row each:
+// bride front, a preset guest front (preset-1, short dark-brown hair), then
+// the groom front, back and right. Written at 1x and 4x.
+{
+  const cellW = 40;
+  const guest = compose(L, PRESETS[0].parts);
+  const c = grassField(5 * cellW + 16, 2 * 64 + 16, 4406);
+  GROOM_HAIR_VARIANTS.forEach((v, k) => {
+    const y = 8 + k * 64;
+    const cells = [
+      frameOf(brideSheet, "front", 0),
+      frameOf(guest, "front", 0),
+      frameOf(groomSheets[v], "front", 0),
+      frameOf(groomSheets[v], "back", 0),
+      frameOf(groomSheets[v], "right", 0),
+    ];
+    cells.forEach((fr, j) => {
+      c.blit(shadowGrass, 8 + j * cellW, y);
+      c.blit(fr, 8 + j * cellW, y);
+    });
+  });
+  save(`${REVIEW}/groom-hair-variants.png`, c);
+  save(`${REVIEW}/groom-hair-variants@4x.png`, c.scale(4));
 }
 
 // 4. Petals on the path (GAR-002): each frame alone on a centre tile, then a
