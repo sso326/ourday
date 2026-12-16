@@ -1,6 +1,8 @@
 /**
  * The browser side of the garden channel (W2, W4, W5).
  * - Connects to /ws/garden on the same host; the cookie rides along, nothing in the URL.
+ *   The venue screen connects to /admin/ws/garden instead (`path`), where the admin cookie
+ *   (Path=/admin) rides along (U6 functional design [Q6] A, BR3.2).
  * - Sends a heartbeat every 10 s (BR5.9).
  * - Validates every incoming message (C3 schemas; sessionReady is U1-internal).
  * Reconnecting after a drop is U2's job (statusChip slot).
@@ -17,6 +19,8 @@ import { gardenStateSchema, type GardenState } from '@contracts/garden-state';
 import { presenceSnapshotSchema, type PresenceSnapshot } from '@contracts/presence-read';
 
 export const GARDEN_SOCKET_PATH = '/ws/garden';
+/** The venue screen's path; only the venue check runs there (server garden-socket.ts). */
+export const VENUE_SOCKET_PATH = '/admin/ws/garden';
 export const HEARTBEAT_MS = 10_000;
 
 const readySchema = z.object({
@@ -48,7 +52,10 @@ export interface SocketLike {
 
 export interface ConnectionOptions {
   readonly createSocket?: (url: string) => SocketLike;
+  /** Full address; when left out it is built from the page location and `path`. */
   readonly url?: string;
+  /** Path on the same host when `url` is left out (default /ws/garden). */
+  readonly path?: string;
   readonly setInterval?: (fn: () => void, ms: number) => unknown;
   readonly clearInterval?: (handle: unknown) => void;
 }
@@ -60,8 +67,11 @@ export interface GardenConnection {
 
 const OPEN = 1;
 
-export function gardenSocketUrl(location: Pick<Location, 'protocol' | 'host'>): string {
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${GARDEN_SOCKET_PATH}`;
+export function gardenSocketUrl(
+  location: Pick<Location, 'protocol' | 'host'>,
+  path: string = GARDEN_SOCKET_PATH,
+): string {
+  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}`;
 }
 
 /** Parses one server frame; null for anything that does not match the contract. */
@@ -90,7 +100,7 @@ export function connectGarden(
   onEvent: (event: ConnectionEvent) => void,
   options: ConnectionOptions = {},
 ): GardenConnection {
-  const url = options.url ?? gardenSocketUrl(window.location);
+  const url = options.url ?? gardenSocketUrl(window.location, options.path);
   const socket = options.createSocket
     ? options.createSocket(url)
     : (new WebSocket(url) as unknown as SocketLike);

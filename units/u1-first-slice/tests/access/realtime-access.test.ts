@@ -79,7 +79,11 @@ describe('garden channel access', () => {
     });
     const guest = connectGarden(server, { cookie });
     await guest.waitFor(isType('sessionReady'));
-    const venue = connectGarden(server, { headers: { 'x-test-venue': 'yes' } });
+    // Venue screens connect on their own path (U6 BR3.2).
+    const venue = connectGarden(server, {
+      path: '/admin/ws/garden',
+      headers: { 'x-test-venue': 'yes' },
+    });
     await venue.waitFor(isType('sessionReady'));
 
     venue.send({ type: 'presenceMove', payload: { x: 560, y: 520 } });

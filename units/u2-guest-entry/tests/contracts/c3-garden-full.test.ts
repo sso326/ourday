@@ -74,8 +74,10 @@ describe('C3 sessionClosed(GARDEN_FULL) with maxGuests 2', () => {
           : { ok: false, error: { code: 'NOT_VENUE', retryable: false, message: 'no' } },
     });
     expect(registered.ok).toBe(true);
+    // Venue screens connect on their own path since the U6 contract change (U6 BR3.2).
+    const venuePath = { wsUrl: server.wsUrl.replace('/ws/garden', '/admin/ws/garden') };
     const openVenue = () => {
-      const client = connectGarden(server, { headers: { 'x-test-venue': 'yes' } });
+      const client = connectGarden(venuePath, { headers: { 'x-test-venue': 'yes' } });
       clients.push(client);
       return client;
     };

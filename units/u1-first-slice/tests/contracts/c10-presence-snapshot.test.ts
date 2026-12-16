@@ -53,7 +53,11 @@ describe('C10 getPresenceSnapshot', () => {
 
     const a = await registerGuest(server, { nickname: '민지' });
     const b = await registerGuest(server, { nickname: '하늘' });
-    const venue = connectGarden(server, { headers: { 'x-test-venue': 'yes' } });
+    // Venue screens connect on their own path (U6 BR3.2).
+    const venue = connectGarden(server, {
+      path: '/admin/ws/garden',
+      headers: { 'x-test-venue': 'yes' },
+    });
     await venue.waitFor(isType('sessionReady'));
     const clientA = connectGarden(server, { cookie: a.cookie });
     const clientB = connectGarden(server, { cookie: b.cookie });
