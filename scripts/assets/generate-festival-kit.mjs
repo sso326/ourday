@@ -291,7 +291,7 @@ function bride() {
 }
 
 // Groom: skin 2, short dark-brown hair with a slight side part, dark navy
-// tuxedo with satin lapels, white tie. The tuxedo is the approved suit cut
+// tuxedo with satin lapels, white tie and a plum boutonnière. The tuxedo is the approved suit cut
 // recoloured from its key ramp.
 const NAVY = ["#56617E", "#3B4560", "#2D354B", "#1D2233", "#151926"];
 
@@ -321,6 +321,21 @@ function drawTie(c, ox, oy, g) {
   }
 }
 
+// Boutonnière: a tiny plum blossom on the groom's left chest (decided
+// 2026-12-16, matching garden-avatar.md "턱시도와 부토니에르"). His left is the
+// viewer's right in the front view; the right-facing row shows his left side,
+// so it is drawn there too. Hidden from behind.
+const BOUTONNIERE = `
+.p.
+pcp
+lp.
+`;
+const BOUTONNIERE_KEYS = { p: P.petalLight, c: P.butter, l: P.leafLight };
+function drawBoutonniere(c, ox, oy, g) {
+  if (g.dir === "front") stamp(c, BOUTONNIERE, BOUTONNIERE_KEYS, ox + 17, oy + g.tTop + 3);
+  else if (g.side) stamp(c, BOUTONNIERE, BOUTONNIERE_KEYS, ox + 16, oy + g.tTop + 3);
+}
+
 function groom() {
   const suit = recolor(
     sheet(A, (c, ox, oy, g) => drawOutfit(c, ox, oy, g, "suit")),
@@ -332,6 +347,7 @@ function groom() {
     L.face,
     suit,
     sheet(A, (c, ox, oy, g) => drawTie(c, ox, oy, g)),
+    sheet(A, (c, ox, oy, g) => drawBoutonniere(c, ox, oy, g)),
     sheet(A, (c, ox, oy, g) => drawGroomHair(c, ox, oy, g)),
   ];
   for (const layer of layers) out.blit(layer, 0, 0);
