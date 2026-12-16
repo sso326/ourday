@@ -2,32 +2,45 @@
  * What the React garden screen needs from the game view. The Phaser
  * implementation lives in garden-scene.ts and is loaded lazily, so screen tests
  * (jsdom) can pass a fake without loading the engine.
+ *
+ * The view comes in two variants (view-variant.ts): the guest app's, and the venue
+ * screen's (U6 BR3.3) with no own avatar, a fixed whole-garden camera and no walking.
  */
 import type { Tile } from '@contracts/garden-map';
 import type { Position } from '@contracts/garden-realtime';
-import type { GardenLayerHost, GardenTapResult } from '@contracts/guest-app-slots';
+import type { GardenTapResult } from '@contracts/guest-app-slots';
 import type { GuestProfile } from '@contracts/guest-identity';
 import type { BootAsset } from '../boot';
+import type { LayerHostHandle } from './layer-host';
 import type { RemoteGuest } from './remote-guests';
+import type { GardenVariant } from './view-variant';
+
+export type { LayerHostHandle } from './layer-host';
+export {
+  cameraFor,
+  fitWholeGardenZoom,
+  GARDEN_VARIANTS,
+  GUEST_ZOOM,
+  VARIANT_BEHAVIOUR,
+  type GardenVariant,
+} from './view-variant';
 
 export interface GardenViewportOptions {
-  readonly self: GuestProfile;
+  /** 'guest' when left out. */
+  readonly variant?: GardenVariant;
+  /** The own avatar; null on the venue screen, which has none. */
+  readonly self: GuestProfile | null;
   readonly approvedAssetIds: readonly string[];
   readonly assets: readonly BootAsset[];
-  /** Called by the walking avatar, already rate-limited (W3-2). */
+  /** Called by the walking avatar, already rate-limited (W3-2). Never called without one. */
   readonly onMove: (position: Position) => void;
-  /** First tap on the garden (hides "눌러서 움직여요", BR7.3). */
+  /** First tap on the garden (hides "눌러서 움직여요", BR7.3). Not called on the venue screen. */
   readonly onFirstTap: () => void;
-}
-
-/** A C4 layer host the view hands out; dispose() removes what it drew and stops it. */
-export interface LayerHostHandle extends GardenLayerHost {
-  dispose(): void;
 }
 
 export type TapInterceptor = (tile: Tile) => GardenTapResult;
 
-/** Where C4 garden layers draw and get taps (U4 flowers). */
+/** Where C4 garden layers draw and get taps (U4 flowers, U6 Festival). */
 export interface GardenLayerSurface {
   createHost(layerId: string): LayerHostHandle;
   /** Taps are offered here before the avatar walks; null removes it. */
@@ -39,7 +52,7 @@ export interface GardenViewport {
   addGuest(guest: RemoteGuest): void;
   moveGuest(guestId: string, position: Position): void;
   removeGuest(guestId: string): void;
-  /** Back to the arch (rejoin after OPENED_ELSEWHERE). */
+  /** Back to the arch (rejoin after OPENED_ELSEWHERE). Does nothing without an own avatar. */
   resetSelf(): void;
   destroy(): void;
   /**

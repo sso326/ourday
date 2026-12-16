@@ -3,6 +3,8 @@
  * Authorizers run in registration order and the first one that passes wins.
  * U1 registers the guest authorizer itself; it is C1 getGuestFromRequest.
  * Other Units (U6 venue screen) register through C3 registerChannelAuthorizer.
+ * Each socket path runs only the roles it accepts (garden-socket.ts: /ws/garden guest,
+ * /admin/ws/garden venue; U6 functional design "공유 계약과 다른 폴더에 필요한 변경" 2).
  */
 import { err, ok, type Result } from '@contracts/common';
 import type { ChannelAuthorizer, ChannelGrant, ChannelRole } from '@contracts/garden-realtime';
@@ -22,8 +24,11 @@ interface Entry {
 export interface AuthorizerRegistry {
   /** C3 registerChannelAuthorizer. Errors: DUPLICATE_ROLE. */
   register(authorizer: ChannelAuthorizer): Result<void>;
-  /** Runs every authorizer in order; NOT_AUTHORIZED when none passes. Never throws. */
-  authorize(request: HttpRequest): Promise<Result<Authorization>>;
+  /**
+   * Runs the authorizers in order, only those for `roles` when given (every role when left
+   * out); NOT_AUTHORIZED when none passes or none is registered for those roles. Never throws.
+   */
+  authorize(request: HttpRequest, roles?: readonly ChannelRole[]): Promise<Result<Authorization>>;
 }
 
 export function createAuthorizerRegistry(identity: GuestIdentityApi): AuthorizerRegistry {
@@ -61,9 +66,10 @@ export function createAuthorizerRegistry(identity: GuestIdentityApi): Authorizer
       return ok(undefined);
     },
 
-    async authorize(request) {
+    async authorize(request, roles) {
       let retryable = false;
       for (const entry of entries) {
+        if (roles && !roles.includes(entry.role)) continue;
         try {
           const result = await entry.authorize(request);
           if (result.ok) return result;

@@ -16,6 +16,13 @@
  * - with `onLoadFailed`, no first sessionReady within 10 s, or a game view that
  *   cannot load, hands over to G8 (U2 BR1.6 c, d).
  * Without extensions the U1 behaviour is unchanged.
+ *
+ * C4 layer overlays get `{ gardenState }` (C4 change for U6) once the garden state is known:
+ * the one handed in, else the page's boot state. They are drawn again when it changes.
+ *
+ * Venue variant (U6 functional design [Q5] A, BR3.3; started by VenueGarden.tsx): no own
+ * avatar, a fixed whole-garden camera, no walking and no tap hint, connected to
+ * /admin/ws/garden. Other guests, C4 layers and realtime subscriptions work as for guests.
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
 import type { GardenState } from '@contracts/garden-state';
@@ -25,6 +32,7 @@ import type { Boot } from '../boot';
 import { COPY } from '../copy';
 import {
   connectGarden,
+  VENUE_SOCKET_PATH,
   type ConnectionEvent,
   type ConnectionOptions,
   type GardenConnection,
@@ -33,6 +41,7 @@ import { PieceBoundary } from '../shell/PieceBoundary';
 import type { SlotRegistry } from '../shell/slots';
 import { attachGardenLayers, deliverToSubscriptions, signalCatchUp } from './garden-pieces';
 import { RemoteGuests } from './remote-guests';
+import type { GardenVariant } from './view-variant';
 import { loadPhaserViewport, type GardenViewport, type GardenViewportFactory } from './viewport';
 
 /** U2 BR1.6 d: the first connection must open within 10 s. */
@@ -69,7 +78,10 @@ export interface GardenExtensions {
 
 export interface GardenScreenProps {
   readonly boot: Boot;
-  readonly self: GuestProfile;
+  /** The guest; null only in the venue variant, which has no own avatar. */
+  readonly self: GuestProfile | null;
+  /** 'guest' when left out. */
+  readonly variant?: GardenVariant;
   readonly firstVisit: boolean;
   readonly adjustedSlots: readonly string[];
   readonly slots: SlotRegistry;
@@ -87,20 +99,22 @@ export interface GardenScreenProps {
 export function GardenScreen({
   boot,
   self,
+  variant = 'guest',
   firstVisit,
   adjustedSlots,
   slots,
   onGardenState,
   viewportFactory = loadPhaserViewport,
   connectionOptions,
-  reload = () => window.location.assign('/garden'),
+  reload = () => window.location.assign(variant === 'venue' ? '/admin/venue' : '/garden'),
   gardenState = null,
   extensions,
   onLoadFailed,
 }: GardenScreenProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewport = useRef<GardenViewport | null>(null);
-  const [showHint, setShowHint] = useState(firstVisit);
+  const venue = variant === 'venue';
+  const [showHint, setShowHint] = useState(firstVisit && !venue);
   const [openedElsewhere, setOpenedElsewhere] = useState(false);
   const [gardenFull, setGardenFull] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -124,11 +138,12 @@ export function GardenScreen({
   useEffect(() => {
     if (openedElsewhere || gardenFull) return;
     const reconnect = reconnectRef.current;
-    const remote = new RemoteGuests(self.guestId);
+    const selfId = venue ? null : (self?.guestId ?? null);
+    const remote = new RemoteGuests(selfId);
     let cancelled = false;
     let pending: ConnectionEvent[] = [];
     let detachLayers: () => void = () => undefined;
-    slots.setSession({ guestId: self.guestId, connected: false });
+    slots.setSession({ guestId: selfId, connected: false });
     let connection: GardenConnection | null = null;
     let connectionId = 0;
     let opened = false;
@@ -165,14 +180,14 @@ export function GardenScreen({
     const handlerFor = (id: number) => (event: ConnectionEvent) => {
       if (cancelled || id !== connectionId) return; // a connection we already replaced
       if (event.type === 'closed') {
-        slots.setSession({ guestId: self.guestId, connected: false });
+        slots.setSession({ guestId: selfId, connected: false });
         if (event.reason === 'OPENED_ELSEWHERE') setOpenedElsewhere(true);
         else if (event.reason === 'GARDEN_FULL' && GardenFull) setGardenFull(true);
         else reload();
         return;
       }
       if (event.type === 'dropped') {
-        slots.setSession({ guestId: self.guestId, connected: false });
+        slots.setSession({ guestId: selfId, connected: false });
         if (reconnect) reconnect.dropped();
         // Without U2 the chip only says the connection is gone.
         else slots.setStatusChip('disconnected');
@@ -183,7 +198,7 @@ export function GardenScreen({
         if (firstOpenTimer !== null) clearTimeout(firstOpenTimer);
         if (event.gardenState) onGardenState(() => event.gardenState);
         slots.setStatusChip('connected');
-        slots.setSession({ guestId: self.guestId, connected: true });
+        slots.setSession({ guestId: selfId, connected: true });
         readyCount.current += 1;
         // A sessionReady after the first is a reconnect: pieces catch up (C3).
         if (readyCount.current > 1) signalCatchUp(slots.getSnapshot().realtimeSubscriptions);
@@ -195,7 +210,11 @@ export function GardenScreen({
     const open = () => {
       connection?.close();
       connectionId += 1;
-      connection = connectGarden(handlerFor(connectionId), connectionOptions);
+      // The venue screen uses its own path, where only the venue check runs (BR3.2).
+      connection = connectGarden(
+        handlerFor(connectionId),
+        venue ? { path: VENUE_SOCKET_PATH, ...connectionOptions } : connectionOptions,
+      );
     };
     reconnectNow.current = () => {
       if (!cancelled) open();
@@ -211,7 +230,8 @@ export function GardenScreen({
     const element = container.current;
     if (element) {
       viewportFactory(element, {
-        self,
+        variant,
+        self: venue ? null : self,
         approvedAssetIds: boot.avatars.approvedAssetIds,
         assets: boot.assets,
         // While reconnecting the own avatar still moves; nothing is sent (U2 BR7.1).
@@ -251,6 +271,8 @@ export function GardenScreen({
   }, [attempt, openedElsewhere, gardenFull]);
 
   const ReconnectView = reconnectRef.current?.View;
+  // Overlays need a garden state; until one is known (no boot state yet) they wait.
+  const overlayState = gardenState ?? boot.gardenState;
 
   useEffect(() => {
     // C3 catch-up rule: coming back to the app re-reads full state in the pieces.
@@ -271,14 +293,15 @@ export function GardenScreen({
         aria-label={COPY.gardenName}
         role="application"
       />
-      {gardenLayers.map((layer) => {
-        const Overlay = layer.overlay;
-        return Overlay ? (
-          <PieceBoundary key={layer.id} name={`garden layer ${layer.id} overlay`}>
-            <Overlay />
-          </PieceBoundary>
-        ) : null;
-      })}
+      {overlayState &&
+        gardenLayers.map((layer) => {
+          const Overlay = layer.overlay;
+          return Overlay ? (
+            <PieceBoundary key={layer.id} name={`garden layer ${layer.id} overlay`}>
+              <Overlay gardenState={overlayState} />
+            </PieceBoundary>
+          ) : null;
+        })}
       {viewFailed && (
         <p className="od-garden-notice" role="alert" data-testid="garden-view-failed">
           {COPY.viewFailed}

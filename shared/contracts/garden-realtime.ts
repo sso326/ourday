@@ -10,6 +10,15 @@
  *   only (U3 functional-spec "공유 계약에 필요한 변경"); the other person reviews it.
  * - Message text length written down: 1 to 60 visible characters (U4 BR3.1, agreed
  *   2026-12-14, U4 functional design Q1, Q6). Comment only; shapes and checks unchanged.
+ * - Catch-up rule gains one exception for the U6 venue screen (U6 functional design [Q7] A,
+ *   "공유 계약과 다른 폴더에 필요한 변경" 4). Comment only; shapes unchanged.
+ *
+ * Catch-up rule (contract-summary [Q6]): a receiver that may have missed a message re-reads
+ * its full state after a reconnect (every sessionReady after the first) and when the app
+ * becomes visible again. Nobody re-reads on a timer, with one exception: the venue screen
+ * (role venue) re-reads the garden state each time one round of the celebration frame ends,
+ * so a missed gardenStateChanged is caught at the latest one round later (U6 BR3.5). Guest
+ * screens still never poll.
  */
 import { z } from 'zod';
 import { modeSchema, ok, err, type GuestId, type Result } from './common';

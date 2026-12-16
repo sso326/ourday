@@ -24,13 +24,14 @@ export type RemoteChange =
 export class RemoteGuests {
   private readonly guests = new Map<string, RemoteGuest>();
 
-  constructor(private readonly selfId: string) {}
+  /** `selfId` null (the venue screen) keeps every guest. */
+  constructor(private readonly selfId: string | null) {}
 
   list(): RemoteGuest[] {
     return [...this.guests.values()];
   }
 
-  /** Everyone in the snapshot except me. */
+  /** Everyone in the snapshot except me (everyone when there is no me). */
   reset(snapshot: PresenceSnapshot, seq: number): RemoteChange {
     this.guests.clear();
     for (const g of snapshot.guests) {
