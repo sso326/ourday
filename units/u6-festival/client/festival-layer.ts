@@ -1,0 +1,185 @@
+/**
+ * The Festival garden layer's state, outside React (rules.md BR2.1 to BR2.6;
+ * frontend-components FestivalLayer):
+ *
+ * - It follows the garden mode the overlay is given (C4 GardenOverlayProps). Festival
+ *   draws the art and starts the frame; any other mode clears both (GAR-008 shows again).
+ * - The welcome shows once per Festival start on this screen (kept per tab), then the
+ *   frame plays; the list is read already while the welcome shows.
+ * - The bloom scene plays only on a screen that watched the start, with all stages
+ *   approved and without reduced motion; otherwise the full bloom shows at once, and with
+ *   no approved full bloom nothing is drawn (BR2.5, BR2.6).
+ * - The couple stand on the grass left and right in front of the trunk when approved.
+ *
+ * The guest app and the venue screen use the same layer; the venue has no welcome.
+ */
+import type { GardenState } from '@contracts/garden-state';
+import type { GardenLayerHost, GardenTapHandler } from '@contracts/guest-app-slots';
+import { WELCOME_MS } from '../domain/festival-limits';
+import { bloomPlan, festivalVisible, welcomeDue } from '../domain/festival-scene';
+import type { AssetUrl } from './asset-url';
+import {
+  BRIDE_TILE,
+  GROOM_TILE,
+  PLUM_TRUNK_TILE,
+  type FestivalArtSlots,
+  type SpriteArt,
+} from './festival-art-slots';
+import type { FrameStore } from './frame-store';
+import type { FestivalTimers } from './timers';
+
+/** Where this tab remembers the last welcomed Festival (sessionStorage in the browser). */
+export interface WelcomeMemory {
+  get(): string | null;
+  set(value: string): void;
+}
+
+const WELCOME_KEY = 'ourday.festival.welcomed';
+
+export const sessionWelcomeMemory: WelcomeMemory = {
+  get() {
+    try {
+      return window.sessionStorage.getItem(WELCOME_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set(value) {
+    try {
+      window.sessionStorage.setItem(WELCOME_KEY, value);
+    } catch {
+      // Private mode without storage: the welcome may show again after a reload.
+    }
+  },
+};
+
+export interface FestivalLayerView {
+  readonly active: boolean;
+  readonly welcome: boolean;
+}
+
+export interface FestivalLayer {
+  getView(): FestivalLayerView;
+  subscribe(listener: () => void): () => void;
+  setGardenState(state: GardenState): void;
+  closeWelcome(): void;
+  attach(host: GardenLayerHost): GardenTapHandler;
+  detach(): void;
+}
+
+export interface FestivalLayerOptions {
+  readonly art: FestivalArtSlots;
+  readonly assetUrl: AssetUrl;
+  /** The frame this layer starts and stops; null when something else drives it (venue). */
+  readonly store: FrameStore | null;
+  readonly timers: FestivalTimers;
+  readonly reducedMotion: () => boolean;
+  /** null: no welcome (the venue screen). */
+  readonly welcomeMemory: WelcomeMemory | null;
+}
+
+const passTap: GardenTapHandler = () => ({ handled: false, walk: true });
+
+export function createFestivalLayer(options: FestivalLayerOptions): FestivalLayer {
+  const { art, store, timers } = options;
+  const listeners = new Set<() => void>();
+  let view: FestivalLayerView = { active: false, welcome: false };
+  let host: GardenLayerHost | null = null;
+  let lastMode: GardenState['mode'] | null = null;
+  let cancelWelcome: (() => void) | null = null;
+  let bloomTimers: Array<() => void> = [];
+
+  const set = (next: Partial<FestivalLayerView>) => {
+    view = { ...view, ...next };
+    for (const listener of [...listeners]) listener();
+  };
+  const stopBloom = () => {
+    for (const cancel of bloomTimers) cancel();
+    bloomTimers = [];
+  };
+  const approved = (sprite: SpriteArt | null) =>
+    sprite !== null && options.assetUrl(sprite.asset) !== undefined;
+
+  function drawSprite(key: string, tile: { x: number; y: number }, sprite: SpriteArt | null) {
+    if (!host?.showLargeSprite || sprite === null) return;
+    host.showLargeSprite(key, tile, sprite.asset, sprite.frame, sprite.size);
+  }
+
+  function drawArt(watchedStart: boolean) {
+    if (host === null) return;
+    stopBloom();
+    const [bud, half, full] = art.bloomStages;
+    const plan = bloomPlan({
+      stagesApproved: [approved(bud), approved(half), approved(full)],
+      reducedMotion: options.reducedMotion(),
+      watchedStart,
+    });
+    if (plan.kind === 'full') drawSprite('bloom', PLUM_TRUNK_TILE, full);
+    if (plan.kind === 'scene') {
+      drawSprite('bloom', PLUM_TRUNK_TILE, bud);
+      bloomTimers = [
+        timers.schedule(() => drawSprite('bloom', PLUM_TRUNK_TILE, half), plan.stepMs),
+        timers.schedule(() => drawSprite('bloom', PLUM_TRUNK_TILE, full), plan.stepMs * 2),
+      ];
+    }
+    drawSprite('bride', BRIDE_TILE, art.bride);
+    drawSprite('groom', GROOM_TILE, art.groom);
+  }
+
+  function closeWelcome() {
+    cancelWelcome?.();
+    cancelWelcome = null;
+    if (!view.welcome) return;
+    set({ welcome: false });
+    if (view.active) store?.start();
+  }
+
+  function enter(state: GardenState) {
+    const watchedStart = lastMode === 'normal';
+    const key = state.modeChangedAt ?? 'festival';
+    const memory = options.welcomeMemory;
+    const welcome = memory !== null && welcomeDue(key, memory.get());
+    if (welcome) {
+      memory?.set(key);
+      cancelWelcome = timers.schedule(closeWelcome, WELCOME_MS);
+    }
+    set({ active: true, welcome });
+    if (welcome) store?.prefetch();
+    else store?.start();
+    drawArt(watchedStart);
+  }
+
+  function leave() {
+    cancelWelcome?.();
+    cancelWelcome = null;
+    stopBloom();
+    store?.stop();
+    host?.clear();
+    set({ active: false, welcome: false });
+  }
+
+  return {
+    getView: () => view,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    setGardenState(state) {
+      const festival = festivalVisible(state.mode);
+      if (festival && !view.active) enter(state);
+      else if (!festival && view.active) leave();
+      lastMode = state.mode;
+    },
+    closeWelcome,
+    attach(next) {
+      host = next;
+      // A rebuilt garden view gets the full bloom at once, never the scene again.
+      if (view.active) drawArt(false);
+      return passTap;
+    },
+    detach() {
+      stopBloom();
+      host = null;
+    },
+  };
+}

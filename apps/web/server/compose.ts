@@ -1,5 +1,5 @@
 /**
- * Puts U1, U3, U2, U4 and U5 together (composition only; no rules live here).
+ * Puts U1, U3, U2, U4, U5 and U6 together (composition only; no rules live here).
  *
  * - U3 owns the C2 garden state and checks the wedding info (BR3.3); U1 reads
  *   C2 through a late-bound reader, because U3 needs U1's C1, C3 and C10 first.
@@ -15,13 +15,19 @@
  *   and C5 column (사진) are registered with U3 like U4's. `photoStorage: null` puts
  *   U5 together off (no store configured); leaving `photoStorage` out does not
  *   compose U5 at all, which is what the U1 to U4 test servers do.
+ * - U6 is made after U5 with U1's C1 and C3, U3's C2 (reader and writer) and C6, U4's
+ *   C8 and U5's C9 (a reader answering STORAGE_UNAVAILABLE when U5 is off or left out).
+ *   It registers the venue check on C3. Leaving `festival` out does not compose U6 at
+ *   all, which is what the U1 to U5 test servers do (the U2 test registers its own venue
+ *   check).
  *
  * main.ts calls this for the real server; the U3 and U2 tests call it so they run
  * the same composition.
  */
 import type { FastifyInstance } from 'fastify';
-import { internalError } from '@contracts/common';
+import { err, internalError } from '@contracts/common';
 import type { GardenStateReader } from '@contracts/garden-state';
+import type { PhotosReader } from '@contracts/photos-read';
 import { parseAssetCatalog } from '../../../units/u1-first-slice/domain/avatar-catalog';
 import type { Clock } from '../../../units/u1-first-slice/server/clock';
 import type { Database } from '../../../units/u1-first-slice/server/db/database';
@@ -48,6 +54,27 @@ import {
   createU5ServerModule,
   type U5ServerModule,
 } from '../../../units/u5-photos/server/u5-server-module';
+import type { FestivalEnv } from '../../../units/u6-festival/domain/readiness';
+import {
+  createU6ServerModule,
+  type U6ServerModule,
+} from '../../../units/u6-festival/server/u6-server-module';
+
+/** C9 while U5 is off or left out: the frame then runs with messages only. */
+const photosOff: Pick<PhotosReader, 'listApprovedPhotos'> = {
+  listApprovedPhotos: async () => err('STORAGE_UNAVAILABLE', 'photos are off', true),
+};
+
+export interface FestivalComposeOptions {
+  /** FLY_APP_NAME and NODE_ENV (U6 BR5.2). Default: development. */
+  readonly env?: FestivalEnv;
+  /** Reads the approved asset list for the readiness. Default: answers `catalogJson`. */
+  readonly readCatalog?: () => Promise<unknown>;
+  /** The built venue.html; null or left out answers 503 on /admin/venue. */
+  readonly venuePageTemplate?: string | null;
+  /** Wait between readiness tries (tests record it). */
+  readonly wait?: (ms: number) => Promise<void>;
+}
 
 export interface ComposeOptions {
   readonly db: Database;
@@ -78,6 +105,8 @@ export interface ComposeOptions {
   readonly photoStorage?: PhotoStorage | null;
   /** Why `photoStorage` is null (photo-storage-config.ts); U5 logs it with storage_unconfigured. */
   readonly photoStorageOffReason?: string;
+  /** U6 (Festival, venue screen). Left out, U6 is not composed (U1 to U5 test servers). */
+  readonly festival?: FestivalComposeOptions;
 }
 
 export interface ComposedServer {
@@ -87,6 +116,8 @@ export interface ComposedServer {
   readonly u4: U4ServerModule;
   /** null when ComposeOptions.photoStorage was left out. */
   readonly u5: U5ServerModule | null;
+  /** null when ComposeOptions.festival was left out. */
+  readonly u6: U6ServerModule | null;
   registerRoutes(app: FastifyInstance): Promise<void>;
   /** Stops timers and realtime connections. Does not close the database. */
   close(): void;
@@ -103,6 +134,7 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
   let u3: U3ServerModule | null = null;
   let u4: U4ServerModule | null = null;
   let u5: U5ServerModule | null = null;
+  let u6: U6ServerModule | null = null;
   const gardenState: GardenStateReader = {
     getGardenState: async () =>
       u3 === null
@@ -183,6 +215,29 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
         ...optional('logger'),
       });
     }
+    // U6 reads the approved asset list at start (three retries); if it cannot, only the
+    // production Festival start is blocked.
+    if (options.festival !== undefined) {
+      const festival = options.festival;
+      u6 = await createU6ServerModule({
+        guests: u1.identity,
+        gardenState: u3.gardenState,
+        channel: u1.channel,
+        adminAccess: u3.adminAccess,
+        records: u4.recordsRead,
+        photos: u5?.photosRead ?? photosOff,
+        allowedOrigins: options.allowedOrigins,
+        env: festival.env ?? {},
+        readCatalog: festival.readCatalog ?? (async () => options.catalogJson),
+        venuePageTemplate: festival.venuePageTemplate ?? null,
+        approvedAssets: catalog.value.assets
+          .filter((a) => a.status === 'approved')
+          .map((a) => ({ id: a.id, path: a.path })),
+        ...(festival.wait === undefined ? {} : { wait: festival.wait }),
+        ...optional('clock'),
+        ...optional('logger'),
+      });
+    }
     const steps = [...u1.deletionSteps, u4.deletionStep, ...(u5 ? [u5.deletionStep] : [])];
     for (const step of steps) {
       const registered = u3.deletionRegistry.registerDeletionStep(step);
@@ -197,11 +252,13 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
     u3?.close();
     u4?.close();
     u5?.close();
+    u6?.close();
     throw error;
   }
   const ready = u3;
   const flowers = u4;
   const photos = u5;
+  const festival = u6;
   options.logger?.info(
     { event: 'deletion.steps_registered', steps: ready.registeredDeletionStepIds() },
     'deletion steps registered',
@@ -213,14 +270,17 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
     u2,
     u4: flowers,
     u5: photos,
+    u6: festival,
     async registerRoutes(app) {
       await u1.registerRoutes(app);
       await ready.registerRoutes(app);
       await u2.registerRoutes(app);
       await flowers.registerRoutes(app);
       await photos?.registerRoutes(app);
+      await festival?.registerRoutes(app);
     },
     close() {
+      festival?.close();
       photos?.close();
       flowers.close();
       ready.close();

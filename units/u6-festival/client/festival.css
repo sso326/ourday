@@ -1,0 +1,282 @@
+/*
+ * U6 guest Festival layer and venue screen. U1's design tokens (--od-*) only; no new
+ * colours. Pixel pictures stay pixelated; FES backgrounds are SVG and scale cleanly.
+ */
+
+.u6-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  color: var(--od-ink);
+  font-family: var(--od-font);
+}
+
+.u6-chip {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 12px;
+  /* Under U1's connection chip (z-index 10), which matters more when it shows. */
+  z-index: 9;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--od-paper);
+  border: 1px solid var(--od-border);
+  font-size: 14px;
+}
+
+.u6-welcome {
+  position: absolute;
+  top: calc(56px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, calc(100% - 2 * var(--od-gutter)));
+  min-height: 72px;
+  padding: 20px 24px;
+  border: 1px solid var(--od-border);
+  border-radius: var(--od-radius-card);
+  background-color: var(--od-paper);
+  background-size: 100% 100%;
+  color: var(--od-ink);
+  font: 600 17px/1.5 var(--od-font);
+  text-align: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.u6-welcome[data-art='fes'] {
+  border: none;
+}
+
+.u6-frame {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.u6-frame-guest {
+  /* Above the action dock (44px buttons, 16px from the bottom). */
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  width: min(420px, calc(100% - 2 * var(--od-gutter)));
+}
+
+.u6-frame-card {
+  border: 1px solid var(--od-border);
+  border-radius: var(--od-radius-card);
+  background: var(--od-paper);
+  overflow: hidden;
+}
+
+.u6-frame-turn {
+  animation: u6-frame-in 0.4s ease-out;
+}
+
+@keyframes u6-frame-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.u6-frame-message {
+  padding: 24px 28px 20px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.u6-frame-text {
+  margin: 0;
+  font: 500 18px/1.6 var(--od-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.u6-frame-author {
+  margin: 8px 0 0;
+  color: var(--od-muted);
+  font-size: 15px;
+  text-align: right;
+}
+
+.u6-frame-photo {
+  position: relative;
+  margin: 0;
+  padding: 12px;
+}
+
+.u6-frame-image {
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--od-line);
+}
+
+/* FES-003 is laid over the photo; its window is transparent. */
+.u6-frame-photo-a,
+.u6-frame-photo-b {
+  padding: 24px 24px 12px;
+}
+
+.u6-frame-photo-b {
+  padding: 14px 14px 0;
+}
+
+.u6-frame-photo-b .u6-frame-author {
+  height: 56px;
+  margin: 0;
+  line-height: 56px;
+  text-align: center;
+}
+
+.u6-frame-mat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.u6-frame-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.u6-frame-pause {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--od-border);
+  border-radius: var(--od-radius-button);
+  background: var(--od-paper);
+  color: var(--od-ink);
+  font: 600 15px/1.4 var(--od-font);
+}
+
+.u6-frame-pause:focus-visible {
+  outline: 3px solid var(--od-forest);
+  outline-offset: 2px;
+}
+
+.u6-frame-position {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--od-paper);
+  font-size: 14px;
+}
+
+.u6-petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.u6-petal {
+  position: absolute;
+  top: -40px;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+  animation-name: u6-petal-fall, u6-petal-spin;
+  animation-iteration-count: infinite, infinite;
+  animation-timing-function: linear, steps(4);
+}
+
+@keyframes u6-petal-fall {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-60px, calc(100vh + 80px));
+  }
+}
+
+@keyframes u6-petal-spin {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: var(--u6-petal-sheet) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u6-frame-turn,
+  .u6-petal {
+    animation: none;
+  }
+}
+
+/* Venue screen (16:9, 1920 x 1080; text 34px and up, BR3.3). */
+
+.u6-venue {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  color: var(--od-ink);
+  font-family: var(--od-font);
+}
+
+.u6-frame-venue {
+  bottom: 48px;
+  width: min(1200px, calc(100% - 96px));
+}
+
+.u6-frame-venue .u6-frame-card {
+  border: 2px solid var(--od-forest-deep);
+  border-radius: 24px;
+}
+
+.u6-frame-venue .u6-frame-message {
+  padding: 40px 64px 32px;
+}
+
+.u6-frame-venue .u6-frame-text {
+  font-size: 40px;
+  line-height: 1.5;
+}
+
+.u6-frame-venue .u6-frame-author {
+  font-size: 34px;
+}
+
+.u6-frame-venue .u6-frame-image {
+  max-height: 52vh;
+}
+
+.u6-venue-card {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 32px 64px;
+  border: 2px solid var(--od-forest-deep);
+  border-radius: 24px;
+  background: var(--od-paper);
+  font: 600 44px/1.4 var(--od-font);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.u6-venue-locked {
+  pointer-events: auto;
+}
+
+.u6-venue-locked a {
+  display: block;
+  margin-top: 12px;
+  color: var(--od-forest-deep);
+  font-size: 34px;
+}

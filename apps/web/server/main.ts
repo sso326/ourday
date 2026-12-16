@@ -22,6 +22,10 @@
  *   NODE_ENV               "production" (set by the Dockerfile for both Fly apps) marks a
  *                          deployed environment: PHOTO_STORAGE=memory is refused there and
  *                          U5 starts off (photo-storage-config.ts).
+ *   FLY_APP_NAME           set by Fly.io; `ourday-preview` is preview, any other name is
+ *                          production (U6 BR5.2: production starts the Festival only with
+ *                          FES-001 to FES-003 approved). Unset with NODE_ENV not
+ *                          production is development.
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
@@ -160,6 +164,8 @@ async function main(): Promise<void> {
   if (!pageTemplate.includes(BOOT_PLACEHOLDER))
     throw new Error('built index.html has no boot placeholder');
   const adminPageTemplate = await readFile(join(publicDir, 'admin.html'), 'utf8');
+  // The venue screen page (U6); served only on /admin/venue after the admin check.
+  const venuePageTemplate = await readFile(join(publicDir, 'venue.html'), 'utf8');
 
   const app = Fastify({
     logger: {
@@ -196,6 +202,14 @@ async function main(): Promise<void> {
       logger: app.log,
       photoStorage: photos.storage,
       ...(photos.offReason ? { photoStorageOffReason: photos.offReason } : {}),
+      // U6 reads the approved asset list again at start (retries inside U6); a failed
+      // read only blocks the production Festival start.
+      festival: {
+        env: { FLY_APP_NAME: process.env.FLY_APP_NAME, NODE_ENV: process.env.NODE_ENV },
+        readCatalog: async () =>
+          JSON.parse(await readFile(join(here, 'asset-catalog.json'), 'utf8')) as unknown,
+        venuePageTemplate,
+      },
     });
   } catch (error) {
     await db.close().catch(() => undefined);
