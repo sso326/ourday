@@ -1,4 +1,4 @@
-// OUR DAY — Batch 04 Festival pixel kit generator (draft, not catalogued)
+// OUR DAY — Batch 04 Festival pixel kit generator (approved 2026-12-16)
 //
 // Draws the Festival pixel assets from code, with the same palette and branch
 // strokes as GAR-008 and the same avatar body as CHR-001 to CHR-007, so the
@@ -8,13 +8,13 @@
 //
 //   node scripts/assets/generate-festival-kit.mjs
 //
-// Draft files (proposed IDs; the project owners decide IDs and approval at the
-// Batch 04 review, and nothing here is in assets/asset-catalog.json yet):
-//   assets/pixel/garden/landmarks/couple-plum-bloom.png    GAR-009?  288 x 96, 3 frames of 96 x 96
-//   assets/pixel/garden/overlays/plum-petals-falling.png   GAR-010?   64 x 16, 4 frames of 16 x 16
-//   assets/pixel/garden/overlays/plum-petals-path.png      GAR-010?  128 x 32, 4 frames of 32 x 32
-//   assets/pixel/characters/couple/bride.png               CHR-008?  192 x 144, CHR-005 layout
-//   assets/pixel/characters/couple/groom.png               CHR-009?  192 x 144, CHR-005 layout
+// Files (approved by the project owners 2026-12-16 and registered in
+// assets/asset-catalog.json; changing one needs a new review and catalog update):
+//   assets/pixel/garden/landmarks/couple-plum-bloom.png    GAR-009   288 x 96, 3 frames of 96 x 96
+//   assets/pixel/garden/overlays/plum-petals-falling.png   GAR-010    64 x 16, 4 frames of 16 x 16
+//   assets/pixel/garden/overlays/plum-petals-path.png      GAR-010   128 x 32, 4 frames of 32 x 32
+//   assets/pixel/characters/couple/bride.png               CHR-008   192 x 144, CHR-005 layout
+//   assets/pixel/characters/couple/groom.png               CHR-009   192 x 144, CHR-005 layout
 // Review artifacts (not production assets):
 //   docs/asset-review/batch-04/*.png
 //   docs/asset-review/batch-04/drafts/groom-hair-<variant>.png   the groom hair variant not in groom.png
@@ -53,7 +53,7 @@ const REVIEW = "docs/asset-review/batch-04";
 const A = PROPORTIONS.A;
 
 // ---------------------------------------------------------------------------
-// GAR-009 (proposed) the couple's plum, three bloom stages: bud, half, full.
+// GAR-009 the couple's plum, three bloom stages: bud, half, full.
 // Same strokes, same blossom spots (the first picks of one seed) and the same
 // ground shadow as GAR-008; only the flowers grow. Frame 0 is GAR-008 itself.
 // ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ const bloom = new Canvas(PLUM * 3, PLUM);
 save("assets/pixel/garden/landmarks/couple-plum-bloom.png", bloom);
 
 // ---------------------------------------------------------------------------
-// GAR-010 (proposed) plum petals.
+// GAR-010 plum petals.
 // Falling: one petal turning over in four frames (face, tilt, edge, underside).
 // The face frame is round with a small dark notch, not a heart, so it is not
 // read as a reaction heart (INT-003).
@@ -185,7 +185,7 @@ for (let i = 0; i < 4; i++) pathSheet.blit(pathPetals(i), i * TILE, 0);
 save("assets/pixel/garden/overlays/plum-petals-path.png", pathSheet);
 
 // ---------------------------------------------------------------------------
-// The couple (CHR-008, CHR-009 proposed). Same body, proportions, frames and
+// The couple (CHR-008, CHR-009). Same body, proportions, frames and
 // foot anchor as the guests (CHR-001, CHR-005), so they move with the same
 // animation table. Composed into one 192 x 144 sheet each: the couple has one
 // fixed look, so there is nothing to layer at runtime.
@@ -308,7 +308,8 @@ const NAVY = ["#56617E", "#3B4560", "#2D354B", "#1D2233", "#151926"];
 //           with two shade strands running in toward that point.
 //   bowl:   바가지머리, a rounded cap with one straight hem: a straight fringe
 //           two rows above the eyes, cut level at the ears and the nape.
-const GROOM_HAIR = "inward";
+// Bowl cut chosen at the Batch 04 approval (2026-12-16).
+const GROOM_HAIR = "bowl";
 const GROOM_HAIR_VARIANTS = ["inward", "bowl"];
 const BROWN = HAIR["dark-brown"];
 

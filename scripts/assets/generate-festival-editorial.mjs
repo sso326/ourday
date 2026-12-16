@@ -23,7 +23,7 @@
 //   node scripts/assets/generate-festival-kit.mjs
 //   node scripts/assets/generate-festival-editorial.mjs
 //
-// Draft files (FES IDs from the guide; nothing here is in the catalog yet):
+// Files (FES IDs from the guide; approved 2026-12-16 and in the catalog):
 //   assets/editorial/festival/fes-001-welcome.svg              FES-001 welcome toast background
 //   assets/editorial/festival/fes-002-message-mobile.svg       FES-002 message background, phone portrait
 //   assets/editorial/festival/fes-002-message-landscape.svg    FES-002 message background, venue landscape
@@ -348,7 +348,7 @@ const PX = {
   pathReview: pngUri(`${REVIEW}/path-petals@4x.png`),
   fallingReview: pngUri(`${REVIEW}/petals-falling@6x.png`),
   hairVariants: pngUri(`${REVIEW}/groom-hair-variants.png`),
-  groomBowl: pngUri(`${REVIEW}/drafts/groom-hair-bowl.png`),
+  groomInward: pngUri(`${REVIEW}/drafts/groom-hair-inward.png`),
 };
 const FU = Object.fromEntries(Object.entries(fesSvg).map(([k, v]) => [k, svgUri(v)]));
 
@@ -361,12 +361,12 @@ const SAMPLE = {
 };
 
 const pixelRows = [
-  { label: "GAR-009 (제안) 두 사람의 매화 피는 단계", file: "assets/pixel/garden/landmarks/couple-plum-bloom.png", uri: PX.bloom, w: 288, h: 96, layout: "288 x 96. 96 x 96 세 칸: 봉오리(GAR-008과 같음), 반개, 만개" },
-  { label: "GAR-010 (제안) 흩날리는 매화 꽃잎", file: "assets/pixel/garden/overlays/plum-petals-falling.png", uri: PX.falling, w: 64, h: 16, layout: "64 x 16. 16 x 16 네 칸: 앞면, 기울임, 옆면, 뒷면" },
-  { label: "GAR-010 (제안) 길 위 매화 꽃잎", file: "assets/pixel/garden/overlays/plum-petals-path.png", uri: PX.path, w: 128, h: 32, layout: "128 x 32. 32 x 32 네 칸, 투명 배경, 꽃잎 5·7·10·13장" },
-  { label: "CHR-008 (제안) 신부", file: "assets/pixel/characters/couple/bride.png", uri: PX.bride, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치: 열 idle0, idle1, walk0~3 / 행 front, back, right (32 x 48). 피부 1" },
-  { label: "CHR-009 (제안) 신랑, 기본: 안으로 모은 가르마 앞머리", file: "assets/pixel/characters/couple/groom.png", uri: PX.groom, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치. 피부 2" },
-  { label: "신랑 다른 안: 바가지머리 (시안)", file: "docs/asset-review/batch-04/drafts/groom-hair-bowl.png", uri: PX.groomBowl, w: 192, h: 144, layout: "192 x 144. 머리만 다르고 나머지는 기본과 같음" },
+  { label: "GAR-009 두 사람의 매화 피는 단계", file: "assets/pixel/garden/landmarks/couple-plum-bloom.png", uri: PX.bloom, w: 288, h: 96, layout: "288 x 96. 96 x 96 세 칸: 봉오리(GAR-008과 같음), 반개, 만개" },
+  { label: "GAR-010 흩날리는 매화 꽃잎", file: "assets/pixel/garden/overlays/plum-petals-falling.png", uri: PX.falling, w: 64, h: 16, layout: "64 x 16. 16 x 16 네 칸: 앞면, 기울임, 옆면, 뒷면" },
+  { label: "GAR-010 길 위 매화 꽃잎", file: "assets/pixel/garden/overlays/plum-petals-path.png", uri: PX.path, w: 128, h: 32, layout: "128 x 32. 32 x 32 네 칸, 투명 배경, 꽃잎 5·7·10·13장" },
+  { label: "CHR-008 신부", file: "assets/pixel/characters/couple/bride.png", uri: PX.bride, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치: 열 idle0, idle1, walk0~3 / 행 front, back, right (32 x 48). 피부 1" },
+  { label: "CHR-009 신랑, 바가지머리", file: "assets/pixel/characters/couple/groom.png", uri: PX.groom, w: 192, h: 144, layout: "192 x 144. CHR-005와 같은 배치. 피부 2" },
+  { label: "신랑 고르지 않은 안: 안으로 모은 가르마 앞머리 (기록)", file: "docs/asset-review/batch-04/drafts/groom-hair-inward.png", uri: PX.groomInward, w: 192, h: 144, layout: "192 x 144. 머리만 다르고 나머지는 CHR-009와 같음" },
 ];
 
 const pixelSection = pixelRows
@@ -460,7 +460,7 @@ const html = `<!DOCTYPE html>
 </head>
 <body>
 <main>
-<p class="status">검수 대기 · 시안이며 아직 승인·카탈로그 등록 전</p>
+<p class="status">승인 · 2026-12-16 두 분 승인, 카탈로그 등록 (GAR-009, GAR-010, CHR-008, CHR-009, FES-001~003)</p>
 <h1>Batch 04 검수: Festival</h1>
 <p>결혼식 당일 Festival(G12, 큰 화면 V1)에 쓰는 그림입니다. 픽셀 그림(두 사람의 매화 피는 단계, 매화 꽃잎, 신부, 신랑)과 에디토리얼 그림(FES-001 환영 알림 배경, FES-002 메시지 배경, FES-003 사진 액자)을 한 페이지에 모았습니다. FES 화풍은 2026-12-16 두 분이 고른 <strong>선화 매화 가지</strong>입니다. 모든 그림은 페이지 안에 넣어 두어 저장소에서 바로 열어도 보입니다. 자세한 규격과 확인할 점은 같은 폴더의 <code>README.md</code>에 있습니다.</p>
 <p>메시지와 이름은 지어낸 예시입니다. 사진 자리에는 정원 검수 그림을 대신 넣었습니다. 메시지 글꼴은 편집 영역 후보(MaruBuri)를 지정했지만 웹폰트를 불러오지 않으므로, 그 글꼴이 없는 컴퓨터에서는 다른 명조로 보입니다.</p>
@@ -485,8 +485,8 @@ ${pixelSection}
 </div>
 <figure class="wide"><img src="${PX.sequence}" width="1408" height="512" alt="매화 세 단계를 나란히 놓은 그림"><figcaption><code>plum-bloom-sequence@4x.png</code> 봉오리(GAR-008), 반개, 만개</figcaption></figure>
 
-<h2 id="hair">4. 신랑 머리 두 가지 (2026-12-16 검수 수정)</h2>
-<p>두 줄 모두 왼쪽부터 신부(피부 1), 하객 프리셋 1(짧은 짙은 갈색 머리), 신랑 앞·뒤·오른쪽입니다. 윗줄이 기본으로 넣은 <strong>안으로 모은 가르마 앞머리</strong>, 아랫줄이 <strong>바가지머리</strong>입니다. 바가지머리 시트는 <code>drafts/groom-hair-bowl.png</code>에 있어 바꿔 쓸 수 있습니다.</p>
+<h2 id="hair">4. 신랑 머리 두 가지 (바가지머리 선택)</h2>
+<p>두 줄 모두 왼쪽부터 신부(피부 1), 하객 프리셋 1(짧은 짙은 갈색 머리), 신랑 앞·뒤·오른쪽입니다. 윗줄이 <strong>안으로 모은 가르마 앞머리</strong>, 아랫줄이 <strong>바가지머리</strong>입니다. 2026-12-16 승인 때 두 분이 <strong>바가지머리</strong>를 골라 CHR-009에 넣었습니다. 안으로 모은 앞머리 시트는 기록으로 <code>drafts/groom-hair-inward.png</code>에 남겼습니다.</p>
 <figure class="px">
   <div class="px-row"><img src="${PX.hairVariants}" width="216" height="144" alt="신랑 머리 두 가지, 실제 크기"><img src="${PX.hairVariants}" width="864" height="576" alt="신랑 머리 두 가지, 4배"></div>
   <figcaption>왼쪽 실제 크기(1x), 오른쪽 4배. <code>groom-hair-variants.png</code>, <code>groom-hair-variants@4x.png</code></figcaption>
