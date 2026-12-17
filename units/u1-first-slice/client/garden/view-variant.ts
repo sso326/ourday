@@ -85,8 +85,11 @@ export interface CameraDriver {
   followSelf(zoom: number): void;
   /** Stop following and hold this point in the middle of the screen at this zoom. */
   holdOn(centre: Position, zoom: number): void;
-  /** Stop following and move to this point (a short pan, or a jump when motion is reduced). */
-  moveTo(point: Position): void;
+  /**
+   * Stop following and move to this point at this zoom, inside the garden bounds (a short
+   * pan, or a jump when motion is reduced).
+   */
+  moveTo(point: Position, zoom: number): void;
   /** The screen size now, in px. */
   screen(): ScreenSize;
 }
@@ -94,12 +97,14 @@ export interface CameraDriver {
 /**
  * The guest variant's camera rules (U1, and C4 showWholeGarden for U7 BR2.2):
  * - it follows the own avatar at zoom 2;
- * - focus moves it to a point; the next step of the avatar brings the following back;
+ * - focus moves it to a point at zoom 2; the next step of the avatar brings back what was
+ *   shown before: the following, or the whole garden when that view is on;
  * - the whole-garden view holds the middle of the garden at the fitted zoom, fits again when
- *   the screen changes size, and ignores focus and walking until it is turned off.
+ *   the screen changes size, and ignores walking until it is turned off.
  */
 export class GuestCamera {
-  private following = false;
+  /** Holding a focused point until the avatar next steps. */
+  private focused = false;
   private whole = false;
   private currentZoom = GUEST_ZOOM;
 
@@ -121,37 +126,40 @@ export class GuestCamera {
   showWholeGarden(on: boolean): void {
     if (on === this.whole) return;
     this.whole = on;
-    if (on) this.holdWholeGarden();
+    this.showBase();
+  }
+
+  /** The screen changed size: fit the whole garden again when it is on the screen. */
+  resized(): void {
+    if (this.whole && !this.focused) this.holdWholeGarden();
+  }
+
+  /** Move to a point at zoom 2 (C4 focusTile), also from the whole-garden view (U7 BR2.2). */
+  focus(point: Position): void {
+    this.focused = true;
+    this.currentZoom = GUEST_ZOOM;
+    this.driver.moveTo(point, GUEST_ZOOM);
+  }
+
+  /** The own avatar takes a step: a focused point gives way to what was shown before it. */
+  selfWalking(): void {
+    if (this.focused) this.showBase();
+  }
+
+  private showBase(): void {
+    if (this.whole) this.holdWholeGarden();
     else this.follow();
   }
 
-  /** The screen changed size: fit the whole garden again when it is shown. */
-  resized(): void {
-    if (this.whole) this.holdWholeGarden();
-  }
-
-  /** Move to a point (C4 focusTile). Nothing while the whole garden is shown. */
-  focus(point: Position): void {
-    if (this.whole) return;
-    this.following = false;
-    this.driver.moveTo(point);
-  }
-
-  /** The own avatar takes a step: follow it again unless the whole garden is shown. */
-  selfWalking(): void {
-    if (this.whole || this.following) return;
-    this.follow();
-  }
-
   private follow(): void {
-    this.following = true;
+    this.focused = false;
     this.currentZoom = GUEST_ZOOM;
     this.driver.followSelf(GUEST_ZOOM);
   }
 
   private holdWholeGarden(): void {
     const { width, height } = this.driver.screen();
-    this.following = false;
+    this.focused = false;
     this.currentZoom = wholeGardenFitZoom(width, height);
     this.driver.holdOn(GARDEN_CENTRE, this.currentZoom);
   }

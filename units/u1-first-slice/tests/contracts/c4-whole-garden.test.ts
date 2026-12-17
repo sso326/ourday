@@ -28,7 +28,7 @@ const PHONE: ScreenSize = { width: 390, height: 844 };
 type CameraCall =
   | { readonly kind: 'follow'; readonly zoom: number }
   | { readonly kind: 'hold'; readonly centre: Position; readonly zoom: number }
-  | { readonly kind: 'move'; readonly point: Position };
+  | { readonly kind: 'move'; readonly point: Position; readonly zoom: number };
 
 /** A camera driver that records what it was told and has a screen size the test can change. */
 function recordingDriver(screen: ScreenSize = PHONE) {
@@ -37,7 +37,7 @@ function recordingDriver(screen: ScreenSize = PHONE) {
   const driver: CameraDriver = {
     followSelf: (zoom) => void calls.push({ kind: 'follow', zoom }),
     holdOn: (centre, zoom) => void calls.push({ kind: 'hold', centre, zoom }),
-    moveTo: (point) => void calls.push({ kind: 'move', point }),
+    moveTo: (point, zoom) => void calls.push({ kind: 'move', point, zoom }),
     screen: () => size,
   };
   return {
@@ -158,19 +158,62 @@ describe('C4 GardenLayerHost.showWholeGarden', () => {
     expect(g.camera.isWholeGarden()).toBe(true);
   });
 
-  it('focusTile keeps the whole garden while on; after off it moves and the walk follows again', () => {
+  it('focusTile while off: moves there at zoom 2, and the walk follows again', () => {
+    const g = guestGarden();
+    g.host().focusTile({ x: 3, y: 3 });
+    expect(g.rec.last()).toEqual({
+      kind: 'move',
+      point: tileCenter({ x: 3, y: 3 }),
+      zoom: GUEST_ZOOM,
+    });
+    g.camera.selfWalking();
+    expect(g.rec.last()).toEqual({ kind: 'follow', zoom: GUEST_ZOOM });
+  });
+
+  it('focusTile while on: goes to the tile at zoom 2; the next step brings the whole garden back', () => {
+    const g = guestGarden();
+    g.host().showWholeGarden(true);
+    const whole = g.rec.last();
+    g.host().focusTile({ x: 3, y: 3 });
+    expect(g.rec.last()).toEqual({
+      kind: 'move',
+      point: tileCenter({ x: 3, y: 3 }),
+      zoom: GUEST_ZOOM,
+    });
+    expect(g.camera.zoom()).toBe(GUEST_ZOOM);
+    // The whole-garden view is still the one to come back to, so its button keeps its name.
+    expect(g.camera.isWholeGarden()).toBe(true);
+
+    g.camera.selfWalking();
+    expect(g.rec.last()).toEqual(whole);
+    const after = g.rec.calls.length;
+    g.camera.selfWalking();
+    expect(g.rec.calls).toHaveLength(after);
+  });
+
+  it('turning the whole garden off from a focused tile follows the avatar', () => {
     const g = guestGarden();
     const host = g.host();
     host.showWholeGarden(true);
-    const before = g.rec.calls.length;
     host.focusTile({ x: 3, y: 3 });
-    expect(g.rec.calls).toHaveLength(before);
-
     host.showWholeGarden(false);
-    host.focusTile({ x: 3, y: 3 });
-    expect(g.rec.last()).toEqual({ kind: 'move', point: tileCenter({ x: 3, y: 3 }) });
-    g.camera.selfWalking();
     expect(g.rec.last()).toEqual({ kind: 'follow', zoom: GUEST_ZOOM });
+  });
+
+  it('the screen turning does not pull the camera off a focused tile', () => {
+    const g = guestGarden();
+    g.host().showWholeGarden(true);
+    g.host().focusTile({ x: 3, y: 3 });
+    const before = g.rec.calls.length;
+    g.rec.resize({ width: 844, height: 390 });
+    g.camera.resized();
+    expect(g.rec.calls).toHaveLength(before);
+    g.camera.selfWalking();
+    expect(g.rec.last()).toEqual({
+      kind: 'hold',
+      centre: CENTRE,
+      zoom: wholeGardenFitZoom(844, 390),
+    });
   });
 
   it('a canvas without a guest camera (the venue screen) ignores it', () => {
