@@ -4,8 +4,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { GARDEN_MAP } from '@contracts/garden-map';
 import type { GardenOverlayProps } from '@contracts/guest-app-slots';
-import { FESTIVAL_ART, type FestivalArtSlots } from '../../client/festival-art-slots';
+import {
+  FESTIVAL_ART,
+  pathPetalTiles,
+  type FestivalArtSlots,
+} from '../../client/festival-art-slots';
 import { registerU6GuestPieces } from '../../client/register-guest-pieces';
 import { EMPTY_ART, FULL_ONLY_ART } from './art-slots';
 import { createFakeFestivalApi, FakeTimers, message, noShuffle, photo, settle } from './fake-api';
@@ -110,12 +115,54 @@ describe('FestivalLayer', () => {
       ['GAR-009', 1],
       ['GAR-009', 2],
     ]);
-    expect(bloom[0]?.tile).toEqual({ x: 18, y: 9 });
-    expect(t.host.drawn.get('bride')).toMatchObject({ asset: 'CHR-008', tile: { x: 17, y: 10 } });
-    expect(t.host.drawn.get('groom')).toMatchObject({ asset: 'CHR-009', tile: { x: 19, y: 10 } });
-    // GAR-010 path petals are a folder file: C4 showSprite cannot draw it (see README).
-    expect(t.host.history.some((s) => s.asset === 'GAR-010')).toBe(false);
+    // On the shared map's plum trunk (M), so the bloom covers GAR-008.
+    expect(bloom[0]?.tile).toEqual(GARDEN_MAP.plumTrunk);
+    expect(GARDEN_MAP.plumTrunk).toEqual({ x: 17, y: 9 });
+    expect(t.host.drawn.get('bride')).toMatchObject({ asset: 'CHR-008', tile: { x: 16, y: 10 } });
+    expect(t.host.drawn.get('groom')).toMatchObject({ asset: 'CHR-009', tile: { x: 18, y: 10 } });
     expect(screen.getByTestId('celebration-frame').getAttribute('data-art')).toBe('fes');
+  });
+
+  it('lays GAR-010 path petals on the path tiles with the C4 file value, and takes them away at the end', async () => {
+    const t = setup({ art: FESTIVAL_ART, welcomed: FESTIVAL.modeChangedAt });
+    const view = await startFestival(t);
+    const petals = [...t.host.drawn.values()].filter((s) => s.key.startsWith('petals:'));
+    expect(petals.length).toBe(pathPetalTiles().length);
+    expect(petals.length).toBeGreaterThan(50);
+    for (const sprite of petals) {
+      expect(sprite).toMatchObject({ asset: 'GAR-010', file: 'plum-petals-path.png' });
+      expect(GARDEN_MAP.rows[sprite.tile.y]?.[sprite.tile.x]).toBe('=');
+      expect(sprite.frame).toBeGreaterThanOrEqual(0);
+      expect(sprite.frame).toBeLessThan(4);
+    }
+    // Tiles hidden behind tall sprites get none.
+    const covered = new Set(GARDEN_MAP.coveredTiles.map((c) => `${c.x}-${c.y}`));
+    expect(petals.some((s) => covered.has(`${s.tile.x}-${s.tile.y}`))).toBe(false);
+
+    view.rerender(
+      <t.Overlay gardenState={{ ...NORMAL, festivalEndedAt: '2027-02-27T05:00:00.000Z' }} />,
+    );
+    await act(settle);
+    expect([...t.host.drawn.keys()].filter((k) => k.startsWith('petals:'))).toEqual([]);
+  });
+
+  it('a path petal slot that is empty, or not a 32 px sheet, lays no petals', async () => {
+    const empty = setup({
+      art: { ...FESTIVAL_ART, pathPetals: null },
+      welcomed: FESTIVAL.modeChangedAt,
+    });
+    await startFestival(empty);
+    expect(empty.host.history.some((s) => s.key.startsWith('petals:'))).toBe(false);
+    cleanup();
+    const wrongSize = setup({
+      art: {
+        ...FESTIVAL_ART,
+        pathPetals: { asset: 'GAR-010', file: 'plum-petals-path.png', frameSize: 16, frames: 4 },
+      },
+      welcomed: FESTIVAL.modeChangedAt,
+    });
+    await startFestival(wrongSize);
+    expect(wrongSize.host.history.some((s) => s.key.startsWith('petals:'))).toBe(false);
   });
 
   it('a screen that opens during the Festival gets the full bloom at once, no scene', async () => {

@@ -9,7 +9,9 @@ import type { ApprovedAsset } from '../asset-url';
 export const VENUE_BOOT_ELEMENT_ID = 'ourday-venue';
 
 const bootSchema = z.object({
-  assets: z.array(z.object({ id: z.string(), path: z.string() })),
+  assets: z.array(
+    z.object({ id: z.string(), path: z.string(), files: z.array(z.string()).optional() }),
+  ),
 });
 
 export function readVenueBoot(doc: Document): { assets: ApprovedAsset[] } {
@@ -17,7 +19,12 @@ export function readVenueBoot(doc: Document): { assets: ApprovedAsset[] } {
   if (!text) return { assets: [] };
   try {
     const parsed = bootSchema.safeParse(JSON.parse(text));
-    return parsed.success ? { assets: parsed.data.assets } : { assets: [] };
+    if (!parsed.success) return { assets: [] };
+    // A folder entry keeps its file list (C4 file rule); a single file has none.
+    const assets = parsed.data.assets.map(({ id, path, files }) =>
+      files === undefined ? { id, path } : { id, path, files },
+    );
+    return { assets };
   } catch {
     return { assets: [] };
   }

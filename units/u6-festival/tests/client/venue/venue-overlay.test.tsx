@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { GardenState } from '@contracts/garden-state';
 import { createU6VenuePieces } from '../../../client/venue/register-venue-pieces';
 import { readVenueBoot } from '../../../client/venue/venue-boot';
+import { assetUrlFrom } from '../../../client/asset-url';
 import { EMPTY_ART } from '../art-slots';
 import {
   createFakeVenueApi,
@@ -165,5 +166,24 @@ describe('VenueOverlay', () => {
     expect(readVenueBoot(document).assets.map((a) => a.id)).toEqual(['FES-001']);
     document.body.innerHTML = '<script id="ourday-venue" type="application/json">{oops</script>';
     expect(readVenueBoot(document)).toEqual({ assets: [] });
+  });
+
+  it('keeps a folder entry file list, and draws only listed files from it', () => {
+    document.body.innerHTML =
+      '<script id="ourday-venue" type="application/json">{"assets":[{"id":"GAR-010","path":"assets/pixel/garden/overlays/","files":["plum-petals-falling.png","plum-petals-path.png"]}]}</script>';
+    const { assets } = readVenueBoot(document);
+    expect(assets).toEqual([
+      {
+        id: 'GAR-010',
+        path: 'assets/pixel/garden/overlays/',
+        files: ['plum-petals-falling.png', 'plum-petals-path.png'],
+      },
+    ]);
+    const url = assetUrlFrom(assets);
+    expect(url('GAR-010', 'plum-petals-path.png')).toBe(
+      '/assets/pixel/garden/overlays/plum-petals-path.png',
+    );
+    expect(url('GAR-010', 'plum-petals-extra.png')).toBeUndefined();
+    expect(url('GAR-010')).toBeUndefined();
   });
 });

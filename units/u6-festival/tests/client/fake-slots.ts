@@ -86,6 +86,8 @@ export interface DrawnSprite {
   readonly asset: string;
   readonly frame: number;
   readonly size?: LargeSpriteSize;
+  /** The file of a folder entry (C4 `file`), e.g. GAR-010 plum-petals-path.png. */
+  readonly file?: string;
 }
 
 export interface FakeHost extends GardenLayerHost {
@@ -102,20 +104,26 @@ export function createFakeHost(
 ): FakeHost {
   const drawn = new Map<string, DrawnSprite>();
   const history: DrawnSprite[] = [];
+  // C4 file rule: a folder entry needs a file, a single-file entry takes none.
+  const drawable = (asset: string, file: string | undefined) => {
+    const path = approved[asset];
+    if (path === undefined) return false;
+    return path.endsWith('/') ? file !== undefined : file === undefined;
+  };
   const host: FakeHost = {
     drawn,
     history,
     clears: 0,
-    showSprite(key, tile, asset, frame) {
-      if (approved[asset] === undefined || approved[asset]?.endsWith('/')) return false;
-      const sprite = { key, tile, asset, frame };
+    showSprite(key, tile, asset, frame, file) {
+      if (!drawable(asset, file)) return false;
+      const sprite = { key, tile, asset, frame, ...(file === undefined ? {} : { file }) };
       drawn.set(key, sprite);
       history.push(sprite);
       return true;
     },
-    showLargeSprite(key, tile, asset, frame, size) {
-      if (approved[asset] === undefined || approved[asset]?.endsWith('/')) return false;
-      const sprite = { key, tile, asset, frame, size };
+    showLargeSprite(key, tile, asset, frame, size, file) {
+      if (!drawable(asset, file)) return false;
+      const sprite = { key, tile, asset, frame, size, ...(file === undefined ? {} : { file }) };
       drawn.set(key, sprite);
       history.push(sprite);
       return true;

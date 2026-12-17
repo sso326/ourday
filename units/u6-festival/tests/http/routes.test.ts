@@ -103,8 +103,16 @@ describe('U6 routes', () => {
     const boot = page.text.match(
       /<script id="ourday-venue" type="application\/json">([\s\S]*?)<\/script>/,
     );
-    const assets = (JSON.parse(boot?.[1] ?? '{}') as { assets: Array<{ id: string }> }).assets;
+    const assets = (
+      JSON.parse(boot?.[1] ?? '{}') as { assets: Array<{ id: string; files?: string[] }> }
+    ).assets;
     expect(assets.map((a) => a.id)).toEqual(expect.arrayContaining(['GAR-009', 'FES-001']));
+    // A folder entry carries its file list, so the screen draws only listed files (C4 file).
+    expect(assets.find((a) => a.id === 'GAR-010')?.files).toEqual([
+      'plum-petals-falling.png',
+      'plum-petals-path.png',
+    ]);
+    expect(assets.find((a) => a.id === 'GAR-009')?.files).toBeUndefined();
     expect(page.headers['x-frame-options']).toBe('DENY');
     expect(TEST_VENUE_PAGE).toContain('<!--ourday-venue-->');
   });

@@ -21,6 +21,8 @@ export const VENUE_BOOT_ELEMENT_ID = 'ourday-venue';
 export interface VenueAsset {
   readonly id: string;
   readonly path: string;
+  /** A folder entry's file names, so the screen draws only listed files (C4 file rule). */
+  readonly files?: readonly string[];
 }
 
 /** JSON that is safe inside a <script> element: no "</script>", no line separators. */

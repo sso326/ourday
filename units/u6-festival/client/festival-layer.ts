@@ -10,9 +10,11 @@
  *   approved and without reduced motion; otherwise the full bloom shows at once, and with
  *   no approved full bloom nothing is drawn (BR2.5, BR2.6).
  * - The couple stand on the grass left and right in front of the trunk when approved.
+ * - GAR-010 petals lie on every path tile (C4 showSprite with `file`); ending clears them too.
  *
  * The guest app and the venue screen use the same layer; the venue has no welcome.
  */
+import { TILE_SIZE } from '@contracts/garden-realtime';
 import type { GardenState } from '@contracts/garden-state';
 import type { GardenLayerHost, GardenTapHandler } from '@contracts/guest-app-slots';
 import { WELCOME_MS } from '../domain/festival-limits';
@@ -21,6 +23,8 @@ import type { AssetUrl } from './asset-url';
 import {
   BRIDE_TILE,
   GROOM_TILE,
+  pathPetalFrame,
+  pathPetalTiles,
   PLUM_TRUNK_TILE,
   type FestivalArtSlots,
   type SpriteArt,
@@ -124,6 +128,18 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
     }
     drawSprite('bride', BRIDE_TILE, art.bride);
     drawSprite('groom', GROOM_TILE, art.groom);
+    drawPathPetals();
+  }
+
+  /** GAR-010 petals on every path tile, with the C4 `file` value (32 px frames only). */
+  function drawPathPetals() {
+    const petals = art.pathPetals;
+    if (host === null || petals === null || petals.frameSize !== TILE_SIZE) return;
+    if (options.assetUrl(petals.asset, petals.file) === undefined) return;
+    for (const tile of pathPetalTiles()) {
+      const frame = pathPetalFrame(tile, petals.frames);
+      host.showSprite(`petals:${tile.x}-${tile.y}`, tile, petals.asset, frame, petals.file);
+    }
   }
 
   function closeWelcome() {

@@ -9,6 +9,7 @@
  * Batch 04 (approved 2026-12-16): GAR-009 bloom stages, GAR-010 petals, CHR-008 bride,
  * CHR-009 groom, FES-001 welcome, FES-002 message cards, FES-003 photo frames.
  */
+import { GARDEN_MAP, tileKey, type Tile } from '@contracts/garden-map';
 import type { AssetId, LargeSpriteSize } from '@contracts/guest-app-slots';
 
 /** One frame of a sprite sheet bigger than a tile, drawn with showLargeSprite. */
@@ -36,9 +37,9 @@ export interface FestivalArtSlots {
   /** Petals falling over the garden (screen overlay). */
   readonly fallingPetals: SheetArt | null;
   /**
-   * Petals lying on the path tiles. Kept in the table, but not drawn yet: C4 showSprite
-   * takes an asset id without a file, so a file of a folder entry (GAR-010) cannot be put
-   * on a tile. Needs a C4 change (file name for showSprite) agreed by both people.
+   * Petals lying on the path tiles: one 32 px frame per path tile, drawn with C4 showSprite
+   * and its `file` value (the U6 follow-up contract change, #24). A
+   * sheet whose frames are not 32 px is not drawn.
    */
   readonly pathPetals: SheetArt | null;
   readonly bride: SpriteArt | null;
@@ -91,8 +92,28 @@ export function artAssetIds(art: FestivalArtSlots): string[] {
   return [...new Set(ids.filter((id): id is string => id !== undefined))];
 }
 
-/** Where the couple and the bloom stand (garden-avatar.md O-5 leaves the tiles open). */
-export const PLUM_TRUNK_TILE = { x: 18, y: 9 } as const;
-/** The grass in front of the trunk, one tile left and right of it (decision, see README). */
-export const BRIDE_TILE = { x: 17, y: 10 } as const;
-export const GROOM_TILE = { x: 19, y: 10 } as const;
+/** The bloom stands on the shared map's plum trunk (M), so it covers GAR-008. */
+export const PLUM_TRUNK_TILE: Tile = GARDEN_MAP.plumTrunk;
+/**
+ * The couple stand on the grass in front of the trunk, one tile left and right of it
+ * (garden-avatar.md O-5 leaves the tiles open; decision, see README).
+ */
+export const BRIDE_TILE: Tile = { x: PLUM_TRUNK_TILE.x - 1, y: PLUM_TRUNK_TILE.y + 1 };
+export const GROOM_TILE: Tile = { x: PLUM_TRUNK_TILE.x + 1, y: PLUM_TRUNK_TILE.y + 1 };
+
+/** Every path tile (=) of the shared map that no tall sprite hides, row by row. */
+export function pathPetalTiles(): Tile[] {
+  const covered = new Set(GARDEN_MAP.coveredTiles.map(tileKey));
+  const tiles: Tile[] = [];
+  GARDEN_MAP.rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x += 1) {
+      if (row[x] === '=' && !covered.has(tileKey({ x, y }))) tiles.push({ x, y });
+    }
+  });
+  return tiles;
+}
+
+/** A fixed frame per tile, so the petals look scattered and stay put on a redraw. */
+export function pathPetalFrame(tile: Tile, frames: number): number {
+  return (tile.x * 7 + tile.y * 13) % frames;
+}

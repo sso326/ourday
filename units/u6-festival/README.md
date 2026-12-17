@@ -24,7 +24,7 @@ server/
 client/
   register-guest-pieces.ts  C4에 Festival 층과 실시간 구독을 등록하는 함수 하나
   festival-art-slots.ts     그림 자리표(아래 "그림 자리표")
-  festival-layer.ts         매화·신랑신부 그리기, 환영 알림, 들어오고 나가기
+  festival-layer.ts         매화·신랑신부·길 꽃잎 그리기, 환영 알림, 들어오고 나가기
   frame-store.ts            액자 재생(바퀴, 멈춤, 넘기기, 숨긴 메시지, 실패한 사진)
   FestivalOverlay.tsx       칩, 꽃잎, 환영 알림, 액자를 정원 위에 얹는다
   CelebrationFrame.tsx      축하 액자 카드(하객·큰 화면 두 모양)
@@ -41,8 +41,9 @@ tests/                      unit-test-instructions.md의 순서대로 돌린다
 - `assets/asset-catalog.json`에서 `status: approved`가 된 에셋만 자리에 넣는다. 승인 전이면 자리를 `null`(또는 빈 배열)로 둔다.
 - 빈 자리는 이렇게 보인다. 매화와 신랑신부는 그리지 않고, 꽃잎은 없고, 환영 알림과 액자는 Paper 카드로 보인다. 그래도 Festival은 동작한다.
 - 폴더로 등록된 에셋(GAR-010, FES-002, FES-003)은 `file`에 카탈로그 `files` 목록에 있는 파일 이름을 적는다.
-- 지금 채운 것: GAR-009(매화 3장면), GAR-010(떨어지는 꽃잎), CHR-008·CHR-009(신랑신부), FES-001(환영), FES-002(메시지 바탕 세로·가로), FES-003(사진 틀 a·b).
-- 길에 쌓인 꽃잎(GAR-010 `plum-petals-path.png`)은 자리만 있고 그리지 않는다. C4 `showSprite`가 폴더 안 파일을 고를 수 없기 때문이다. C4를 바꿀 때 함께 붙인다.
+- 지금 채운 것: GAR-009(매화 3장면), GAR-010(떨어지는 꽃잎, 길에 쌓인 꽃잎), CHR-008·CHR-009(신랑신부), FES-001(환영), FES-002(메시지 바탕 세로·가로), FES-003(사진 틀 a·b).
+- 매화는 공유 지도의 매화 줄기 칸(`GARDEN_MAP.plumTrunk`, 17·9)에 서고, 신랑신부는 그 앞 잔디 왼쪽·오른쪽 칸(16·10, 18·10)에 선다.
+- 길에 쌓인 꽃잎(GAR-010 `plum-petals-path.png`)은 키 큰 그림에 가리지 않은 길 칸마다 32px 한 장씩 C4 `showSprite`의 `file` 값으로 그린다. Festival이 끝나면 다른 그림과 함께 지운다.
 
 ## 환경과 운영 준비 상태
 
@@ -58,7 +59,7 @@ tests/                      unit-test-instructions.md의 순서대로 돌린다
 3. 브라우저를 전체 화면(가로)으로 둔다. 큰 화면은 30초마다 열려 있다는 신호를 보내고, 모드 탭에 "큰 화면 연결됨"이 뜬다.
 4. 관리자 로그인이 풀리면 큰 화면에 "다시 로그인"이 뜬다.
 
-큰 화면에는 U4의 꽃 층이 없다. U4 꽃 읽기가 하객 쿠키를 요구하기 때문이다(U4 후속 작업).
+큰 화면에는 U6 조각과 함께 U4의 큰 화면용 꽃 층이 올라간다(`apps/web/venue/main.tsx`). 꽃은 관리자 쿠키로 `/admin/api/flowers`에서 읽고 누름은 받지 않는다. 큰 화면 시작 데이터에는 폴더 에셋의 `files` 목록이 함께 실려, 목록에 있는 파일만 그린다.
 
 ## 로그 사건 이름
 

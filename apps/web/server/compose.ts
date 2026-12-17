@@ -232,7 +232,9 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
         venuePageTemplate: festival.venuePageTemplate ?? null,
         approvedAssets: catalog.value.assets
           .filter((a) => a.status === 'approved')
-          .map((a) => ({ id: a.id, path: a.path })),
+          .map((a) =>
+            a.files ? { id: a.id, path: a.path, files: a.files } : { id: a.id, path: a.path },
+          ),
         ...(festival.wait === undefined ? {} : { wait: festival.wait }),
         ...optional('clock'),
         ...optional('logger'),
