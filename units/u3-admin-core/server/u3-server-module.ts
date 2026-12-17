@@ -1,6 +1,6 @@
 /**
  * U3's server slice in one object: admin access (C6), garden state (C2 reader
- * and writer), deletion registry and run (C7), record-count columns (C5), the
+ * and writer), deletion registry, run and status read (C7), record-count columns (C5), the
  * admin routes, and the daily clean-up. apps/web composes it with U1.
  *
  * Start-up fails (throws) when the wedding info variables are invalid (BR3.3)
@@ -9,7 +9,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { GuestRecordCountRegistry } from '@contracts/admin-console-slots';
 import type { GardenChannelApi } from '@contracts/garden-realtime';
-import type { RunGuestDeletion } from '@contracts/guest-deletion';
+import type { GuestDeletionStatusReader, RunGuestDeletion } from '@contracts/guest-deletion';
 import type { GuestIdentityApi } from '@contracts/guest-identity';
 import type { PresenceReader } from '@contracts/presence-read';
 import { readWeddingInfo, type WeddingInfoEnv } from '../domain/wedding-info';
@@ -24,6 +24,7 @@ import { createOriginCheck } from './http/origin';
 import { errorFields, silentLogger, type ServerLogger } from './logger';
 import { createDeletionRecordRepository } from './retention/deletion-record-repository';
 import { createDeletionRegistry, type DeletionRegistry } from './retention/deletion-registry';
+import { createDeletionStatusReader } from './retention/deletion-status';
 import { createGuestDeletionRunner, toRunGuestDeletion } from './retention/guest-deletion';
 
 /** Finished sessions and stale lock records are removed once a day (BR1.6). */
@@ -55,6 +56,8 @@ export interface U3ServerModule {
   readonly gardenState: GardenOperations;
   readonly deletionRegistry: DeletionRegistry;
   readonly runGuestDeletion: RunGuestDeletion;
+  /** C7 status read of the latest "delete everything" run, for U7's admin API. */
+  readonly deletionStatus: GuestDeletionStatusReader;
   readonly recordCounts: GuestRecordCountRegistry;
   registeredDeletionStepIds(): string[];
   registerRoutes(app: FastifyInstance): Promise<void>;
@@ -139,6 +142,7 @@ export async function createU3ServerModule(
     gardenState,
     deletionRegistry,
     runGuestDeletion,
+    deletionStatus: createDeletionStatusReader(db),
     recordCounts,
     registeredDeletionStepIds: () => deletionRegistry.stepIds(),
     registerRoutes: (app) =>

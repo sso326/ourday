@@ -4,6 +4,8 @@
  * "확인을 기다리는 사진 n장" when the guest has pending photos (their pictures are
  * never shown, AC5.2.1); then the upload part, or "지금은 사진을 받지 않습니다"
  * while uploads are paused (BR7.2). A first read that fails shows "다시 시도".
+ * In Memory Garden the sheet is read only: the collection, without the upload part or the
+ * paused line (U7 BR2.3, [Q3] A).
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SheetProps } from '@contracts/guest-app-slots';
@@ -21,7 +23,8 @@ export interface PhotoSheetProps extends SheetProps {
 
 export function PhotoSheet({ store, icons, gardenState }: PhotoSheetProps) {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
-  const uploadsOpen = gardenState.photoUploadsOpen;
+  const readOnly = gardenState.mode === 'memory';
+  const uploadsOpen = gardenState.photoUploadsOpen && !readOnly;
 
   useEffect(() => {
     store.open(uploadsOpen);
@@ -65,13 +68,15 @@ export function PhotoSheet({ store, icons, gardenState }: PhotoSheetProps) {
           {COPY.myPending(state.myPendingCount)}
         </p>
       ) : null}
-      <UploadPanel
-        state={state.panel}
-        icons={icons}
-        onConsent={(given) => store.consent(given)}
-        onPick={(file) => void store.pick(file)}
-        onRetry={() => void store.retry()}
-      />
+      {readOnly ? null : (
+        <UploadPanel
+          state={state.panel}
+          icons={icons}
+          onConsent={(given) => store.consent(given)}
+          onPick={(file) => void store.pick(file)}
+          onRetry={() => void store.retry()}
+        />
+      )}
       {viewing ? <PhotoViewer photo={viewing} onClose={() => store.view(null)} /> : null}
     </div>
   );

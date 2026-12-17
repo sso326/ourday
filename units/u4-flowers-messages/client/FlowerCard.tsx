@@ -4,7 +4,8 @@
  * wraps inside the card (BR3.5, flowers.css). A hidden or missing message shows no
  * line. Realtime changes show at once while the card is open (W3 5).
  * The INT-002 tail is added only when approved (BR7.2); the card shows without it.
- * "메시지 고치기" / "메시지 붙이기" only on my flower while the garden takes writes.
+ * "메시지 고치기" / "메시지 붙이기" only on my flower while the garden takes writes; never in
+ * Memory Garden, which is read only (U7 BR2.3).
  */
 import { useEffect } from 'react';
 import type { SheetProps } from '@contracts/guest-app-slots';
@@ -32,6 +33,7 @@ export function FlowerCard(props: FlowerCardProps) {
   if (!flower) return null;
 
   const mine = flower.flowerId === state.myFlowerId;
+  const canWrite = state.writable && props.gardenState.mode !== 'memory';
   // Test or partial states may lack the wedding info; the wedding day is fixed (BR7.3).
   const weddingDate = props.gardenState.weddingInfo?.weddingDate || WEDDING_DATE;
 
@@ -60,7 +62,7 @@ export function FlowerCard(props: FlowerCardProps) {
         </p>
       )}
       <div className="u4-card-actions">
-        {mine && state.writable && (
+        {mine && canWrite && (
           <button
             type="button"
             className="od-pill-button"
