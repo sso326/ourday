@@ -1,4 +1,4 @@
-// OUR DAY — Batch 05 Memory Garden editorial assets (MEM-001, MEM-002, draft)
+// OUR DAY — Batch 05 Memory Garden editorial assets (MEM-001, MEM-002, approved 2026-12-17)
 //
 // Line-drawn plum style (선화 매화 가지), the style both owners chose for
 // FES-001 to FES-003: ink branches, Paper petals with a rose-deep edge, butter
@@ -11,8 +11,9 @@
 //
 //   node scripts/assets/generate-memory-editorial.mjs
 //
-// Files (draft: not for use in screens until both owners approve):
-//   assets/editorial/memory/mem-001-banner-ornament.svg   MEM-001 sprigs at both ends of the banner
+// Files (approved by both owners 2026-12-17 and in the catalog; changing one
+// needs a new review and catalog update):
+//   assets/editorial/memory/mem-001-banner-ornament.svg   MEM-001 plum branches along the full-width banner
 //   assets/editorial/memory/mem-002-farewell.svg          MEM-002 closed garden arch, petals left behind
 // Review artifacts (not production assets):
 //   docs/asset-review/batch-05/memory-garden.png
@@ -74,28 +75,51 @@ function petal(x, y, s, rot, flat = 1) {
 }
 
 // ---------------------------------------------------------------------------
-// MEM-001 banner ornament: one sprig at each end, the right one turned half a
-// circle (as FES-001 does), so the pair leans toward the words without being a
-// mirror copy. Drawn at its real size (54 x 34 px): scaling the Festival spray
-// down this far would thin its petals to a grey smudge. No viewBox and no
-// background: the banner plate and its edge are CSS.
+// MEM-001 banner ornament: the banner runs from screen edge to screen edge, and
+// one plum branch runs unbroken along its top, another along its bottom, so
+// the words sit between them. One 360px length of branch (a phone's width, so
+// the repeat does not show there) is laid end to end outward from the centre.
+// The bottom row is the same length turned half a circle and shifted, so the
+// rows are not a mirror pair. Everything is in px: a wider screen shows more
+// branch, never a stretched one. Copies are <use>, not <pattern>: a pattern
+// clips at its tile edge and can show a hairline there at fractional scales.
+// Each row keeps to its own BAND_ROW px. No viewBox and no background: the
+// banner plate and its edge lines are CSS.
 // ---------------------------------------------------------------------------
-const sprig = [
-  stroke("M -2 22 C 9 25 17 13 29 15 S 43 14 51 8", 1.7),
-  stroke("M 14 18 C 18 24 25 28 34 29", 1.2),
-  stroke("M 8 22 C 10 15 12 10 18 6", 1.2),
-  bud(51, 8),
-  bud(41, 14, 1.8),
-  bud(24, 25, 1.8),
-  blossom(28, 15, 6.4, 8),
-  blossom(18, 6, 4.8, 30, 0.9),
-  blossom(35, 29, 4.8, 14, 0.9),
+const BAND_STEP = 360;
+const BAND_ROW = 20;
+const BAND_COPIES = 8; // each side of the centre: covers screens up to 5760px
+
+const branch = [
+  // first and last handles line up, so the joint between copies is smooth
+  stroke("M 0 9 C 12 12.5 24 6 40 7 S 68 14 86 12.5 S 110 6 128 7 S 154 14 174 12 S 204 5.5 224 8 S 252 14.5 272 12 S 300 6 318 6.5 S 348 5.5 360 9", 1.7),
+  stroke("M 44 7.2 C 52 8 58 3.5 70 3.6", 1.2),
+  stroke("M 92 11.6 C 100 12 106 16.6 119 16.4", 1.2),
+  stroke("M 136 8.4 C 144 8 149 3.6 160 3.4", 1.2),
+  stroke("M 197 8.9 C 205 9.4 212 15.4 226 16.6", 1.2),
+  stroke("M 236 10 C 244 10 249 4.4 261 4", 1.2),
+  stroke("M 290 8.4 C 298 9 304 15.8 317 16", 1.2),
+  stroke("M 334 6.8 C 340 5.6 344 3 351 3", 1.1),
+  bud(70, 3.6), bud(58, 5.6, 1.7), bud(119, 16.4), bud(160, 3.4), bud(149, 5.2, 1.7), bud(226, 16.6), bud(213, 13.2, 1.7),
+  bud(261, 4), bud(317, 16), bud(351, 3, 1.7), bud(180, 11.2, 1.8),
+  blossom(26, 8.4, 6.4, 8), blossom(13, 12.6, 4.8, 30, 0.9), blossom(38, 13.4, 4.6, 14, 0.9),
+  blossom(100, 8.8, 5.6, 22, 0.9),
+  blossom(166, 11.8, 6, 40), blossom(128, 8, 4.4, 4, 0.9),
+  blossom(246, 12.4, 5.6, 16, 0.9),
+  blossom(302, 8.6, 6.4, 26), blossom(289, 12.8, 4.8, 50, 0.9), blossom(328, 7.4, 4.6, 12, 0.9),
 ].join("");
+
+const branchRow = (shift) => {
+  const out = [];
+  for (let i = -BAND_COPIES; i <= BAND_COPIES; i++) out.push(`<use href="#mem-001-branch" x="${i * BAND_STEP + shift}"/>`);
+  return out.join("");
+};
 
 const mem001 = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" role="img" aria-label="MEM-001 안내 띠 매화 가지 장식">
 <title>MEM-001 안내 띠 매화 가지 장식</title>
-<svg x="0" y="50%" overflow="visible"><g transform="translate(4 -17)">${sprig}</g></svg>
-<svg x="100%" y="50%" overflow="visible"><g transform="rotate(180) translate(4 -17)">${sprig}</g></svg>
+<defs><g id="mem-001-branch">${branch}</g></defs>
+<svg x="50%" y="0" overflow="visible">${branchRow(-BAND_STEP / 2)}</svg>
+<svg x="50%" y="100%" overflow="visible"><g transform="rotate(180)">${branchRow(-BAND_STEP / 2 + 64)}</g></svg>
 </svg>
 `;
 
@@ -267,6 +291,16 @@ const BANNER = "함께 가꾼 정원이 남아 있어요";
 const FAREWELL = "약속한 날이 지나 정원에 남은 이름과 꽃, 메시지, 사진을 모두 지웠어요. 함께해 주셔서 고맙습니다.";
 
 const banner = (art, extra = "") => `<p class="band${art ? " art" : ""}" ${extra}><span>${BANNER}</span></p>`;
+// A slice of the screen at a given width, the banner touching both of its sides.
+const screen = (width, extra = "") => `<div class="screen garden" style="width:${width}px">${banner(true, extra)}</div>`;
+// A wide screen drawn as one picture, so a phone can show the whole of it.
+const WIDE = 1024;
+const wide = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDE} 113" width="${WIDE}" height="113">
+<rect width="${WIDE}" height="113" fill="#A8B99A"/><rect y="24" width="${WIDE}" height="65" fill="${C.paper}"/>
+<path d="M 0 24.5 H ${WIDE} M 0 88.5 H ${WIDE}" stroke="${C.forestDeep}" stroke-width="1"/>
+<svg y="25" width="${WIDE}" height="63">${mem001.replace(/<title>.*<\/title>\n/, "")}</svg>
+<text x="${WIDE / 2}" y="62" text-anchor="middle" fill="${C.ink}" font-family="Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif" font-size="15" font-weight="600">${BANNER}</text>
+</svg>`;
 const phone = (art) => `
     <div class="phone garden">
       <span class="pill">청첩장 보기</span>
@@ -309,13 +343,14 @@ const html = `<!DOCTYPE html>
   figure { margin: 24px 0 0; max-width: 100%; }
   figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
   .row { display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: flex-start; }
-  .phone { position: relative; width: 360px; max-width: 100%; height: 640px; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); }
+  .phone { position: relative; width: 360px; max-width: 100%; height: 640px; overflow: hidden; border-radius: 16px; outline: 1px solid var(--line); }
   .garden { background: var(--garden) 50% 58% / 576px auto; image-rendering: pixelated; }
   .pill { position: absolute; top: 12px; right: 12px; padding: 10px 14px; border-radius: 999px; border: 2px solid var(--paper); background: var(--forest-deep); color: var(--paper); font: 600 14px/1.3 var(--sans); }
-  .band { position: relative; display: flex; align-items: center; justify-content: center; width: 336px; max-width: 100%; min-height: 48px; margin: 0; padding: 8px 64px; background: var(--paper); border: 1px solid var(--forest-deep); border-radius: 16px; font: 600 15px/1.4 var(--sans); text-align: center; text-wrap: balance; }
+  .band { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 0; padding: 8px 20px; background: var(--paper); border: solid var(--forest-deep); border-width: 1px 0; font: 600 15px/1.4 var(--sans); text-align: center; text-wrap: balance; }
+  .band.art { padding-block: 21px; }
   .band.art::before { content: ""; position: absolute; inset: 0; background: var(--ornament) 0 0 / 100% 100% no-repeat; }
   .band span { position: relative; }
-  .garden .band { position: absolute; top: 68px; left: 11px; width: calc(100% - 22px); }
+  .phone .band { position: absolute; top: 68px; left: 0; }
   .dock { position: absolute; left: 8px; right: 8px; bottom: 16px; display: flex; gap: 6px; justify-content: center; }
   .dock span { padding: 11px 13px; border: 2px solid var(--paper); border-radius: 12px; background: var(--forest-deep); color: var(--paper); font: 600 15px/1.2 var(--sans); white-space: nowrap; }
   .bye { display: flex; align-items: center; padding: 16px; background: var(--ivory); }
@@ -324,44 +359,52 @@ const html = `<!DOCTYPE html>
   .say { margin: 0; text-wrap: pretty; }
   .info { margin: 20px 0; font-weight: 600; }
   .link { display: block; padding: 11px 16px; border: 1px solid var(--border); border-radius: 12px; font-weight: 600; }
-  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .stack figure { margin: 0; }
+  .screen { max-width: 100%; padding: 20px 0; background-position: 50% 0; outline: 1px solid var(--line); }
+  .wide { display: block; width: 100%; height: auto; outline: 1px solid var(--line); }
+  /* On a phone the mock-up is the phone: it fills the real screen, so the banner meets both edges. */
+  @media (max-width: 440px) {
+    .bleed { margin-inline: -15px; }
+    .bleed figcaption { padding-inline: 15px; }
+    .row.bleed, .row.bleed figure { width: 100vw; }
+    .bleed .phone { width: 100%; border-radius: 0; }
+    .bleed .screen { margin-inline: auto; }
+  }
   .plain { display: block; width: 640px; max-width: 100%; height: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
 </style>
 </head>
 <body>
 <main>
-<p class="status">검수 대기 · 두 분이 승인하기 전에는 화면에 쓰지 않습니다</p>
+<p class="status">승인 · 2026-12-17 두 분 승인, 카탈로그 등록</p>
 <h1>Batch 05 검수: Memory Garden</h1>
-<p>결혼식 뒤에 쓸 그림 두 장의 초안입니다. 화풍은 Festival에서 두 분이 고른 선화 매화 가지를 그대로 이었습니다. 화면 속 버튼과 글은 자리를 보려고 흉내 낸 것이라 눌리지 않습니다.</p>
+<p>결혼식 뒤에 쓸 그림 두 장입니다. 화풍은 Festival에서 두 분이 고른 선화 매화 가지를 그대로 이었습니다. 화면 속 버튼과 글은 자리를 보려고 흉내 낸 것이라 눌리지 않습니다.</p>
 
-<h2>정해 주실 것</h2>
+<h2>정한 것</h2>
 <ul>
-  <li>MEM-001 안내 띠 장식을 쓸지</li>
-  <li>MEM-002 작별 그림을 쓸지</li>
-  <li>이미 승인한 정원 그림을 Memory Garden에서도 쓸지 (목록은 <code>README.md</code>)</li>
+  <li>MEM-001 안내 띠 장식: 화면 끝에서 끝까지 이어지는 모양으로 승인</li>
+  <li>MEM-002 작별 그림: 승인</li>
+  <li>이미 승인한 정원 그림을 Memory Garden에서도 씁니다 (목록은 <code>README.md</code>)</li>
 </ul>
 
 <h2>MEM-001 안내 띠 장식</h2>
-<p>결혼식 뒤 정원 위쪽에 놓는 안내 띠입니다. 정원에는 만개한 매화와 길 위 꽃잎이 그대로 남습니다.</p>
-<div class="row">
-  <figure>${phone(true)}<figcaption>장식 있음 (360 × 640)</figcaption></figure>
-  <figure>${phone(false)}<figcaption>장식 없음. 승인하지 않으면 이 모습입니다</figcaption></figure>
+<p>결혼식 뒤 정원 위쪽에 놓는 안내 띠입니다. 띠는 화면 왼쪽 끝에서 오른쪽 끝까지 이어지고 매화 가지가 끊기지 않고 글자 위아래를 감쌉니다. 정원에는 만개한 매화와 길 위 꽃잎이 그대로 남습니다.</p>
+<div class="row bleed">
+  <figure>${phone(true)}<figcaption>장식 있음</figcaption></figure>
+  <figure>${phone(false)}<figcaption>장식 없음 (비교용)</figcaption></figure>
 </div>
-<figure>
-  <div class="stack">
-    ${banner(true, 'style="width:298px"')}
-    ${banner(true, 'style="width:336px"')}
-    ${banner(true, 'style="width:298px;font-size:30px"')}
-    ${banner(true, 'style="width:520px"')}
-  </div>
-  <figcaption>위에서부터 화면 폭 320px, 360px, 320px에서 글자 200%, 넓은 화면. 띠가 길어져도 가지는 늘어나지 않습니다</figcaption>
-</figure>
+<div class="stack bleed" style="margin-top:32px">
+  <figure>${screen(320)}<figcaption>화면 폭 320px</figcaption></figure>
+  <figure>${screen(360)}<figcaption>화면 폭 360px</figcaption></figure>
+  <figure>${screen(320, 'style="font-size:30px"')}<figcaption>화면 폭 320px, 글자 200%</figcaption></figure>
+  <figure><img class="wide" src="${svgUri(wide)}" width="${WIDE}" height="113" alt="넓은 화면에서 안내 띠와 매화 가지가 양 끝까지 이어진 모습"><figcaption>넓은 화면(${WIDE}px) 전체를 한눈에 보이게 줄인 모습. 화면이 넓어져도 꽃은 늘어나지 않고 가지가 더 이어집니다</figcaption></figure>
+</div>
 
 <h2>MEM-002 작별 그림</h2>
 <p>보관 기한이 지난 뒤 정원 주소를 열면 나오는 화면입니다. 정원 문은 닫혔고, 매화는 거의 져서 꽃잎이 길에 남았습니다. 이름이나 글자는 넣지 않았습니다.</p>
 <div class="row">
   <figure>${farewell(true)}<figcaption>그림 있음 (360 × 640)</figcaption></figure>
-  <figure>${farewell(false)}<figcaption>그림 없음. 승인하지 않으면 이 모습입니다</figcaption></figure>
+  <figure>${farewell(false)}<figcaption>그림 없음 (비교용)</figcaption></figure>
 </div>
 <figure><img class="plain" src="${svgUri(mem002)}" width="640" height="480" alt="닫힌 정원 문과 아치, 길에 남은 매화 꽃잎을 그린 선화"><figcaption>크게 본 모습</figcaption></figure>
 </main>
