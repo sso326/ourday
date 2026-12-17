@@ -11,9 +11,9 @@
   "base_oid": "1ad4daec10264ef42478eba1e11047047305eb45",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u6-festival",
-  "predecessor_oid": "290eaff969a083e2948bee7d1fca91a1df3b7526",
+  "predecessor_oid": "d01dfcb42efadbac2d600b041429702e8be3dc57",
   "gate_rhythm": "unit-end",
   "audit_shard": "nx-306659-4c791f7d70e0.md",
-  "candidate_tree_oid": "189b71544353aef16d124a0f2f7bf739a04c340e",
-  "candidate_head_oid": "85f72293701c2cde3d177f7f9ddbf806d61bf15c"
+  "candidate_tree_oid": "974fd9f22d080e8c03ee549bc449971e70d7b348",
+  "candidate_head_oid": "f474f935ad40584f8444ce38fbddf45d1dfdc980"
 }
