@@ -2,8 +2,11 @@
  * The action-dock flower button (BR7.1, BR2.5, BR1.6). Pure: the screen passes what
  * it knows and shows what comes back.
  *
- * - No button when INT-001 is not approved or the garden is Memory Garden.
- * - A guest with a flower: "내 꽃 보기" (always pressable: it only opens the card).
+ * - No button when INT-001 is not approved.
+ * - A guest with a flower: "내 꽃 보기" (always pressable: it only opens the card), also in
+ *   Memory Garden, which is read only (U7 BR2.2, [Q2] A).
+ * - In Memory Garden a guest without a flower, or whose list has not arrived yet, has no
+ *   button: nothing can be planted any more.
  * - A guest without a flower: "꽃 심기";
  *   - while the flower list has not arrived yet (still loading, or the read failed,
  *     also when the flower feature is off, BR1.6), not pressable with the note
@@ -54,10 +57,11 @@ const blockedPlant = (note: string): FlowerButtonState => ({
 });
 
 export function flowerButtonState(input: FlowerButtonInput): FlowerButtonState {
-  if (!input.flowerApproved || input.mode === 'memory') return { kind: 'none' };
+  if (!input.flowerApproved) return { kind: 'none' };
   if (input.hasFlower) {
     return { kind: 'mine', label: FLOWER_BUTTON_LABELS.mine, disabled: false, note: null };
   }
+  if (input.mode === 'memory') return { kind: 'none' };
   if ((input.loadState ?? 'ready') !== 'ready') return blockedPlant(NOT_LOADED_NOTE);
   if (input.full) {
     return { kind: 'full', label: FLOWER_BUTTON_LABELS.full, disabled: true, note: null };

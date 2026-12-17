@@ -9,7 +9,7 @@ domain/                  순수 규칙(로그인 아이디, 잠금, 모드 전�
 server/
   access/                비밀번호 해시, 로그인·requireAdmin·로그아웃(AdminAccess), 계정 명령, 저장소 셋
   garden/                정원 설정 저장소, C2 읽기·쓰기(GardenOperations)
-  retention/             삭제 단계 등록, runGuestDeletion, 지운 기록 저장소
+  retention/             삭제 단계 등록, runGuestDeletion, 지운 기록 저장소, 전체 삭제 상태 읽기
   console/               C5 하객별 기록 수 칸(서버 쪽)
   http/                  관리 API(/admin/api), 관리자 쿠키, 출처 확인
   db/                    데이터베이스 모양, 0002 마이그레이션
@@ -48,3 +48,5 @@ if (!admin.ok) return reply.status(STATUS[admin.error.code] ?? 500).send(admin);
 ### C7 삭제 단계
 
 서버 조립 때 `u3.deletionRegistry.registerDeletionStep(step)`. `order`는 `DELETION_STEP_ORDER`의 값과 같아야 하고 모르는 id는 거절된다. 단계는 다시 돌려도 결과가 같아야 한다(이미 지웠으면 `removed: 0`). 등록된 단계 목록은 서버 시작 기록 `deletion.steps_registered`에 남는다.
+
+U7은 조립 때 `u3.deletionStatus`(`GuestDeletionStatusReader`)를 받아 마지막 전체 삭제(scope all)가 어디까지 됐는지 읽는다. 끝나지 않은 실행이 있으면 그것을 먼저 준다. 하객 ID와 관리자 ID는 싣지 않으며, 관리자 확인(C6)을 통과한 요청 안에서만 부른다.

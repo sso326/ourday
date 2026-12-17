@@ -11,6 +11,9 @@
  * Phaser canvas below, and see taps before the avatar walks.
  * The venue variant (view-variant.ts, U6 BR3.3) has no own avatar, a fixed camera on the
  * whole garden at the largest whole-number zoom (again on every resize), and ignores taps.
+ * The guest variant's camera follows view-variant.ts GuestCamera: it follows the own avatar,
+ * and C4 showWholeGarden (U7 BR2.2) shows the whole garden at a fitted zoom (again on every
+ * resize) until it is turned off or the layer that asked goes away.
  */
 import * as Phaser from 'phaser';
 import { TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
@@ -42,7 +45,14 @@ import {
 } from './layer-host';
 import { createMoveSender } from './move-sender';
 import type { RemoteGuest } from './remote-guests';
-import { cameraFor, VARIANT_BEHAVIOUR, type GardenVariant } from './view-variant';
+import {
+  cameraFor,
+  GUEST_ZOOM,
+  GuestCamera,
+  VARIANT_BEHAVIOUR,
+  type CameraDriver,
+  type GardenVariant,
+} from './view-variant';
 import type { GardenViewport, GardenViewportOptions, TapInterceptor } from './viewport';
 
 /** Slightly under the server's 128 px/s so moves are never "too fast" (BR5.7). */
@@ -179,11 +189,13 @@ class GardenScene {
   /** The own avatar; null on the venue screen. */
   private readonly self: Actor | null;
   private readonly variant: GardenVariant;
+  /** The venue camera's zoom; the guest camera keeps its own (guestCamera.zoom()). */
   private zoom: number;
+  /** The guest variant's camera rules; null on the venue screen. */
+  private readonly guestCamera: GuestCamera | null;
   private path: Tile[] = [];
   private tapped = false;
   private avatarCounter = 0;
-  private following = true;
   private interceptor: TapInterceptor | null = null;
   private readonly hosts = new Set<LayerHost>();
   /** By sheet texture key. */
@@ -211,10 +223,12 @@ class GardenScene {
     camera.setZoom(this.zoom);
     camera.setRoundPixels(true);
     if (plan.followSelf && this.self) {
-      camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-      camera.startFollow(this.self.container, true);
+      this.guestCamera = new GuestCamera(this.createCameraDriver(this.self));
+      this.guestCamera.start();
+      // A phone turning or a window resizing: the whole-garden view fits again.
+      phaser.scale.on(Phaser.Scale.Events.RESIZE, () => this.guestCamera?.resized());
     } else {
-      this.following = false;
+      this.guestCamera = null;
       this.fixCamera();
       // The big screen may change size (window, full screen): fit the whole garden again.
       phaser.scale.on(Phaser.Scale.Events.RESIZE, () => this.fixCamera());
@@ -236,8 +250,41 @@ class GardenScene {
     camera.centerOn(centre.x, centre.y);
   }
 
+  /** The Phaser side of the guest camera rules (GuestCamera in view-variant.ts). */
+  private createCameraDriver(self: Actor): CameraDriver {
+    const camera = this.phaser.cameras.main;
+    return {
+      followSelf: (zoom) => {
+        camera.setZoom(zoom);
+        camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+        camera.startFollow(self.container, true);
+      },
+      holdOn: (centre, zoom) => {
+        camera.stopFollow();
+        camera.resetFX(); // an unfinished focus pan must not move it off the centre
+        // Bounds would pin a zoomed-out view to the top-left corner instead of centring it.
+        camera.removeBounds();
+        camera.setZoom(zoom);
+        camera.centerOn(centre.x, centre.y);
+      },
+      moveTo: (point) => {
+        camera.stopFollow();
+        if (prefersReducedMotion()) camera.centerOn(point.x, point.y);
+        else camera.pan(point.x, point.y, 300, 'Sine.easeInOut', true);
+      },
+      screen: () => this.phaser.scale.gameSize,
+    };
+  }
+
+  /** The canvas side of C4 showWholeGarden; nothing on the venue screen. */
+  private showWholeGarden(on: boolean): void {
+    this.guestCamera?.showWholeGarden(on);
+  }
+
   private textResolution(): number {
-    return Math.max(2, Math.ceil(window.devicePixelRatio * this.zoom));
+    // Name plates drawn in the whole-garden view stay sharp at zoom 2 afterwards.
+    const zoom = this.guestCamera ? Math.max(GUEST_ZOOM, this.guestCamera.zoom()) : this.zoom;
+    return Math.max(2, Math.ceil(window.devicePixelRatio * zoom));
   }
 
   private hasTexture(key: string): boolean {
@@ -409,6 +456,7 @@ class GardenScene {
       mark: (tile, kind) => drawn(this.drawMark(tile, kind)),
       label: (tile, text) => drawn(this.drawLabel(tile, text)),
       focusTile: (tile) => this.focusTile(tile),
+      wholeGarden: (on) => this.showWholeGarden(on),
       forget: (host) => this.hosts.delete(host),
     };
   }
@@ -490,16 +538,10 @@ class GardenScene {
 
   /**
    * Camera to the tile; it follows the avatar again when the avatar next walks. The venue
-   * camera stays fixed on the whole garden.
+   * camera stays fixed on the whole garden, and so does the guest's whole-garden view.
    */
   focusTile(tile: Tile): void {
-    if (!this.self) return;
-    const camera = this.phaser.cameras.main;
-    const target = tileCenter(tile);
-    camera.stopFollow();
-    this.following = false;
-    if (prefersReducedMotion()) camera.centerOn(target.x, target.y);
-    else camera.pan(target.x, target.y, 300, 'Sine.easeInOut', true);
+    this.guestCamera?.focus(tileCenter(tile));
   }
 
   tick(time: number, delta: number): void {
@@ -513,10 +555,8 @@ class GardenScene {
   private walkSelf(self: Actor, delta: number): void {
     let budget = (WALK_PX_PER_SECOND * delta) / 1000;
     const c = self.container;
-    if (!this.following && this.path.length > 0) {
-      this.phaser.cameras.main.startFollow(c, true);
-      this.following = true;
-    }
+    // Following comes back on the next step, except in the whole-garden view (GuestCamera).
+    if (this.path.length > 0) this.guestCamera?.selfWalking();
     while (budget > 0 && this.path.length > 0) {
       const next = tileCenter(this.path[0] as Tile);
       const dx = next.x - c.x;

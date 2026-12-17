@@ -27,6 +27,15 @@
  *   assetUrl: a folder entry needs one of the files the catalog lists for it, a single-file
  *   entry takes none; anything else draws nothing, returns false and is logged by the host.
  *   Callers that pass no file are unchanged. Additive only.
+ * - For U7 Memory Garden (U7 functional design BR2.2, [Q2] A, "공유 계약과 다른 폴더에 필요한
+ *   변경"; U7 code generation plan Step 3): GardenLayerHost gains showWholeGarden(on), optional
+ *   like showLargeSprite. On, the guest garden's camera stops following the avatar and shows
+ *   the whole garden (a zoom below 1 on a phone); off, it follows the avatar at zoom 2 again.
+ *   A layer that goes away while it had it on gives the following back. The venue screen
+ *   ignores it. ActionDockButtonRegistration gains labelWhen(state), so a button can be named
+ *   by the garden state (U5 "사진" reads "사진 보기" in Memory Garden); a label set with
+ *   updateActionDockButton still comes first. Both optional: nothing changes for pieces and
+ *   hosts that leave them out. Additive only.
  *
  * Changing this folder needs a review by the other person (team.md Way of Working).
  */
@@ -80,6 +89,12 @@ export interface ActionDockButtonRegistration {
   /** When given, a press calls this instead of opening `opensSheet`. */
   readonly onPress?: () => void;
   readonly visibleWhen: (state: GardenState) => boolean;
+  /**
+   * The label for this garden state (U7 BR2.2). The shell shows, in this order: the label set
+   * with updateActionDockButton, then labelWhen(state), then `label`. Called again when the
+   * state changes; when it throws, `label` is shown and the error is logged.
+   */
+  readonly labelWhen?: (state: GardenState) => string;
 }
 
 /** What a piece may change on its own dock button after registering it. */
@@ -163,8 +178,20 @@ export interface GardenLayerHost {
   remove(key: string): void;
   /** Removes everything this layer drew. */
   clear(): void;
-  /** Moves the camera to the tile; it follows the guest's avatar again once it walks. */
+  /**
+   * Moves the camera to the tile; it follows the guest's avatar again once it walks. While the
+   * whole garden is shown (showWholeGarden) the camera stays where it is.
+   */
   focusTile(tile: Tile): void;
+  /**
+   * true: the camera stops following the guest's avatar and shows the whole garden, centred,
+   * at the zoom that fits it on the screen (below 1 on a phone); it fits again when the screen
+   * size changes, and the avatar walking does not bring the following back. false: zoom 2 and
+   * following the avatar again. Asking for what is shown already changes nothing. When the
+   * layer that turned it on goes away, the following comes back. The venue screen ignores it.
+   * Optional: hosts written before it may leave it out, and a caller then changes nothing.
+   */
+  showWholeGarden?(on: boolean): void;
 }
 
 export interface GardenTapResult {

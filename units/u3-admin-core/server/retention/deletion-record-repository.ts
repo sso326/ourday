@@ -77,6 +77,11 @@ export interface DeletionRecordRepository {
    */
   complete(deletionId: string, now: Date, stepsSkipped: readonly string[]): Promise<void>;
   getById(deletionId: string): Promise<DeletionRecordRow | null>;
+  /**
+   * The unfinished record of this scope if there is one, else the one that started last
+   * (C7 status read for U7). For scope one this is across all guests.
+   */
+  findLatest(scope: DeletionScope): Promise<DeletionRecordRow | null>;
   /** Most recent first. */
   listRecent(limit: number): Promise<DeletionRecordRow[]>;
 }
@@ -144,6 +149,15 @@ export function createDeletionRecordRepository(db: Queryable): DeletionRecordRep
 
     getById: (deletionId) =>
       one(`SELECT ${COLUMNS} FROM deletion_record WHERE deletion_id = $1`, [deletionId]),
+
+    findLatest: (scope) =>
+      one(
+        `SELECT ${COLUMNS} FROM deletion_record
+          WHERE scope = $1
+          ORDER BY (completed_at IS NULL) DESC, started_at DESC, deletion_id
+          LIMIT 1`,
+        [scope],
+      ),
 
     async listRecent(limit) {
       const r = await db.query<Raw>(

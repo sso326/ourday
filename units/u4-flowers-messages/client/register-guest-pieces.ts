@@ -3,7 +3,8 @@
  * functional-spec W8 4). It registers:
  * - the dock button `flowers` (BR7.1): "꽃 심기" / "내 꽃 보기" / "정원이 꽃으로 가득
  *   찼어요", not pressable before the flower list arrived (BR1.6) or while
- *   disconnected, gone in Memory Garden;
+ *   disconnected; in Memory Garden only "내 꽃 보기", for a guest with a flower, shown
+ *   once the flower list arrives (U7 BR2.2);
  * - two sheets: `flower-plant` (G9, planting with { spotId } and editing with
  *   { edit: true }) and `flower-card` (G10, { flowerId });
  * - the garden layer `flowers` (flowers, my ring, the 24 offered spots);
@@ -116,7 +117,10 @@ export function registerU4GuestPieces(
         iconFrame: { index: FLOWER_FRAME.tulip, size: 32 },
         opensSheet: PLANT_SHEET_ID,
         onPress: pressDockButton,
-        visibleWhen: (gardenState) => gardenState.mode !== 'memory',
+        // The button update sent when the list arrives draws the dock again, so this is read
+        // again then (keepDockButtonInStep).
+        visibleWhen: (gardenState) =>
+          gardenState.mode !== 'memory' || store.getState().myFlowerId !== null,
       }),
     () =>
       slots.registerSheet({
@@ -169,7 +173,7 @@ function keepDockButtonInStep(slots: GuestAppSlots, store: FlowerStore): void {
       connected: state.connected,
       loadState: state.loadState,
     });
-    // 'none' is Memory Garden: visibleWhen already hides the button.
+    // 'none' is Memory Garden without my flower: visibleWhen already hides the button.
     if (button.kind === 'none') return;
     const change = { label: button.label, disabled: button.disabled, note: button.note };
     const key = JSON.stringify(change);

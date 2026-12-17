@@ -5,6 +5,8 @@
  */
 export const COPY = {
   dockLabel: '사진',
+  /** The dock button in Memory Garden, where the sheet only shows photos (U7 BR2.2). */
+  dockLabelMemory: '사진 보기',
   sheetTitle: '사진',
   emptyCollection: '아직 정원에 걸린 사진이 없어요',
   loadFailed: '사진을 불러오지 못했어요',
