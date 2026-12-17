@@ -87,6 +87,15 @@
 
 
 
+
+
+
+
+
+
+
+
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -151,7 +160,7 @@
 | u2-guest-entry | ddoottaa | [x] | [x] | [x] | [x] | [x] |
 | u4-flowers-messages | 소정 김 | [x] | [x] | [x] | [x] | [x] |
 | u5-photos | 소정 김 | [x] | [x] | [x] | [x] | [x] |
-| u6-festival | - | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u6-festival | 소정 김 | [x] | [x] | [x] | [x] | [ ] |
 | u7-memory-garden | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ## Current Status
@@ -159,7 +168,7 @@
 - **Current Stage**: code-generation
 - **Next Stage**: infrastructure-design
 - **Status**: Running
-- **Last Updated**: 2026-12-15T03:22:15Z
+- **Last Updated**: 2026-12-17T02:19:18Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
