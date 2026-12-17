@@ -14,6 +14,19 @@
  * - ActionDockButtonRegistration.icon becomes optional for U5 photos (U5 functional
  *   design [Q4] C, "공유 계약과 다른 폴더에 필요한 변경" 2): a button without an icon
  *   shows its label only. Buttons that pass an icon (U4) are unchanged.
+ * - For U6 Festival (U6 functional design "공유 계약과 다른 폴더에 필요한 변경" 3, U6 code
+ *   generation plan Step 3): a garden layer overlay receives `{ gardenState }`
+ *   (GardenOverlayProps) so it knows the mode; an overlay that takes no values (U4) still
+ *   fits. GardenLayerHost gains showLargeSprite for frames bigger than a tile (the 96 x 96
+ *   plum bloom stages, the 32 x 48 couple avatars), drawn with the frame's bottom centre on
+ *   the tile's bottom centre. It is optional so hosts written before it (test stand-ins)
+ *   still conform; U1's garden view always has it. Additive only.
+ * - U6 follow-up (U6 code generation plan Step 26-27, decided by both 2026-12-17): showSprite
+ *   and showLargeSprite take an optional last value `file`, so a layer can draw one file of a
+ *   multi-file approved asset (the path petals, GAR-010 `plum-petals-path.png`). Same rule as
+ *   assetUrl: a folder entry needs one of the files the catalog lists for it, a single-file
+ *   entry takes none; anything else draws nothing, returns false and is logged by the host.
+ *   Callers that pass no file are unchanged. Additive only.
  *
  * Changing this folder needs a review by the other person (team.md Way of Working).
  */
@@ -106,6 +119,12 @@ export type StatusChipState = (typeof STATUS_CHIP_STATES)[number];
 
 export type GardenMarkKind = 'ring' | 'plus';
 
+/** Frame size in px of a sprite sheet drawn with showLargeSprite (e.g. 96 x 96, 32 x 48). */
+export interface LargeSpriteSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 /**
  * Drawing surface one layer gets while the garden view is up. Objects are kept per
  * `key` inside the layer: showing a key again replaces what it showed. Lower tiles
@@ -115,8 +134,28 @@ export interface GardenLayerHost {
   /**
    * Draws frame `frame` of an approved 32 x 32 sprite sheet on the tile. Returns false
    * and draws nothing when the asset is not approved (FR13.1).
+   * `file` picks one file of a folder entry (path ending in /): it must be one of the files
+   * the catalog lists for it. A folder entry without `file`, an unlisted file, or a `file` on
+   * a single-file entry returns false, draws nothing and is logged.
    */
-  showSprite(key: string, tile: Tile, asset: AssetId, frame: number): boolean;
+  showSprite(key: string, tile: Tile, asset: AssetId, frame: number, file?: string): boolean;
+  /**
+   * Draws frame `frame` (0-based, left to right then top to bottom) of an approved sprite
+   * sheet whose frames are `size` px, with the frame's bottom centre on the tile's bottom
+   * centre. On a walkable tile it is just behind an avatar standing there; on a blocked tile
+   * (the plum trunk) it is in front of the map picture on that tile, so a bloom stage covers
+   * GAR-008. Returns false and draws nothing when the asset is not approved (FR13.1) or the
+   * size or frame is not a whole number of px or frames. Optional: hosts written before it
+   * may leave it out, and a caller then draws nothing. `file` follows the showSprite rule.
+   */
+  showLargeSprite?(
+    key: string,
+    tile: Tile,
+    asset: AssetId,
+    frame: number,
+    size: LargeSpriteSize,
+    file?: string,
+  ): boolean;
   /** A dashed Paper ring ('ring') or a plus marker ('plus') on the tile. */
   showMark(key: string, tile: Tile, kind: GardenMarkKind): void;
   /** A plain-text name plate above the tile (never HTML). */
@@ -137,6 +176,11 @@ export interface GardenTapResult {
 
 export type GardenTapHandler = (tile: Tile) => GardenTapResult;
 
+/** What a garden layer overlay receives: the current C2 garden state, read only. */
+export interface GardenOverlayProps {
+  readonly gardenState: GardenState;
+}
+
 export interface GardenLayerRegistration {
   readonly id: string;
   /**
@@ -146,8 +190,12 @@ export interface GardenLayerRegistration {
   attach(host: GardenLayerHost): GardenTapHandler;
   /** Called when the garden view goes away; the host does nothing after this. */
   detach?(): void;
-  /** Screen content over the garden (banners, an off-screen list for screen readers). */
-  readonly overlay?: ComponentType;
+  /**
+   * Screen content over the garden (banners, an off-screen list for screen readers). It gets
+   * the current garden state and is drawn again when the state changes; it is drawn once the
+   * state is known. A component that takes no values fits too.
+   */
+  readonly overlay?: ComponentType<GardenOverlayProps>;
 }
 
 // ---------------------------------------------------------------------------

@@ -24,6 +24,10 @@ const COMPOSED_ADMIN_TAB_FILES = [
   /^units\/u4-flowers-messages\/client\/copy\.ts$/,
   /^units\/u5-photos\/client\/admin\/[^/]+$/,
   /^units\/u5-photos\/client\/copy\.ts$/,
+  // U6 mode tab: its folder, its copy and timers, and the pure mode tab rules it counts with.
+  /^units\/u6-festival\/client\/admin\/[^/]+$/,
+  /^units\/u6-festival\/client\/(copy|timers)\.ts$/,
+  /^units\/u6-festival\/domain\/(festival-limits|mode-tab-state|readiness)\.ts$/,
 ];
 
 function resolveImport(from: string, specifier: string): string | null {

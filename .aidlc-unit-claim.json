@@ -8,10 +8,12 @@
   "unit": "u6-festival",
   "generation": 1,
   "nonce": "4c791f7d-70e0-41d5-a36e-ed405ceeb0a8",
-  "base_oid": "e2fa1a1cb135776bf040927aa91b1fd6e82a1f17",
+  "base_oid": "1ad4daec10264ef42478eba1e11047047305eb45",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u6-festival",
-  "predecessor_oid": null,
+  "predecessor_oid": "290eaff969a083e2948bee7d1fca91a1df3b7526",
   "gate_rhythm": "unit-end",
-  "audit_shard": "nx-306659-4c791f7d70e0.md"
+  "audit_shard": "nx-306659-4c791f7d70e0.md",
+  "candidate_tree_oid": "189b71544353aef16d124a0f2f7bf739a04c340e",
+  "candidate_head_oid": "85f72293701c2cde3d177f7f9ddbf806d61bf15c"
 }

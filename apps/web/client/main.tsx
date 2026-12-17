@@ -4,6 +4,7 @@
  * - U2 (guest entry): wedding info and "내 정보" slots, G2, G8, G3, G6, G7.
  * - U4 (flowers and messages): dock button, two sheets, garden layer, realtime subscription.
  * - U5 (photos): dock button "사진" without an icon and the photo sheet.
+ * - U6 (Festival): garden layer with the celebration frame, realtime subscription.
  */
 import {
   createSlotRegistry,
@@ -16,6 +17,7 @@ import {
 } from '../../../units/u2-guest-entry/client/register-u2';
 import { registerU4GuestPieces } from '../../../units/u4-flowers-messages/client/register-guest-pieces';
 import { registerU5GuestPieces } from '../../../units/u5-photos/client/register-guest-pieces';
+import { registerU6GuestPieces } from '../../../units/u6-festival/client/register-guest-pieces';
 
 /** Test seams only; production passes none. */
 export interface GuestAppSeams {
@@ -32,6 +34,8 @@ export function startGuestApp(root: HTMLElement, seams: GuestAppSeams = {}): () 
   if (!u4.ok) throw new Error(`U4 could not register its guest pieces: ${u4.error.code}`);
   const u5 = registerU5GuestPieces(slots);
   if (!u5.ok) throw new Error(`U5 could not register its guest pieces: ${u5.error.code}`);
+  const u6 = registerU6GuestPieces(slots);
+  if (!u6.ok) throw new Error(`U6 could not register its guest pieces: ${u6.error.code}`);
   return mountGuestApp(root, slots, u2, seams.u1);
 }
 

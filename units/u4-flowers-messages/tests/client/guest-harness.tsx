@@ -38,7 +38,7 @@ function TestShell({ slots, gardenState }: { slots: FakeSlots; gardenState: Gard
   const Body = sheet?.component;
   return (
     <div>
-      {Overlay && <Overlay />}
+      {Overlay && <Overlay gardenState={gardenState} />}
       {button && button.visibleWhen(gardenState) && (
         <button
           type="button"

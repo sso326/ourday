@@ -21,6 +21,8 @@ const REGISTER_BODY_LIMIT = 4 * 1024;
 export interface BootAsset {
   readonly id: string;
   readonly path: string;
+  /** A folder entry's file names, as the catalog lists them (none for a single file). */
+  readonly files?: readonly string[];
 }
 
 /** What the guest app reads from the page (U1-internal). */

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>OUR DAY 큰 화면</title>
+    <style>
+      html,
+      body,
+      #venue-root {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        background: #f5f0e6;
+        color: #594f48;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+          sans-serif;
+      }
+      #venue-root {
+        position: relative;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>큰 화면을 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+    <div id="venue-root"></div>
+    <!--ourday-venue-->
+    <script type="module" src="./venue/main.tsx"></script>
+  </body>
+</html>

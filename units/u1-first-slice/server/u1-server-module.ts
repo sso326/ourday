@@ -93,9 +93,12 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
   const logger = options.logger ?? silentLogger;
   const isAllowedOrigin = createOriginCheck(options.allowedOrigins);
   const availability = buildAvatarAvailability(options.catalog);
+  // A folder entry keeps its file list, so the browser draws only the files the catalog lists.
   const approvedAssets = options.catalog.assets
     .filter((a) => a.status === 'approved')
-    .map((a) => ({ id: a.id, path: a.path }));
+    .map((a) =>
+      a.files ? { id: a.id, path: a.path, files: a.files } : { id: a.id, path: a.path },
+    );
 
   const identityDeps = {
     db: options.db,

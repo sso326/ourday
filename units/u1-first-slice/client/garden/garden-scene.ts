@@ -7,7 +7,10 @@
  * ground under its feet and drawn only once CHR-007 is approved (DESIGN.md F10).
  * Tall sprites (GAR-008 plum tree, GAR-004 trees, GAR-007 arch) are placed by the same
  * rule as the shared map's coveredTiles (shared/contracts/garden-map.ts).
- * C4 garden layers (U4 flowers) draw through LayerHost and see taps before the avatar walks.
+ * C4 garden layers (U4 flowers, U6 Festival) draw through LayerHost (layer-host.ts) on the
+ * Phaser canvas below, and see taps before the avatar walks.
+ * The venue variant (view-variant.ts, U6 BR3.3) has no own avatar, a fixed camera on the
+ * whole garden at the largest whole-number zoom (again on every resize), and ignores taps.
  */
 import * as Phaser from 'phaser';
 import { TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
@@ -27,20 +30,25 @@ import {
   TREE_FRAMES,
   type ShadowGround,
 } from './map-tiles';
+import {
+  LayerHost,
+  layerSheetSource,
+  reportLayerRefusal,
+  type FrameSize,
+  type LayerCanvas,
+  type LayerDrawing,
+  type LayerHostHandle,
+  type LayerSheet,
+} from './layer-host';
 import { createMoveSender } from './move-sender';
 import type { RemoteGuest } from './remote-guests';
-import type {
-  GardenViewport,
-  GardenViewportOptions,
-  LayerHostHandle,
-  TapInterceptor,
-} from './viewport';
+import { cameraFor, VARIANT_BEHAVIOUR, type GardenVariant } from './view-variant';
+import type { GardenViewport, GardenViewportOptions, TapInterceptor } from './viewport';
 
 /** Slightly under the server's 128 px/s so moves are never "too fast" (BR5.7). */
 const WALK_PX_PER_SECOND = 112;
 const REMOTE_PX_PER_SECOND = 128;
 const SNAP_DISTANCE = 96;
-const ZOOM = 2;
 const NAME_FONT =
   '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
 
@@ -125,7 +133,7 @@ export async function createGardenViewport(
             this.load.image(`shadow-${ground}`, `${shadows}${file}`);
       }
       create() {
-        scene = new GardenScene(this, options, sender, urlOf);
+        scene = new GardenScene(this, options, sender);
         resolve();
       }
       override update(time: number, delta: number) {
@@ -166,43 +174,70 @@ export async function createGardenViewport(
 /** Sheets layers ask for are loaded on demand: loading, loaded, or failed to load. */
 type LayerSheetState = 'loading' | 'loaded' | 'failed';
 
-interface SpriteWish {
-  readonly tile: Tile;
-  readonly asset: string;
-  readonly frame: number;
-}
-
 class GardenScene {
   private readonly others = new Map<string, Actor>();
-  private readonly self: Actor;
+  /** The own avatar; null on the venue screen. */
+  private readonly self: Actor | null;
+  private readonly variant: GardenVariant;
+  private zoom: number;
   private path: Tile[] = [];
   private tapped = false;
   private avatarCounter = 0;
   private following = true;
   private interceptor: TapInterceptor | null = null;
   private readonly hosts = new Set<LayerHost>();
+  /** By sheet texture key. */
   private readonly layerSheets = new Map<string, LayerSheetState>();
+  private readonly canvas: LayerCanvas;
+  private readonly approvedIds: ReadonlySet<string>;
 
   constructor(
     private readonly phaser: Phaser.Scene,
     private readonly options: GardenViewportOptions,
     private readonly sender: ReturnType<typeof createMoveSender>,
-    private readonly urlOf: (id: string) => string | undefined,
   ) {
+    this.approvedIds = new Set(options.approvedAssetIds);
+    this.variant = options.variant ?? 'guest';
+    const behaviour = VARIANT_BEHAVIOUR[this.variant];
+    const plan = cameraFor(this.variant, phaser.scale.gameSize);
+    this.zoom = plan.zoom;
+    this.canvas = this.createCanvas();
     this.drawMap();
-    this.self = this.makeActor(
-      options.self.nickname,
-      options.self.avatar,
-      GARDEN_MAP.entryPosition,
-    );
+    this.self =
+      behaviour.drawsSelf && options.self
+        ? this.makeActor(options.self.nickname, options.self.avatar, GARDEN_MAP.entryPosition)
+        : null;
     const camera = phaser.cameras.main;
-    camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    camera.setZoom(ZOOM);
+    camera.setZoom(this.zoom);
     camera.setRoundPixels(true);
-    camera.startFollow(this.self.container, true);
-    phaser.input.on('pointerup', (pointer: Phaser.Input.Pointer) =>
-      this.onTap(pointer.worldX, pointer.worldY),
-    );
+    if (plan.followSelf && this.self) {
+      camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+      camera.startFollow(this.self.container, true);
+    } else {
+      this.following = false;
+      this.fixCamera();
+      // The big screen may change size (window, full screen): fit the whole garden again.
+      phaser.scale.on(Phaser.Scale.Events.RESIZE, () => this.fixCamera());
+    }
+    if (behaviour.walksOnTap && this.self) {
+      phaser.input.on('pointerup', (pointer: Phaser.Input.Pointer) =>
+        this.onTap(pointer.worldX, pointer.worldY),
+      );
+    }
+  }
+
+  /** Venue camera: the whole garden at the largest whole-number zoom, centred. */
+  private fixCamera(): void {
+    const plan = cameraFor(this.variant, this.phaser.scale.gameSize);
+    this.zoom = plan.zoom;
+    const camera = this.phaser.cameras.main;
+    camera.setZoom(plan.zoom);
+    const centre = plan.centre ?? { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
+    camera.centerOn(centre.x, centre.y);
+  }
+
+  private textResolution(): number {
+    return Math.max(2, Math.ceil(window.devicePixelRatio * this.zoom));
   }
 
   private hasTexture(key: string): boolean {
@@ -289,7 +324,7 @@ class GardenScene {
         color: '#594F48',
         backgroundColor: '#FFFCF6',
         padding: { x: 2, y: 1 },
-        resolution: Math.max(2, Math.ceil(window.devicePixelRatio * ZOOM)),
+        resolution: this.textResolution(),
       })
       .setOrigin(0.5, 1);
     const container = this.phaser.add.container(position.x, position.y, [label]);
@@ -333,13 +368,15 @@ class GardenScene {
   }
 
   private onTap(worldX: number, worldY: number): void {
+    const self = this.self;
+    if (!self) return; // only wired up when there is an own avatar
     if (!this.tapped) {
       this.tapped = true;
       this.options.onFirstTap();
     }
     const from = tileOf({
-      x: Math.round(this.self.container.x),
-      y: Math.round(this.self.container.y),
+      x: Math.round(self.container.x),
+      y: Math.round(self.container.y),
     });
     const to = tileOf({ x: Math.floor(worldX), y: Math.floor(worldY) });
     // C4 garden layers see the tap first; a layer may keep the avatar where it is.
@@ -353,50 +390,110 @@ class GardenScene {
   }
 
   createLayerHost(): LayerHostHandle {
-    const host = new LayerHost(this);
+    const host = new LayerHost(this.canvas, GARDEN_MAP);
     this.hosts.add(host);
     return host;
   }
 
-  forgetLayerHost(host: LayerHost): void {
-    this.hosts.delete(host);
+  /** The Phaser side of every layer host (layer-host.ts). */
+  private createCanvas(): LayerCanvas {
+    const world = this.phaser;
+    const drawn = (object: Phaser.GameObjects.GameObject): LayerDrawing => ({
+      destroy: () => object.destroy(),
+    });
+    return {
+      sheet: (asset, frame, file) => this.layerSheet(asset, frame, file),
+      hasFrame: (key, frame) => world.textures.get(key).has(String(frame)),
+      image: (key, frame, x, y, depth) =>
+        drawn(world.add.image(x, y, key, frame).setOrigin(0).setDepth(depth)),
+      mark: (tile, kind) => drawn(this.drawMark(tile, kind)),
+      label: (tile, text) => drawn(this.drawLabel(tile, text)),
+      focusTile: (tile) => this.focusTile(tile),
+      forget: (host) => this.hosts.delete(host),
+    };
   }
 
   /**
-   * The texture key of an approved 32 x 32 sheet for layers, loading it on first use.
-   * null when the catalog did not approve the asset (FR13.1) or it failed to load.
+   * The texture key of an approved sheet cut into `frame`-sized frames for layers, loading
+   * it on first use. 32 x 32 sheets keep the key `layer-<id>`; other frame sizes get their
+   * own key, so one asset is loaded once per frame size; a `file` of a folder entry gets its
+   * own key too (layerSheetSource). null when the catalog did not approve the asset (FR13.1),
+   * the file is not one the catalog lists (logged), or it failed to load.
    */
-  layerSheet(assetId: string): { readonly key: string; readonly loaded: boolean } | null {
-    const url = this.urlOf(assetId);
-    if (!url) return null;
-    const key = `layer-${assetId}`;
+  private layerSheet(assetId: string, frame: FrameSize, file?: string): LayerSheet | null {
+    const source = layerSheetSource(this.options.assets, this.approvedIds, assetId, frame, file);
+    if (!source.ok) {
+      reportLayerRefusal(source.error);
+      return null;
+    }
+    const { key, url } = source.value;
     if (this.hasTexture(key)) return { key, loaded: true };
-    const state = this.layerSheets.get(assetId);
+    const state = this.layerSheets.get(key);
     if (state === 'failed') return null;
-    if (!state) this.loadLayerSheet(assetId, key, url);
+    if (!state) this.loadLayerSheet(assetId, key, url, frame);
     return { key, loaded: false };
   }
 
-  private loadLayerSheet(assetId: string, key: string, url: string): void {
-    this.layerSheets.set(assetId, 'loading');
+  private loadLayerSheet(assetId: string, key: string, url: string, frame: FrameSize): void {
+    this.layerSheets.set(key, 'loading');
     const load = this.phaser.load;
-    load.spritesheet(key, url, { frameWidth: TILE_SIZE, frameHeight: TILE_SIZE });
+    load.spritesheet(key, url, { frameWidth: frame.width, frameHeight: frame.height });
     load.once(`filecomplete-spritesheet-${key}`, () => {
-      this.layerSheets.set(assetId, 'loaded');
-      for (const host of this.hosts) host.drawWaiting(assetId);
+      this.layerSheets.set(key, 'loaded');
+      for (const host of this.hosts) host.drawWaiting(key);
     });
     const onError = (file: Phaser.Loader.File) => {
       if (file.key !== key) return;
       load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
-      this.layerSheets.set(assetId, 'failed');
+      this.layerSheets.set(key, 'failed');
       console.error(`[garden] could not load ${assetId} for a garden layer`);
     };
     load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
     load.start();
   }
 
-  /** Camera to the tile; it follows the avatar again when the avatar next walks. */
+  private drawMark(tile: Tile, kind: GardenMarkKind): Phaser.GameObjects.Graphics {
+    const { x, y } = tileCenter(tile);
+    const g = this.phaser.add.graphics().setDepth(LAYER_MARK_DEPTH);
+    if (kind === 'ring') {
+      // Dashed Paper ring: 12 dashes around the tile centre.
+      g.lineStyle(2, PAPER, 1);
+      for (let i = 0; i < 12; i += 1) {
+        const start = (i * Math.PI) / 6;
+        g.beginPath();
+        g.arc(x, y, 13, start, start + Math.PI / 12);
+        g.strokePath();
+      }
+    } else {
+      g.fillStyle(PAPER, 1).fillCircle(x, y, 7);
+      g.lineStyle(2, FOREST_DEEP, 1);
+      g.lineBetween(x - 4, y, x + 4, y);
+      g.lineBetween(x, y - 4, x, y + 4);
+    }
+    return g;
+  }
+
+  private drawLabel(tile: Tile, text: string): Phaser.GameObjects.Text {
+    const { x } = tileCenter(tile);
+    return this.phaser.add
+      .text(x, tile.y * TILE_SIZE - 2, text, {
+        fontFamily: NAME_FONT,
+        fontSize: '8px',
+        color: '#594F48',
+        backgroundColor: '#FFFCF6',
+        padding: { x: 2, y: 1 },
+        resolution: this.textResolution(),
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(LAYER_LABEL_DEPTH);
+  }
+
+  /**
+   * Camera to the tile; it follows the avatar again when the avatar next walks. The venue
+   * camera stays fixed on the whole garden.
+   */
   focusTile(tile: Tile): void {
+    if (!this.self) return;
     const camera = this.phaser.cameras.main;
     const target = tileCenter(tile);
     camera.stopFollow();
@@ -405,19 +502,17 @@ class GardenScene {
     else camera.pan(target.x, target.y, 300, 'Sine.easeInOut', true);
   }
 
-  get world(): Phaser.Scene {
-    return this.phaser;
-  }
-
   tick(time: number, delta: number): void {
-    this.walkSelf(delta);
-    this.sender.update({ x: this.self.container.x, y: this.self.container.y }, time);
+    if (this.self) {
+      this.walkSelf(this.self, delta);
+      this.sender.update({ x: this.self.container.x, y: this.self.container.y }, time);
+    }
     for (const actor of this.others.values()) this.walkRemote(actor, delta);
   }
 
-  private walkSelf(delta: number): void {
+  private walkSelf(self: Actor, delta: number): void {
     let budget = (WALK_PX_PER_SECOND * delta) / 1000;
-    const c = this.self.container;
+    const c = self.container;
     if (!this.following && this.path.length > 0) {
       this.phaser.cameras.main.startFollow(c, true);
       this.following = true;
@@ -437,7 +532,7 @@ class GardenScene {
       }
     }
     c.setDepth(c.y);
-    this.updateShadow(this.self);
+    this.updateShadow(self);
   }
 
   private walkRemote(actor: Actor, delta: number): void {
@@ -476,6 +571,7 @@ class GardenScene {
 
   resetSelf(): void {
     this.path = [];
+    if (!this.self) return;
     this.self.container.setPosition(GARDEN_MAP.entryPosition.x, GARDEN_MAP.entryPosition.y);
     this.updateShadow(this.self);
   }
@@ -489,118 +585,4 @@ class GardenScene {
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-}
-
-/**
- * One C4 layer's drawing surface. Every object is kept under the layer's own key;
- * showing a key again replaces it. Sprites whose sheet is still loading wait and are
- * drawn when it arrives.
- */
-class LayerHost implements LayerHostHandle {
-  private readonly objects = new Map<string, Phaser.GameObjects.GameObject>();
-  private readonly waiting = new Map<string, SpriteWish>();
-  private disposed = false;
-
-  constructor(private readonly scene: GardenScene) {}
-
-  showSprite(key: string, tile: Tile, asset: string, frame: number): boolean {
-    if (this.disposed) return false;
-    const sheet = this.scene.layerSheet(asset);
-    if (!sheet) {
-      this.remove(key);
-      return false;
-    }
-    this.remove(key);
-    const wish = { tile, asset, frame };
-    if (sheet.loaded) this.drawSprite(key, wish, sheet.key);
-    else this.waiting.set(key, wish);
-    return true;
-  }
-
-  drawWaiting(assetId: string): void {
-    if (this.disposed) return;
-    for (const [key, wish] of [...this.waiting]) {
-      if (wish.asset !== assetId) continue;
-      this.waiting.delete(key);
-      const sheet = this.scene.layerSheet(assetId);
-      if (sheet?.loaded) this.drawSprite(key, wish, sheet.key);
-    }
-  }
-
-  private drawSprite(key: string, wish: SpriteWish, textureKey: string): void {
-    const world = this.scene.world;
-    if (!world.textures.get(textureKey).has(String(wish.frame))) return;
-    const px = wish.tile.x * TILE_SIZE;
-    const py = wish.tile.y * TILE_SIZE;
-    // Just behind an avatar standing on the same tile (avatars sort by their feet).
-    const image = world.add
-      .image(px, py, textureKey, wish.frame)
-      .setOrigin(0)
-      .setDepth(py + TILE_SIZE / 2 - 1);
-    this.objects.set(key, image);
-  }
-
-  showMark(key: string, tile: Tile, kind: GardenMarkKind): void {
-    if (this.disposed) return;
-    this.remove(key);
-    const { x, y } = tileCenter(tile);
-    const g = this.scene.world.add.graphics().setDepth(LAYER_MARK_DEPTH);
-    if (kind === 'ring') {
-      // Dashed Paper ring: 12 dashes around the tile centre.
-      g.lineStyle(2, PAPER, 1);
-      for (let i = 0; i < 12; i += 1) {
-        const start = (i * Math.PI) / 6;
-        g.beginPath();
-        g.arc(x, y, 13, start, start + Math.PI / 12);
-        g.strokePath();
-      }
-    } else {
-      g.fillStyle(PAPER, 1).fillCircle(x, y, 7);
-      g.lineStyle(2, FOREST_DEEP, 1);
-      g.lineBetween(x - 4, y, x + 4, y);
-      g.lineBetween(x, y - 4, x, y + 4);
-    }
-    this.objects.set(key, g);
-  }
-
-  showLabel(key: string, tile: Tile, text: string): void {
-    if (this.disposed) return;
-    this.remove(key);
-    const { x } = tileCenter(tile);
-    const label = this.scene.world.add
-      .text(x, tile.y * TILE_SIZE - 2, text, {
-        fontFamily: NAME_FONT,
-        fontSize: '8px',
-        color: '#594F48',
-        backgroundColor: '#FFFCF6',
-        padding: { x: 2, y: 1 },
-        resolution: Math.max(2, Math.ceil(window.devicePixelRatio * ZOOM)),
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(LAYER_LABEL_DEPTH);
-    this.objects.set(key, label);
-  }
-
-  remove(key: string): void {
-    this.waiting.delete(key);
-    this.objects.get(key)?.destroy();
-    this.objects.delete(key);
-  }
-
-  clear(): void {
-    this.waiting.clear();
-    for (const object of this.objects.values()) object.destroy();
-    this.objects.clear();
-  }
-
-  focusTile(tile: Tile): void {
-    if (!this.disposed) this.scene.focusTile(tile);
-  }
-
-  dispose(): void {
-    if (this.disposed) return;
-    this.clear();
-    this.disposed = true;
-    this.scene.forgetLayerHost(this);
-  }
 }

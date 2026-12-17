@@ -11,6 +11,8 @@
  *
  * The host draws what U1's garden scene can draw; a grow animation for a new flower
  * needs a host feature C4 does not have (see the U4 code-generation diary).
+ *
+ * The venue variant (U6 follow-up, venue-pieces.ts) draws the flowers only and takes no taps.
  */
 import type {
   GardenLayerHost,
@@ -71,10 +73,24 @@ export interface FlowerLayerController {
   focus(tile: { x: number; y: number }): void;
 }
 
+export interface FlowerLayerOptions {
+  /** The registered layer id; the venue screen uses its own. */
+  readonly id?: string;
+  /**
+   * 'venue' (the U6 venue screen, U6 follow-up): flowers only, no taps (no card, no planting,
+   * nobody walks), and an overlay with just the off-screen flower list.
+   */
+  readonly variant?: 'guest' | 'venue';
+}
+
+const NO_TAP: GardenTapResult = { handled: false, walk: false };
+
 export function createFlowerLayer(
   store: FlowerStore,
   openSheet: (id: string, params?: Readonly<Record<string, unknown>>) => void,
+  options: FlowerLayerOptions = {},
 ): FlowerLayerController {
+  const venue = options.variant === 'venue';
   let host: GardenLayerHost | null = null;
   let unsubscribe: (() => void) | null = null;
   const drawn = new Map<string, string>();
@@ -119,7 +135,7 @@ export function createFlowerLayer(
   }
 
   const registration: GardenLayerRegistration = {
-    id: LAYER_ID,
+    id: options.id ?? LAYER_ID,
     attach(next) {
       unsubscribe?.();
       host = next;
@@ -129,7 +145,7 @@ export function createFlowerLayer(
       redraw();
       // W1 1: the garden view is ready, so read the flowers (again after a rebuild).
       void store.load();
-      return onTap;
+      return venue ? () => NO_TAP : onTap;
     },
     detach() {
       unsubscribe?.();
@@ -137,9 +153,13 @@ export function createFlowerLayer(
       host = null;
       drawn.clear();
     },
-    overlay: function FlowerOverlayPiece() {
-      return <FlowerOverlay store={store} />;
-    },
+    overlay: venue
+      ? function VenueFlowerOverlayPiece() {
+          return <PlantedFlowerList store={store} />;
+        }
+      : function FlowerOverlayPiece() {
+          return <FlowerOverlay store={store} />;
+        },
   };
 
   return {

@@ -1,19 +1,36 @@
 /**
- * The garden channel WebSocket route (`/ws/garden`, functional-spec W2).
- * Order: origin check, then authorizers; nothing but sessionClosed is sent before
- * authorization passes. Incoming frames are checked against C3 and dropped if
- * they do not match. The cookie travels with the upgrade request; secrets are
- * never read from the URL (BR4.8).
+ * The garden channel WebSocket routes (functional-spec W2):
+ * - `/ws/garden` for guests: only the guest check (C1) runs there;
+ * - `/admin/ws/garden` for the venue screen: only the venue check another Unit registered
+ *   through C3 registerChannelAuthorizer runs there (U6 functional design [Q6] A,
+ *   "공유 계약과 다른 폴더에 필요한 변경" 2, U6 BR3.2). The admin cookie (Path=/admin) reaches it.
+ * Order on both: origin check, then the path's authorizers; nothing but sessionClosed is sent
+ * before authorization passes. Incoming frames are checked against C3 and dropped if they do
+ * not match (and a venue connection may send nothing, ROLE_CAN_SEND). The cookie travels with
+ * the upgrade request; secrets are never read from the URL (BR4.8).
  */
 import type { FastifyInstance } from 'fastify';
 import type { RawData, WebSocket } from 'ws';
-import { clientMoveMessageSchema } from '@contracts/garden-realtime';
+import { clientMoveMessageSchema, type ChannelRole } from '@contracts/garden-realtime';
 import type { GardenStateReader } from '@contracts/garden-state';
 import { errorFields, type ServerLogger } from '../logger';
 import type { AuthorizerRegistry } from './authorizers';
 import type { PresenceHub } from './presence-hub';
 
 export const GARDEN_SOCKET_PATH = '/ws/garden';
+export const VENUE_SOCKET_PATH = '/admin/ws/garden';
+
+export interface GardenSocketRoute {
+  readonly path: string;
+  /** The only roles whose authorizers run on this path. */
+  readonly roles: readonly ChannelRole[];
+}
+
+export const GARDEN_SOCKET_ROUTES: readonly GardenSocketRoute[] = [
+  { path: GARDEN_SOCKET_PATH, roles: ['guest'] },
+  { path: VENUE_SOCKET_PATH, roles: ['venue'] },
+];
+
 /** Largest frame the browser ever needs to send (a move is ~60 bytes). */
 export const MAX_FRAME_BYTES = 1024;
 
@@ -54,7 +71,11 @@ export function parseFrame(
 }
 
 export function registerGardenSocket(app: FastifyInstance, deps: GardenSocketDeps): void {
-  app.get(GARDEN_SOCKET_PATH, { websocket: true }, (socket: WebSocket, request) => {
+  for (const route of GARDEN_SOCKET_ROUTES) registerRoute(app, deps, route);
+}
+
+function registerRoute(app: FastifyInstance, deps: GardenSocketDeps, route: GardenSocketRoute) {
+  app.get(route.path, { websocket: true }, (socket: WebSocket, request) => {
     const session = deps.hub.open({
       send: (text) => {
         if (socket.readyState === socket.OPEN) socket.send(text);
@@ -81,7 +102,10 @@ export function registerGardenSocket(app: FastifyInstance, deps: GardenSocketDep
 
     void (async () => {
       try {
-        const authorization = await deps.authorizers.authorize({ headers: request.headers });
+        const authorization = await deps.authorizers.authorize(
+          { headers: request.headers },
+          route.roles,
+        );
         if (!authorization.ok) {
           if (authorization.error.retryable) deps.hub.abort(session);
           else deps.hub.reject(session);

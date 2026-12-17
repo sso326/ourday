@@ -165,6 +165,19 @@ describe('U4 with the flower feature off (BR1.6)', () => {
     }
   });
 
+  it('checks the admin first, then answers FLOWERS_UNAVAILABLE to the venue flower read', async () => {
+    const guestOnly = await send('GET', '/admin/api/flowers', { cookie: GUEST_COOKIE });
+    expect(guestOnly.statusCode).toBe(403);
+    expect(guestOnly.json()).toMatchObject({ error: { code: 'NOT_ADMIN' } });
+    const answer = await send('GET', '/admin/api/flowers', { cookie: ADMIN_COOKIE });
+    expect(answer.statusCode).toBe(503);
+    expect(answer.json()).toMatchObject({
+      ok: false,
+      error: { code: 'FLOWERS_UNAVAILABLE', retryable: true },
+    });
+    expect(answer.body).not.toContain('꺼진 동안의 글');
+  });
+
   it('answers INTERNAL (retryable) from all three C8 functions and the C5 column', async () => {
     const internal = { ok: false, error: { code: 'INTERNAL', retryable: true } };
     expect(await u4.recordsRead.listVisibleFlowers()).toMatchObject(internal);

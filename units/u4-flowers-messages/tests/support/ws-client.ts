@@ -24,12 +24,18 @@ export interface GardenTestClient {
  */
 export function connectGarden(
   server: Pick<TestServer, 'wsUrl'>,
-  options: { cookie?: string | null; origin?: string | null } = {},
+  options: {
+    cookie?: string | null;
+    origin?: string | null;
+    /** Another socket path on the same server, e.g. the venue screen's /admin/ws/garden. */
+    path?: string;
+  } = {},
 ): GardenTestClient {
   const headers: Record<string, string> = {};
   if (options.cookie) headers.cookie = options.cookie;
   if (options.origin !== null) headers.origin = options.origin ?? TEST_ORIGIN;
-  const socket = new WebSocket(server.wsUrl, { headers });
+  const url = options.path ? new URL(options.path, server.wsUrl).toString() : server.wsUrl;
+  const socket = new WebSocket(url, { headers });
   const messages: ReceivedMessage[] = [];
   const waiters: Array<{
     predicate: (m: ReceivedMessage) => boolean;

@@ -12,8 +12,9 @@ import { createAdminTabRegistry } from '../../../units/u3-admin-core/client/tab-
 import '../../../units/u3-admin-core/client/admin.css';
 import { MESSAGES_TAB } from '../../../units/u4-flowers-messages/client/admin/messages-tab';
 import { PHOTOS_TAB } from '../../../units/u5-photos/client/admin/photos-tab';
+import { MODE_TAB } from '../../../units/u6-festival/client/admin/mode-tab';
 
-const registry = createAdminTabRegistry([GUESTS_TAB, MESSAGES_TAB, PHOTOS_TAB]);
+const registry = createAdminTabRegistry([GUESTS_TAB, MESSAGES_TAB, PHOTOS_TAB, MODE_TAB]);
 
 const root = document.getElementById('admin-root');
 if (root) {
