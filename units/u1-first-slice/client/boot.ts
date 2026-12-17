@@ -8,6 +8,7 @@ import { guestProfileSchema, type GuestProfile } from '@contracts/guest-identity
 import type { GardenState } from '@contracts/garden-state';
 import { avatarAvailabilitySchema, type AvatarAvailability } from '../domain/avatar-catalog';
 import { AVATAR_SLOTS } from '../domain/avatar-options';
+import type { BootAsset } from './asset-files';
 
 export const BOOT_ELEMENT_ID = 'ourday-boot';
 
@@ -15,13 +16,12 @@ const bootSchema = z.object({
   guest: guestProfileSchema.nullable(),
   gardenState: gardenStateSchema.nullable(),
   avatars: avatarAvailabilitySchema,
-  assets: z.array(z.object({ id: z.string(), path: z.string() })),
+  assets: z.array(
+    z.object({ id: z.string(), path: z.string(), files: z.array(z.string()).optional() }),
+  ),
 });
 
-export interface BootAsset {
-  readonly id: string;
-  readonly path: string;
-}
+export type { BootAsset };
 
 export interface Boot {
   readonly guest: GuestProfile | null;
@@ -65,19 +65,5 @@ export function assetUrl(boot: Boot, id: string): string | undefined {
   return asset ? `/${asset.path}` : undefined;
 }
 
-/**
- * C4 assetUrl: like assetUrl, but a folder entry (path ending in /) needs one plain
- * file name, and a single-file entry takes none. Anything else is undefined.
- */
-export function approvedAssetUrl(
-  assets: readonly BootAsset[],
-  id: string,
-  file?: string,
-): string | undefined {
-  const asset = assets.find((a) => a.id === id);
-  if (!asset) return undefined;
-  const isFolder = asset.path.endsWith('/');
-  if (file === undefined) return isFolder ? undefined : `/${asset.path}`;
-  const plainName = file !== '.' && file !== '..' && /^[^/\\\0]+$/.test(file);
-  return isFolder && plainName ? `/${asset.path}${file}` : undefined;
-}
+// The C4 file rule lives in asset-files.ts (no DOM there); kept importable from here.
+export { approvedAssetUrl } from './asset-files';

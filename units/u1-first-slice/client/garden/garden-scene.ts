@@ -32,7 +32,8 @@ import {
 } from './map-tiles';
 import {
   LayerHost,
-  TILE_FRAME,
+  layerSheetSource,
+  reportLayerRefusal,
   type FrameSize,
   type LayerCanvas,
   type LayerDrawing,
@@ -132,7 +133,7 @@ export async function createGardenViewport(
             this.load.image(`shadow-${ground}`, `${shadows}${file}`);
       }
       create() {
-        scene = new GardenScene(this, options, sender, urlOf);
+        scene = new GardenScene(this, options, sender);
         resolve();
       }
       override update(time: number, delta: number) {
@@ -188,13 +189,14 @@ class GardenScene {
   /** By sheet texture key. */
   private readonly layerSheets = new Map<string, LayerSheetState>();
   private readonly canvas: LayerCanvas;
+  private readonly approvedIds: ReadonlySet<string>;
 
   constructor(
     private readonly phaser: Phaser.Scene,
     private readonly options: GardenViewportOptions,
     private readonly sender: ReturnType<typeof createMoveSender>,
-    private readonly urlOf: (id: string) => string | undefined,
   ) {
+    this.approvedIds = new Set(options.approvedAssetIds);
     this.variant = options.variant ?? 'guest';
     const behaviour = VARIANT_BEHAVIOUR[this.variant];
     const plan = cameraFor(this.variant, phaser.scale.gameSize);
@@ -400,7 +402,7 @@ class GardenScene {
       destroy: () => object.destroy(),
     });
     return {
-      sheet: (asset, frame) => this.layerSheet(asset, frame),
+      sheet: (asset, frame, file) => this.layerSheet(asset, frame, file),
       hasFrame: (key, frame) => world.textures.get(key).has(String(frame)),
       image: (key, frame, x, y, depth) =>
         drawn(world.add.image(x, y, key, frame).setOrigin(0).setDepth(depth)),
@@ -414,14 +416,17 @@ class GardenScene {
   /**
    * The texture key of an approved sheet cut into `frame`-sized frames for layers, loading
    * it on first use. 32 x 32 sheets keep the key `layer-<id>`; other frame sizes get their
-   * own key, so one asset is loaded once per frame size. null when the catalog did not
-   * approve the asset (FR13.1) or it failed to load.
+   * own key, so one asset is loaded once per frame size; a `file` of a folder entry gets its
+   * own key too (layerSheetSource). null when the catalog did not approve the asset (FR13.1),
+   * the file is not one the catalog lists (logged), or it failed to load.
    */
-  private layerSheet(assetId: string, frame: FrameSize): LayerSheet | null {
-    const url = this.urlOf(assetId);
-    if (!url) return null;
-    const isTile = frame.width === TILE_FRAME.width && frame.height === TILE_FRAME.height;
-    const key = isTile ? `layer-${assetId}` : `layer-${assetId}-${frame.width}x${frame.height}`;
+  private layerSheet(assetId: string, frame: FrameSize, file?: string): LayerSheet | null {
+    const source = layerSheetSource(this.options.assets, this.approvedIds, assetId, frame, file);
+    if (!source.ok) {
+      reportLayerRefusal(source.error);
+      return null;
+    }
+    const { key, url } = source.value;
     if (this.hasTexture(key)) return { key, loaded: true };
     const state = this.layerSheets.get(key);
     if (state === 'failed') return null;

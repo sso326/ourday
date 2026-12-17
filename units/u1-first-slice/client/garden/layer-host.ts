@@ -12,10 +12,16 @@
  *   tile just behind an avatar standing there and in front of flat 32 px layer sprites; on a
  *   blocked tile (no avatar stands there) in front of the map picture drawn on it, so a plum
  *   bloom stage on the trunk tile covers GAR-008 (U6 code generation plan Step 3).
+ *
+ * Files: a layer may pass `file` to draw one file of a folder entry (U6 follow-up, Step 27).
+ * layerSheetSource decides the URL and sheet key with the C4 assetUrl rule; the garden view
+ * logs a file refusal with reportLayerRefusal (an unapproved asset stays a quiet refusal).
  */
+import { err, ok, type AppError, type Result } from '@contracts/common';
 import { TILE_SIZE } from '@contracts/garden-realtime';
 import type { AssetId, GardenLayerHost, GardenMarkKind } from '@contracts/guest-app-slots';
 import { isWalkable, type GardenMap, type Tile } from '../../domain/garden-map';
+import { approvedAssetFile, type BootAsset } from '../asset-files';
 
 export interface FrameSize {
   readonly width: number;
@@ -39,13 +45,56 @@ export interface LayerDrawing {
   destroy(): void;
 }
 
+/** Where a layer sheet is loaded from, and the key it is kept under. */
+export interface LayerSheetSource {
+  readonly url: string;
+  readonly key: string;
+}
+
+/**
+ * The URL and sheet key of an approved asset (or one listed file of a folder entry) cut into
+ * `frame` px frames. Keys without a file stay as before (`layer-<id>`, `layer-<id>-WxH`); a
+ * file adds `/<file>`. Errors: NOT_APPROVED, FILE_REQUIRED, FILE_NOT_LISTED, FILE_NOT_EXPECTED.
+ */
+export function layerSheetSource(
+  assets: readonly BootAsset[],
+  approvedIds: ReadonlySet<string>,
+  assetId: AssetId,
+  frame: FrameSize,
+  file?: string,
+): Result<LayerSheetSource> {
+  const found = approvedIds.has(assetId)
+    ? approvedAssetFile(assets, assetId, file)
+    : ({ ok: false, code: 'NOT_APPROVED' } as const);
+  if (!found.ok) {
+    const what = file === undefined ? assetId : `${assetId} file ${file}`;
+    return err(found.code, `garden layer cannot draw ${what}: ${found.code}`);
+  }
+  const isTile = frame.width === TILE_FRAME.width && frame.height === TILE_FRAME.height;
+  const base = file === undefined ? `layer-${assetId}` : `layer-${assetId}/${file}`;
+  return ok({ url: found.url, key: isTile ? base : `${base}-${frame.width}x${frame.height}` });
+}
+
+/**
+ * Logs why a layer sheet was refused. An unapproved asset is the usual quiet refusal (FR13.1:
+ * a layer may ask before the catalog approves it); a wrong file is a mistake in the layer.
+ */
+export function reportLayerRefusal(
+  error: AppError,
+  warn: (message: string) => void = (message) => console.warn(message),
+): void {
+  if (error.code === 'NOT_APPROVED') return;
+  warn(`[garden] ${error.message}`);
+}
+
 /** What a layer host needs from the garden view. */
 export interface LayerCanvas {
   /**
-   * The sheet of an approved asset cut into frames of `frame` px, starting to load it on
-   * first use. null when the catalog did not approve the asset (FR13.1) or it failed to load.
+   * The sheet of an approved asset (or of one listed `file` of a folder entry) cut into frames
+   * of `frame` px, starting to load it on first use. null when the catalog did not approve the
+   * asset (FR13.1), the file is not allowed (see layerSheetSource), or it failed to load.
    */
-  sheet(asset: AssetId, frame: FrameSize): LayerSheet | null;
+  sheet(asset: AssetId, frame: FrameSize, file?: string): LayerSheet | null;
   /** Whether the loaded sheet has this frame. */
   hasFrame(sheetKey: string, frame: number): boolean;
   /** Draws one frame with its top-left corner at (x, y) world px. */
@@ -106,8 +155,8 @@ export class LayerHost implements LayerHostHandle {
     private readonly map: GardenMap,
   ) {}
 
-  showSprite(key: string, tile: Tile, asset: AssetId, frame: number): boolean {
-    return this.show(key, asset, frame, TILE_FRAME, tileSpritePlacement(tile));
+  showSprite(key: string, tile: Tile, asset: AssetId, frame: number, file?: string): boolean {
+    return this.show(key, asset, frame, TILE_FRAME, tileSpritePlacement(tile), file);
   }
 
   showLargeSprite(
@@ -116,13 +165,14 @@ export class LayerHost implements LayerHostHandle {
     asset: AssetId,
     frame: number,
     size: FrameSize,
+    file?: string,
   ): boolean {
     if (this.disposed) return false;
     if (!isFrameSize(size) || !Number.isInteger(frame) || frame < 0) {
       this.remove(key);
       return false;
     }
-    return this.show(key, asset, frame, size, largeSpritePlacement(tile, size, this.map));
+    return this.show(key, asset, frame, size, largeSpritePlacement(tile, size, this.map), file);
   }
 
   private show(
@@ -131,9 +181,10 @@ export class LayerHost implements LayerHostHandle {
     frame: number,
     size: FrameSize,
     placement: Placement,
+    file: string | undefined,
   ): boolean {
     if (this.disposed) return false;
-    const sheet = this.canvas.sheet(asset, size);
+    const sheet = this.canvas.sheet(asset, size, file);
     this.remove(key);
     if (!sheet) return false;
     const wish: SpriteWish = { sheetKey: sheet.key, frame, placement };
