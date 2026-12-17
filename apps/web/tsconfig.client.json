@@ -14,6 +14,8 @@
     "client/**/*.ts",
     "client/**/*.tsx",
     "admin/**/*.ts",
-    "admin/**/*.tsx"
+    "admin/**/*.tsx",
+    "venue/**/*.ts",
+    "venue/**/*.tsx"
   ]
 }

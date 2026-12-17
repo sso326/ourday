@@ -19,7 +19,8 @@
     "test:u2": "vitest run units/u2-guest-entry",
     "test:u3": "vitest run units/u3-admin-core",
     "test:u4": "vitest run units/u4-flowers-messages",
-    "test:u5": "vitest run units/u5-photos"
+    "test:u5": "vitest run units/u5-photos",
+    "test:u6": "vitest run units/u6-festival"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1190.0",

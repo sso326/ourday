@@ -1,0 +1,50 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u6-festival",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "Festival items in the accessibility-checklist four-device check plus the big screen, recorded before 2027-02-15; preview check of on/off/on within 10 s (cicd-pipeline steps 6-7)"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "frame responses built only from C8 visible messages and C9 approved photos, guest frame needs a guest credential, admin APIs and /admin/ws/garden behind requireAdmin; access and contract tests in CI (infrastructure-specification Deployment new routes, cicd-pipeline tests)"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "no new secrets: environment from FLY_APP_NAME (Q1 B), U6 server uses no Tigris credentials, big screen opens by admin cookie only with nothing secret in the URL; bundle check keeps mode tab and venue code out of the guest bundle (cicd-pipeline Secrets, step 3)"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "same Fly machine, no new table or service, venue link kept in memory instead of Neon writes; Tigris reads for the frame stay within the free tier; monthly total unchanged (infrastructure-specification cost table)"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "screen copy language needs no infrastructure"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "bind address unchanged from U1: default 127.0.0.1, HOST=0.0.0.0 only inside the container; realtime tests on 127.0.0.1"
+    },
+    {
+      "id": "NFR7",
+      "status": "N/A",
+      "target": "U6 stores no guest records; deletion is owned by u3-admin-core and the data-owning Units, and the frame drops deleted guests at the next round read"
+    }
+  ]
+}

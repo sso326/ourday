@@ -1,6 +1,7 @@
 /**
  * Two builds from one config (package.json "build"):
- * - client (`vite build`): apps/web/index.html and admin.html -> dist/public, plus approved assets only.
+ * - client (`vite build`): apps/web/index.html, admin.html and venue.html -> dist/public, plus
+ *   approved assets only.
  * - server (`vite build --ssr`): apps/web/server/{main,migrate,admin-account}.ts -> dist/*.js,
  *   with the SQL migrations and the asset catalog copied next to them.
  * Node packages stay external in the server build; the runtime image installs them.
@@ -75,10 +76,12 @@ export default defineConfig(({ isSsrBuild }) => ({
         target: 'es2022',
         sourcemap: false,
         rolldownOptions: {
-          // Two pages, two bundles: the guest app never carries admin code (U3 BR5.5).
+          // Three pages, three bundles: the guest app never carries admin code (U3 BR5.5);
+          // the venue page (U6) is served only on /admin/venue after the admin check.
           input: {
             index: fileURLToPath(new URL('./index.html', import.meta.url)),
             admin: fileURLToPath(new URL('./admin.html', import.meta.url)),
+            venue: fileURLToPath(new URL('./venue.html', import.meta.url)),
           },
         },
       },
