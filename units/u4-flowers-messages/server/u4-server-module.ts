@@ -11,8 +11,9 @@
  * - deletionStep (C7, records.flowers-messages, order 40) for U3's registry
  *   (database only while off),
  * - recordCount (C5 column 꽃·메시지) for U3's guest list (INTERNAL while off),
- * - registerRoutes: the guest API (/api/flowers) and the admin API (/admin/api/messages);
- *   while off they still check the guest or admin and the origin first, then answer
+ * - registerRoutes: the guest API (/api/flowers), the admin API (/admin/api/messages) and
+ *   the venue screen's read-only flower list (/admin/api/flowers, U6 follow-up); while off
+ *   they still check the guest or admin and the origin first, then answer
  *   FLOWERS_UNAVAILABLE (503).
  */
 import { randomUUID } from 'node:crypto';
@@ -29,6 +30,7 @@ import { systemClock, type Clock } from './clock';
 import type { Database } from './db/queryable';
 import { registerFlowerRoutes } from './http/flower-routes';
 import { registerMessageAdminRoutes } from './http/message-admin-routes';
+import { registerVenueFlowerRoutes } from './http/venue-flower-routes';
 import { createOriginCheck } from './http/origin';
 import { silentLogger, type ServerLogger } from './logger';
 import { createDeletionStep } from './records/deletion-step';
@@ -145,6 +147,11 @@ export async function createU4ServerModule(
         adminAccess: options.adminAccess,
         moderation: services.moderation,
         isAllowedOrigin,
+        logger,
+      });
+      await registerVenueFlowerRoutes(app, {
+        adminAccess: options.adminAccess,
+        flowers: services.flowers,
         logger,
       });
     },
