@@ -151,7 +151,7 @@
 | u2-guest-entry | ddoottaa | [x] | [x] | [x] | [x] | [x] |
 | u4-flowers-messages | 소정 김 | [x] | [x] | [x] | [x] | [x] |
 | u5-photos | 소정 김 | [x] | [x] | [x] | [x] | [x] |
-| u6-festival | - | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u6-festival | 소정 김 | [x] | [x] | [x] | [x] | [x] |
 | u7-memory-garden | - | [ ] | [ ] | [ ] | [ ] | [ ] |
 
 ## Current Status
