@@ -56,8 +56,15 @@ export interface GuestFlowers {
   readonly writable: boolean;
 }
 
+/** The venue screen's read (U6 follow-up): the same visible list, nobody's own flower. */
+export interface VenueFlowers {
+  readonly flowers: VisibleFlower[];
+}
+
 export interface FlowerService {
   listForGuest(guestId: string): Promise<Result<GuestFlowers>>;
+  /** For the venue screen, after C6 requireAdmin: the same list, hidden texts already null. */
+  listForVenue(): Promise<Result<VenueFlowers>>;
   plant(guest: GuestProfile, input: PlantInput): Promise<Result<PlantAnswer>>;
   writeMessage(
     guest: GuestProfile,
@@ -257,6 +264,8 @@ export function createFlowerService(deps: FlowerServiceDeps): FlowerService {
           writable: state.ok && state.value.mode !== 'memory',
         });
       }),
+    listForVenue: () =>
+      safely('venue_list', async () => ok({ flowers: await store.visibleFlowers() })),
     plant: (guest, input) =>
       safely('plant', () => queue.run(guestKey(guest.guestId), () => plantNow(guest, input))),
     writeMessage: (guest, text) =>

@@ -23,6 +23,7 @@ const unavailable = <T>(): Promise<Result<T>> =>
 
 export const unavailableFlowerService: FlowerService = {
   listForGuest: () => unavailable(),
+  listForVenue: () => unavailable(),
   plant: () => unavailable(),
   writeMessage: () => unavailable(),
 };
