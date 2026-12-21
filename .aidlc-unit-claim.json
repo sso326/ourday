@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "status": "released",
-  "owner": "released",
+  "status": "claimed",
+  "owner": "ddoottaa",
   "space": "default",
   "intent_uuid": "01a254ea-89c9-7c75-bc1c-aa935a2aaf83",
   "intent_id8": "5a2aaf83",
   "unit": "u7-memory-garden",
   "generation": 2,
-  "nonce": "89084de3-f022-46d5-b0bf-03367502afda",
-  "base_oid": "92d4d7aae297a9392ac33511e2d4149cc48880eb",
+  "nonce": "2fd97450-5332-46ba-8fdc-3a05e28501aa",
+  "base_oid": "8845b5a8e044073186b1e5372d3293ea3a4923e6",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u7-memory-garden",
-  "predecessor_oid": "1f813bc35d3655bd90191a97fb309cfbaec02a24",
+  "predecessor_oid": "a3de4ad13c418b4428a5a9e89ccc5b77636e8fcc",
   "gate_rhythm": "unit-end",
-  "audit_shard": "nx-306659-0aa464a72f3e.md"
+  "audit_shard": "book-bnllctha98-2fd974505332.md"
 }
