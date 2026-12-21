@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "status": "claimed",
-  "owner": "소정 김",
+  "status": "released",
+  "owner": "released",
   "space": "default",
   "intent_uuid": "01a254ea-89c9-7c75-bc1c-aa935a2aaf83",
   "intent_id8": "5a2aaf83",
   "unit": "u7-memory-garden",
-  "generation": 1,
-  "nonce": "0aa464a7-2f3e-40ac-a68c-1ede4c781497",
+  "generation": 2,
+  "nonce": "89084de3-f022-46d5-b0bf-03367502afda",
   "base_oid": "92d4d7aae297a9392ac33511e2d4149cc48880eb",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u7-memory-garden",
-  "predecessor_oid": null,
+  "predecessor_oid": "1f813bc35d3655bd90191a97fb309cfbaec02a24",
   "gate_rhythm": "unit-end",
   "audit_shard": "nx-306659-0aa464a72f3e.md"
 }
