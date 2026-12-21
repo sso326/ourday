@@ -1,0 +1,50 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u7-memory-garden",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "Memory items in the accessibility-checklist four-device check before R4; preview check of the memory switch on two phones within 10 s (cicd-pipeline steps 6-7)"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "memory responses carry no hidden message text or unapproved photo, U7 admin APIs behind requireAdmin, guest requests answered 410 after the retention end; access and contract tests in CI (infrastructure-specification Deployment, cicd-pipeline tests)"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "no new secrets; U7 server uses no Tigris credentials and photo deletion runs through the U5 step; bundle check keeps the retention tab out of the guest bundle (cicd-pipeline Secrets, step 3)"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "same Fly machine; after the Memory Garden switch production stops when idle (auto_stop stop, min 0, Q1 B) so the machine is billed only while used; monthly total stays at or below about 9,000 KRW (infrastructure-specification cost table)"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "Korean-only copy is a screen rule enforced in functional design and frontend components; it needs no infrastructure"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "bind stays 127.0.0.1 by default with HOST=0.0.0.0 only inside the container, unchanged from U1; realtime tests run on a server bound to 127.0.0.1 (infrastructure-specification Deployment)"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "delete-all runs as an in-server job with 202 and status polling (Q2 A), resumable after a stop; retention tab shows the 2028-03-06 due date, calendar reminders and the deletion-day procedure (monitoring-design Alerts, cicd-pipeline deletion-day procedure)"
+    }
+  ]
+}
