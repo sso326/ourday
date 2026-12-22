@@ -5,7 +5,7 @@ import { ok } from '@contracts/common';
 import type { VisibleFlower } from '@contracts/garden-records-read';
 import { registerU7GuestPieces } from '../../client/register-guest-pieces';
 import { WHOLE_VIEW_BUTTON_ID, WHOLE_VIEW_BUTTON_ORDER } from '../../client/whole-view-button';
-import { PLANNED_MEMORY_ART } from './art-slots';
+import { MEMORY_ART } from '../../client/memory-art-slots';
 import {
   createFakeHost,
   createFakeSlots,
@@ -21,7 +21,7 @@ import { GuestCamera, registerU4GuestPieces, type CameraDriver } from './other-u
 
 function setUp(host: FakeHost | null = createFakeHost()) {
   const slots = createFakeSlots();
-  const pieces = registerU7GuestPieces(slots, { art: PLANNED_MEMORY_ART, reload: false });
+  const pieces = registerU7GuestPieces(slots, { art: MEMORY_ART, reload: false });
   if (!pieces.ok) throw new Error(pieces.error.code);
   const layer = slots.layers.find((l) => l.id === 'memory');
   if (host && layer) layer.attach(host);
@@ -129,7 +129,7 @@ describe('Step 10a: 내 꽃 보기 from the whole-garden view (U1 camera rules b
     });
     if (!u4.ok || !u4.value) throw new Error('U4 did not register');
     await u4.value.store.load();
-    const u7 = registerU7GuestPieces(slots, { art: PLANNED_MEMORY_ART, reload: false });
+    const u7 = registerU7GuestPieces(slots, { art: MEMORY_ART, reload: false });
     if (!u7.ok) throw new Error('U7 did not register');
     for (const layer of slots.layers) layer.attach(host);
     u7.value.layer.setGardenState(MEMORY);

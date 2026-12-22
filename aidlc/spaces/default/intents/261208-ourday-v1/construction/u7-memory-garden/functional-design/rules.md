@@ -108,17 +108,17 @@ rules:
 
   # ── BR3 Memory Garden 그림 ──
   - id: BR3.1
-    statement: Memory Garden은 결혼식 날의 매화 만개와 길 위 꽃잎을 남긴다
+    statement: Memory Garden은 결혼식 날의 매화 만개, 신랑·신부, 길 위 꽃잎을 남긴다
     category: policy
-    applies_to: MemoryLayer, GAR-009, GAR-010
+    applies_to: MemoryLayer, GAR-009, GAR-010, CHR-008, CHR-009
     trigger: mode가 memory다
     logic: >
       GAR-009의 만개 칸을 커플 매화 자리(GARDEN_MAP.plumTrunk)에 바로 그린다. 피어나는 장면은 틀지 않는다.
       GAR-010 길 위 꽃잎(plum-petals-path.png)을 길 칸마다 그린다. 떨어지는 꽃잎은 그리지 않는다.
-      두 그림이 approved이고 usage에 memory가 있을 때만 그린다. 아니면 평소 나무(GAR-008)와 맨 길 그대로 둔다.
-      신랑·신부 아바타(CHR-008·009)는 그리지 않는다. U6 Festival 층은 memory에서 아무것도 그리지 않으므로 겹치지 않는다
+      그림마다 approved이고 usage에 memory가 있을 때만 그린다. 아니면 평소 나무(GAR-008)와 맨 길 그대로 두고, 신랑·신부는 세우지 않는다.
+      신부(CHR-008)는 매화 줄기 왼쪽 아래 칸(x-1, y+1), 신랑(CHR-009)은 오른쪽 아래 칸(x+1, y+1)에 앞을 보고 가만히 서 있다. U6 Festival과 같은 칸이다. 그 칸에 하객 꽃이 있으면 신랑·신부가 꽃 앞에 그려진다. U6 Festival 층은 memory에서 아무것도 그리지 않으므로 겹치지 않는다
     violation: 해당 없음(승인 안 된 그림은 건너뛴다)
-    source: [Q5 D(B), 목업 G13 "결혼식 날 모습 그대로", FR13.2]
+    source: [Q5 D(B), 목업 G13 "결혼식 날 모습 그대로", FR13.2, 신랑·신부는 2026-12-22 두 사람 결정(Q5 답을 바꿈)]
 
   - id: BR3.2
     statement: Memory Garden 전용 그림은 /impeccable 초안을 draft로 올리고, 두 사람이 승인하기 전에는 글자만 보인다
@@ -126,7 +126,7 @@ rules:
     applies_to: MEM-001 안내 띠 장식, MEM-002 작별 그림
     trigger: 그림이 카탈로그에 approved로 올라온다
     logic: >
-      MEM-001은 화면 위쪽 전체 폭 안내 띠의 장식(띠 폭에 맞춰 글자 위에 놓인다. 2026-12-22 코드 생성에서 양옆 장식 대신 전체 폭 띠로 맞춤), MEM-002는 작별 화면 위 그림이다. 초안은 /impeccable로 만들고 카탈로그에 status draft로 올린다.
+      MEM-001은 화면 위쪽 전체 폭 안내 띠의 장식(띠 전체에 깔리고 글자 위아래로 가지가 한 줄씩 지난다. 띠의 위아래 안쪽 여백은 21px이다. 2026-12-22 코드 생성에서 양옆 장식 대신 전체 폭 띠로 맞춤), MEM-002는 작별 화면 위 그림이다. 초안은 /impeccable로 만들고 카탈로그에 status draft로 올린다.
       승인 전에는 안내 띠가 Paper 판과 글자로만, 작별 화면은 글자와 예식 정보로만 보인다. 승인 뒤 다음 배포부터 그림이 붙는다
     violation: 해당 없음
     source: [Q5 D(C), project.md Asset Management Rules, 작업 요청("더 필요한 asset은 /impeccable 사용")]
@@ -137,7 +137,7 @@ rules:
     applies_to: MemoryLayer, FarewellPage, 카탈로그
     trigger: 화면이 그림을 고른다, PR 에셋 검사가 돈다
     logic: >
-      Memory Garden에서 다시 쓰는 기존 그림(GAR-001~010, CHR-001~007, INT-001·002, UI-001)의 usage에 memory를 더한다. 이 카탈로그 변경은 두 사람이 승인한다.
+      Memory Garden에서 다시 쓰는 기존 그림(GAR-001~010, CHR-001~009, INT-001·002, UI-001)의 usage에 memory를 더한다. 이 카탈로그 변경은 두 사람이 승인한다.
       U7 코드가 가리키는 그림은 PR마다 도는 에셋 검사(team.md Code Style)로 approved인지 확인한다
     violation: 검사 실패, PR 병합 안 함
     source: [Q5 A, FR13.1, project.md Forbidden]
@@ -297,7 +297,7 @@ rules:
 | BR2.3 | 권한 | 쓰기 버튼 없음, 서버도 거절 | AC7.2.2 |
 | BR2.4 | 정책 | 예식 정보와 청첩장 링크 | AC7.2.3 |
 | BR2.5 | 정책 | 새 하객도 들어와 둘러봄 | 목업 G13 |
-| BR3.1 | 정책 | 매화 만개와 길 꽃잎을 남김 | Q5 D |
+| BR3.1 | 정책 | 매화 만개, 신랑·신부, 길 꽃잎을 남김 | Q5 D, 2026-12-22 결정 |
 | BR3.2 | 정책 | MEM 초안은 draft, 승인 전 글자만 | Q5 D |
 | BR3.3 | 제약 | approved이고 usage memory인 그림만 | FR13.1 |
 | BR4.1 | 검증 | 기한 끝은 2028-02-27T15:00Z, 전에는 안 지움 | AC7.3.3 |

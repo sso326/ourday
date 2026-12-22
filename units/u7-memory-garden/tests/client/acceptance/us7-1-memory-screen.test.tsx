@@ -3,13 +3,15 @@
 // plan Step 12): the garden layer `memory` and its overlay on fake C4 slots.
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { GARDEN_MAP } from '@contracts/garden-map';
 import { registerU7GuestPieces } from '../../../client/register-guest-pieces';
-import { PLANNED_MEMORY_ART } from '../art-slots';
+import { MEMORY_ART } from '../../../client/memory-art-slots';
+import { EMPTY_MEMORY_ART } from '../art-slots';
 import { createFakeHost, createFakeSlots, FESTIVAL, MEMORY, NORMAL } from '../fake-slots';
 
 afterEach(cleanup);
 
-function setUp(art = PLANNED_MEMORY_ART) {
+function setUp(art = MEMORY_ART) {
   const slots = createFakeSlots();
   const registered = registerU7GuestPieces(slots, { art, reload: false });
   if (!registered.ok) throw new Error(registered.error.code);
@@ -53,12 +55,30 @@ describe('US7.1 Memory Garden으로 바꾸기 (screen)', () => {
     expect(slots.dockButtons[0]?.label).toBe('전체 보기');
   });
 
-  it('BR3.2 Given the real picture table before both people approve, Then memory shows the text banner only and draws no picture', async () => {
-    const { MEMORY_ART } = await import('../../../client/memory-art-slots');
-    const { Overlay, host } = setUp(MEMORY_ART);
+  it('BR3.1 Given memory, Then the bride and groom stand still on both sides of the plum tree, and leave with the mode', () => {
+    const { Overlay, host } = setUp();
+    const view = render(<Overlay gardenState={MEMORY} />);
+    const trunk = GARDEN_MAP.plumTrunk;
+    expect(host.drawn.get('bride')).toMatchObject({
+      asset: 'CHR-008',
+      frame: 0,
+      tile: { x: trunk.x - 1, y: trunk.y + 1 },
+    });
+    expect(host.drawn.get('groom')).toMatchObject({
+      asset: 'CHR-009',
+      frame: 0,
+      tile: { x: trunk.x + 1, y: trunk.y + 1 },
+    });
+    act(() => view.rerender(<Overlay gardenState={NORMAL} />));
+    expect(host.drawn.size).toBe(0);
+  });
+
+  it('BR3.2 Given no usable picture, Then memory shows the text banner only and draws nothing', () => {
+    const { Overlay, host } = setUp(EMPTY_MEMORY_ART);
     render(<Overlay gardenState={MEMORY} />);
-    expect(screen.getByText('함께 가꾼 정원이 남아 있어요')).toBeTruthy();
-    expect(screen.queryByRole('img')).toBeNull();
+    const banner = screen.getByRole('status');
+    expect(banner.textContent).toBe('함께 가꾼 정원이 남아 있어요');
+    expect(banner.querySelector('img')).toBeNull();
     expect(host.drawn.size).toBe(0);
   });
 });

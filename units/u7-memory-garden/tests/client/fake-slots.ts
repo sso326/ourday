@@ -25,6 +25,8 @@ export const APPROVED_ASSETS: Readonly<Record<string, string>> = {
   'GAR-008': '/assets/pixel/garden/landmarks/couple-plum-tree.png',
   'GAR-009': '/assets/pixel/garden/landmarks/couple-plum-bloom.png',
   'GAR-010': '/assets/pixel/garden/overlays/',
+  'CHR-008': '/assets/pixel/characters/couple/bride.png',
+  'CHR-009': '/assets/pixel/characters/couple/groom.png',
   'INT-001': '/assets/pixel/interactions/flowers.png',
   'INT-002': '/assets/pixel/interactions/',
   'UI-001': '/assets/ui/icons/',

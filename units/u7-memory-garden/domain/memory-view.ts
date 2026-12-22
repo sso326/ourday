@@ -1,7 +1,7 @@
 /**
  * What the Memory Garden screen draws (rules.md BR3.1 to BR3.3; frontend-components.md):
- * the banner (always, in memory), its ornament, the full plum bloom on the trunk and the
- * petals on the path, each only when its picture slot is filled AND the picture is approved
+ * the banner (always, in memory), its ornament, the full plum bloom on the trunk, the couple
+ * beside it and the petals on the path, each only when its picture slot is filled AND the picture is approved
  * for memory. Outside memory nothing is drawn (the Festival layer is U6's, the normal garden
  * U1's). The pictures stay still: nothing here moves, so reduced motion changes nothing.
  */
@@ -33,6 +33,10 @@ export interface MemoryArtSlots {
   readonly bloom: SpriteArt | null;
   /** Petals lying on the path tiles, one 32 px frame per tile (GAR-010 path sheet). */
   readonly pathPetals: SheetArt | null;
+  /** The bride beside the plum tree (CHR-008 frame 0, facing front). */
+  readonly bride: SpriteArt | null;
+  /** The groom beside the plum tree (CHR-009 frame 0, facing front). */
+  readonly groom: SpriteArt | null;
   /** The banner ornament (MEM-001). */
   readonly bannerOrnament: FileArt | null;
   /** The farewell picture (MEM-002), drawn by the server page. */
@@ -52,13 +56,29 @@ export interface MemoryView {
   readonly banner: boolean;
   readonly ornament: FileArt | null;
   readonly bloom: SpriteArt | null;
+  readonly bride: SpriteArt | null;
+  readonly groom: SpriteArt | null;
   readonly pathPetals: { readonly art: SheetArt; readonly sprites: readonly PetalSprite[] } | null;
 }
 
-export const NOTHING: MemoryView = { banner: false, ornament: null, bloom: null, pathPetals: null };
+export const NOTHING: MemoryView = {
+  banner: false,
+  ornament: null,
+  bloom: null,
+  bride: null,
+  groom: null,
+  pathPetals: null,
+};
 
 /** The bloom stands on the shared map's plum trunk, covering GAR-008 like U6's does. */
 export const PLUM_TRUNK_TILE: Tile = GARDEN_MAP.plumTrunk;
+
+/**
+ * The couple stand on the grass in front of the trunk, one tile left and right of it: the same
+ * tiles as in U6's Festival (BR3.1), worked out here because Units share no code.
+ */
+export const BRIDE_TILE: Tile = { x: PLUM_TRUNK_TILE.x - 1, y: PLUM_TRUNK_TILE.y + 1 };
+export const GROOM_TILE: Tile = { x: PLUM_TRUNK_TILE.x + 1, y: PLUM_TRUNK_TILE.y + 1 };
 
 /** Every path tile (=) of the shared map that no tall sprite hides, row by row. */
 export function pathPetalTiles(): Tile[] {
@@ -99,6 +119,8 @@ export function memoryView(
     banner: true,
     ornament: usable(art.bannerOrnament),
     bloom: usable(art.bloom),
+    bride: usable(art.bride),
+    groom: usable(art.groom),
     pathPetals:
       drawablePetals === null
         ? null

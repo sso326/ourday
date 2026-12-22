@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryLayer } from '../../client/memory-layer';
 import { MemoryBanner } from '../../client/MemoryBanner';
 import { createMemoryOverlay } from '../../client/MemoryOverlay';
-import { pathPetalTiles, PLUM_TRUNK_TILE } from '../../domain/memory-view';
-import { PLANNED_MEMORY_ART } from './art-slots';
+import { BRIDE_TILE, GROOM_TILE, pathPetalTiles, PLUM_TRUNK_TILE } from '../../domain/memory-view';
+import { MEMORY_ART } from '../../client/memory-art-slots';
 import {
   APPROVED_ASSETS,
   createFakeHost,
@@ -22,7 +22,7 @@ afterEach(() => {
 
 function layerWith(approved = APPROVED_ASSETS) {
   const slots = createFakeSlots({ approved });
-  return createMemoryLayer(PLANNED_MEMORY_ART, (id, file) => slots.assetUrl(id, file));
+  return createMemoryLayer(MEMORY_ART, (id, file) => slots.assetUrl(id, file));
 }
 
 describe('memory layer', () => {
@@ -41,6 +41,39 @@ describe('memory layer', () => {
     const petals = [...host.drawn.values()].filter((s) => s.asset === 'GAR-010');
     expect(petals).toHaveLength(pathPetalTiles().length);
     expect(petals.every((p) => p.file === 'plum-petals-path.png')).toBe(true);
+  });
+
+  it('in memory draws the bride and groom, facing front at their own size', () => {
+    const layer = layerWith();
+    const host = createFakeHost();
+    layer.attach(host);
+    layer.setGardenState(MEMORY);
+    const size = { width: 32, height: 48 };
+    expect(host.drawn.get('bride')).toEqual({
+      key: 'bride',
+      tile: BRIDE_TILE,
+      asset: 'CHR-008',
+      frame: 0,
+      size,
+    });
+    expect(host.drawn.get('groom')).toEqual({
+      key: 'groom',
+      tile: GROOM_TILE,
+      asset: 'CHR-009',
+      frame: 0,
+      size,
+    });
+  });
+
+  it('keeps the bloom and petals when the couple are not approved', () => {
+    const { 'CHR-008': _bride, 'CHR-009': _groom, ...withoutCouple } = APPROVED_ASSETS;
+    const layer = layerWith(withoutCouple);
+    const host = createFakeHost({ approved: withoutCouple });
+    layer.attach(host);
+    layer.setGardenState(MEMORY);
+    expect(host.drawn.has('bride')).toBe(false);
+    expect(host.drawn.has('groom')).toBe(false);
+    expect(host.drawn.size).toBe(1 + pathPetalTiles().length);
   });
 
   it('does not draw a picture that is not approved', () => {
@@ -85,7 +118,7 @@ describe('memory layer', () => {
     });
   });
 
-  it('skips the bloom on a host without showLargeSprite', () => {
+  it('skips the bloom and the couple on a host without showLargeSprite', () => {
     const layer = layerWith();
     const host = createFakeHost();
     const { showLargeSprite: _large, ...older } = host;
@@ -125,8 +158,8 @@ describe('memory overlay and banner', () => {
     const { 'MEM-001': _mem, ...withoutMem } = APPROVED_ASSETS;
     const slots = createFakeSlots({ approved: withoutMem });
     const assetUrl = (id: string, file?: string) => slots.assetUrl(id, file);
-    const layer = createMemoryLayer(PLANNED_MEMORY_ART, assetUrl);
-    const Overlay = createMemoryOverlay(layer, PLANNED_MEMORY_ART, assetUrl);
+    const layer = createMemoryLayer(MEMORY_ART, assetUrl);
+    const Overlay = createMemoryOverlay(layer, MEMORY_ART, assetUrl);
     render(<Overlay gardenState={MEMORY} />);
     expect(screen.getByRole('status').querySelector('img')).toBeNull();
   });
@@ -134,11 +167,9 @@ describe('memory overlay and banner', () => {
   it('passes each new state to the layer and tells the watcher', () => {
     const slots = createFakeSlots();
     const assetUrl = (id: string, file?: string) => slots.assetUrl(id, file);
-    const layer = createMemoryLayer(PLANNED_MEMORY_ART, assetUrl);
+    const layer = createMemoryLayer(MEMORY_ART, assetUrl);
     const seen: string[] = [];
-    const Overlay = createMemoryOverlay(layer, PLANNED_MEMORY_ART, assetUrl, (s) =>
-      seen.push(s.mode),
-    );
+    const Overlay = createMemoryOverlay(layer, MEMORY_ART, assetUrl, (s) => seen.push(s.mode));
     const view = render(<Overlay gardenState={NORMAL} />);
     act(() => view.rerender(<Overlay gardenState={MEMORY} />));
     expect(seen).toEqual(['normal', 'memory']);

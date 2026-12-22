@@ -1,7 +1,7 @@
 /**
  * The garden layer `memory` (C4; rules.md BR3.1 to BR3.3; frontend-components.md MemoryLayer):
- * - in Memory Garden it draws the full plum bloom on the trunk and the petals on the path, each
- *   only when its picture slot is filled and C4 assetUrl answers for it (approved);
+ * - in Memory Garden it draws the full plum bloom on the trunk, the bride and groom beside it
+ *   and the petals on the path, each only when its picture slot is filled and C4 assetUrl answers for it (approved);
  * - outside Memory Garden it draws nothing and removes what it drew (a test may bring the
  *   normal mode back);
  * - it never uses a tap (handled false, the avatar walks);
@@ -16,16 +16,22 @@ import type {
   GuestAppSlots,
 } from '@contracts/guest-app-slots';
 import type { ComponentType } from 'react';
+import type { Tile } from '@contracts/garden-map';
 import {
+  BRIDE_TILE,
+  GROOM_TILE,
   memoryView,
   NOTHING,
   PLUM_TRUNK_TILE,
   type MemoryArtSlots,
   type MemoryView,
+  type SpriteArt,
 } from '../domain/memory-view';
 
 export const LAYER_ID = 'memory';
 export const BLOOM_KEY = 'bloom';
+export const BRIDE_KEY = 'bride';
+export const GROOM_KEY = 'groom';
 
 export type AssetUrl = GuestAppSlots['assetUrl'];
 
@@ -58,20 +64,20 @@ export function createMemoryLayer(art: MemoryArtSlots, assetUrl: AssetUrl): Memo
     drawnKeys = [];
   }
 
+  function drawLarge(target: GardenLayerHost, key: string, tile: Tile, sprite: SpriteArt | null) {
+    if (sprite === null || !target.showLargeSprite) return;
+    if (target.showLargeSprite(key, tile, sprite.asset, sprite.frame, sprite.size)) {
+      drawnKeys.push(key);
+    }
+  }
+
   function draw() {
     if (host === null) return;
     erase(host);
     const view = current;
-    if (view.bloom !== null && host.showLargeSprite) {
-      const shown = host.showLargeSprite(
-        BLOOM_KEY,
-        PLUM_TRUNK_TILE,
-        view.bloom.asset,
-        view.bloom.frame,
-        view.bloom.size,
-      );
-      if (shown) drawnKeys.push(BLOOM_KEY);
-    }
+    drawLarge(host, BLOOM_KEY, PLUM_TRUNK_TILE, view.bloom);
+    drawLarge(host, BRIDE_KEY, BRIDE_TILE, view.bride);
+    drawLarge(host, GROOM_KEY, GROOM_TILE, view.groom);
     if (view.pathPetals !== null) {
       const { art: sheet, sprites } = view.pathPetals;
       for (const sprite of sprites) {

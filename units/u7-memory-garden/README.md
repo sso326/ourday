@@ -9,7 +9,7 @@ domain/                       서버와 화면이 함께 쓰는 순수 규칙
   retention-window.ts         retentionUntil에서 closesAt, requestedOn(2028-02-28), dueOn(2028-03-06), 한국 날짜
   bulk-deletion-status.ts     기록 보관 탭 상태(before, open, running, failed, done, overdue, warning)
   retention-paths.ts          기한 뒤 요청 나누기(farewell, pass, gone)와 로그용 경로 앞부분
-  memory-view.ts              memory일 때 안내 띠, 만개 매화, 길 꽃잎을 그릴지. 그림 자리표 모양
+  memory-view.ts              memory일 때 안내 띠, 만개 매화, 신랑·신부, 길 꽃잎을 그릴지. 그림 자리표 모양
 server/
   retention-window-loader.ts  시작 때 C2에서 기한을 읽는다(한 번 + 3번 다시, 1초 간격). 못 읽으면 서버는 뜨고 30초에 한 번까지 다시 읽는다
   delete-all-job.ts           서버 안 모두 지우기 작업 하나(C7 scope all, 기다리지 않음, 끝난 기록은 다시 돌리지 않음)
@@ -23,7 +23,7 @@ server/
 client/
   register-guest-pieces.ts    C4에 정원 층 memory와 아래 버튼 whole-view를 등록하는 함수 하나
   memory-art-slots.ts         그림 자리표(아래 "그림 자리표")
-  memory-layer.ts             만개 매화와 길 꽃잎 그리기, 지우기. 탭은 쓰지 않는다
+  memory-layer.ts             만개 매화, 신랑·신부, 길 꽃잎 그리기, 지우기. 탭은 쓰지 않는다
   MemoryOverlay.tsx, MemoryBanner.tsx  안내 띠 "함께 가꾼 정원이 남아 있어요"(role=status)
   whole-view-button.ts        "전체 보기" / "내 자리로"(order 30, memory에서만)
   retention-reload.ts         열린 하객 화면을 기한 시각에 한 번 다시 읽기(/healthz Date 머리글로 서버 시각)
@@ -47,14 +47,16 @@ tests/                        수용 기준, 계약, 도메인, 서버, 접근 �
 
 ## 그림 자리표
 
-`client/memory-art-slots.ts`의 `MEMORY_ART`만 그림을 가리킨다. 카탈로그에서 approved이고 usage에 memory가 있는 그림만 채울 수 있다(`tests/build/assets.test.ts`가 검사한다). 2026-12-22 현재 usage memory가 있는 그림이 없고 MEM-001·002는 승인 전이라 자리가 모두 비어 있다. 그래서 Memory Garden은 평소 정원과 글자 안내 띠만 보이고, 작별 화면은 글자와 예식 정보만 보인다. 두 사람이 승인하면(코드 계획 Step 10) 파일 주석의 값으로 채운다.
+`client/memory-art-slots.ts`의 `MEMORY_ART`만 그림을 가리킨다. 카탈로그에서 approved이고 usage에 memory가 있는 그림만 채울 수 있다(`tests/build/assets.test.ts`가 검사한다). GAR-009·010과 MEM-001·002는 2026-12-17에, CHR-008·009는 2026-12-22에 두 사람이 승인해 모든 자리를 채웠다. 자리를 비우거나 승인이 빠진 그림은 그리지 않고, 그때는 평소 정원과 글자 안내 띠, 글자만 있는 작별 화면이 보인다.
 
-| 자리           | 채울 값(승인 뒤)                         | 쓰는 곳              |
-| -------------- | ---------------------------------------- | -------------------- |
-| bloom          | GAR-009 frame 2, 96x96                   | 매화 칸 만개 매화    |
-| pathPetals     | GAR-010 `plum-petals-path.png`, 32px 4칸 | 길 칸마다 꽃잎       |
-| bannerOrnament | MEM-001                                  | 전체 폭 안내 띠 장식 |
-| farewell       | MEM-002                                  | 작별 화면 그림(서버) |
+| 자리           | 채운 값                                  | 쓰는 곳                       |
+| -------------- | ---------------------------------------- | ----------------------------- |
+| bloom          | GAR-009 frame 2, 96x96                   | 매화 칸 만개 매화             |
+| pathPetals     | GAR-010 `plum-petals-path.png`, 32px 4칸 | 길 칸마다 꽃잎                |
+| bride          | CHR-008 frame 0, 32x48                   | 매화 줄기 왼쪽 아래 칸        |
+| groom          | CHR-009 frame 0, 32x48                   | 매화 줄기 오른쪽 아래 칸      |
+| bannerOrnament | MEM-001                                  | 전체 폭 안내 띠에 깔리는 장식 |
+| farewell       | MEM-002                                  | 작별 화면 그림(서버)          |
 
 ## 로그
 

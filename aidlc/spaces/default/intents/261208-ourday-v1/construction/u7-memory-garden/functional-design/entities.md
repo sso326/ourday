@@ -31,6 +31,7 @@ entities:
     attributes:
       - { name: mode, type: enum, allowed: [normal, festival, memory], required: true, note: 'C2 GardenState.mode. gardenStateChanged와 다시 연결 때 읽기로 바뀐다(C3)' }
       - { name: bloomArt, type: enum, allowed: [full-bloom, plain-tree], required: true, note: 'GAR-009 마지막 칸(만개)이 승인되고 usage에 memory가 있으면 full-bloom. 아니면 평소 나무 GAR-008(BR3.1)' }
+      - { name: couple, type: boolean, required: true, note: 'CHR-008·009가 승인되고 usage에 memory가 있으면 매화 줄기 양옆 아래 칸에 신부와 신랑을 세운다(BR3.1)' }
       - { name: pathPetals, type: boolean, required: true, note: 'GAR-010 길 위 꽃잎이 승인되고 usage에 memory가 있으면 true. 떨어지는 꽃잎은 그리지 않는다(BR3.1)' }
       - { name: bannerOrnament, type: asset-id, required: false, note: 'MEM 안내 띠 장식이 승인됐을 때만 있다. 없으면 글자만 보인다(BR3.2)' }
       - { name: closesAt, type: instant-utc, required: true, note: 'RetentionWindow.closesAt. 화면이 열린 채로 이 시각을 넘기면 다시 읽는다(BR4.6)' }
@@ -83,7 +84,7 @@ entities:
     description: Memory Garden에서 쓰는 그림의 카탈로그 기록. 기존 그림에 usage memory를 더하거나 새 MEM 그림을 올린다
     stored: true (파일)
     attributes:
-      - { name: id, type: text, required: true, note: '기존: GAR-001~010, CHR-001~007, INT-001·002, UI-001. 새 초안: MEM-001 안내 띠 장식, MEM-002 작별 그림(Proposed)' }
+      - { name: id, type: text, required: true, note: '기존: GAR-001~010, CHR-001~009, INT-001·002, UI-001. 새 초안: MEM-001 안내 띠 장식, MEM-002 작별 그림(Proposed)' }
       - { name: status, type: enum, allowed: [draft, approved], required: true, note: '/impeccable 초안은 draft로 올린다. AI가 만든 그림도 자동 승인하지 않는다' }
       - { name: usage, type: list, of: text, required: true, note: 'memory를 더해야 Memory Garden에서 쓴다' }
     constraints:
@@ -95,7 +96,7 @@ entities:
 | 이름 | 주인 | 저장 | 하는 일 |
 |---|---|---|---|
 | RetentionWindow | U7 (값은 U3) | 아니오 | 보관 기한 끝 시각(2028-02-27T15:00:00Z)과 7일 기한(2028-03-06) |
-| MemoryGardenView | 하객 앱 U7 정원 층 | 아니오 | memory일 때 안내 띠, 만개 매화, 길 꽃잎을 그릴지 |
+| MemoryGardenView | 하객 앱 U7 정원 층 | 아니오 | memory일 때 안내 띠, 만개 매화, 신랑·신부, 길 꽃잎을 그릴지 |
 | FarewellPage | U7 서버 | 아니오 | 보관 기한 뒤 /garden의 작별 화면 |
 | BulkDeletionStatus | U7 서버 (원본은 U3 DeletionRecord) | 아니오 | 관리 화면의 전체 지우기 진행 상태 |
 | MemoryAssetEntry | 카탈로그 | 파일 | usage memory, 새 MEM 초안 |
@@ -118,4 +119,4 @@ U7은 U3 DeletionRecord(scope all)를 C7을 거쳐서만 만들고, U3 관리 AP
 - [assumption] "2028-02-27까지 보관"은 한국 시간 그날 끝까지로 본다. U1이 이미 같은 해석을 쓴다.
 - [assumption] 새 그림 ID는 MEM-001, MEM-002로 제안한다. 카탈로그에 MEM 접두어가 아직 없다. 두 사람이 승인할 때 바꿀 수 있다.
 - [assumption] 확인 창의 사진 수는 U5가 C5에 등록한 하객별 사진 수를 모두 더해서 얻는다. 승인 전, 거절 사진도 센다(U5 countPhotosByGuest).
-- [Q5] 신랑·신부 아바타(CHR-008·009)는 Memory Garden에 넣지 않는다. 답은 매화 만개(GAR-009·010)만 골랐다.
+- [2026-12-22 두 사람 결정] 신랑·신부 아바타(CHR-008·009)를 Memory Garden에 넣는다. 처음 Q5 답은 매화 만개(GAR-009·010)만 골랐는데 나중에 바꿨다.

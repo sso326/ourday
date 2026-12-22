@@ -60,6 +60,7 @@ describe('US7.3 보관 기한 뒤 지우기 (server)', () => {
     expect(page.text).toContain('2027년 2월 27일');
     expect(page.text).toMatch(/<a [^>]*href="https?:\/\//);
     expect(page.text).not.toContain('<script');
+    expect(page.text).toContain('src="/assets/editorial/memory/mem-002-farewell.svg"');
     for (const guest of garden.guests) expect(page.text).not.toContain(guest.nickname);
     expect(page.text).not.toContain(garden.shownText);
 
