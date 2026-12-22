@@ -95,49 +95,8 @@ US6.4는 화면이 아니라 시험 절차다. 2027년 2월 중순, 예식장 �
 4. 되돌리기와 끝내기가 동작한다.
 5. 큰 화면 연결을 끊었다 다시 붙여도 마지막 화면이 남는다.
 
-## 6. Memory Garden (U7, R4 공개 전)
-
-R4 공개 전에 네 기기에서 미리보기 주소를 Memory Garden으로 바꿔 확인한다(U7 기능 설계 BR5.3). 운영은 결혼식 뒤에만 바꾼다.
-
-| 번호 | 볼 것 | 통과 기준 |
-|---|---|---|
-| M1 | Memory 화면 | 위쪽 안내 띠 "함께 가꾼 정원이 남아 있어요"가 보이고 스크린 리더가 한 번 읽는다. 승인된 그림이 없으면 글자 띠만 보인다 |
-| M2 | 쓰기 버튼 없음 | 아래 버튼에 "꽃 심기", 메시지 쓰기, 사진 올리기가 없다. 사진 시트에 올리기 부분이 없다 |
-| M3 | 전체 보기 | "전체 보기"를 누르면 정원 전체가 화면에 들어오고 버튼이 "내 자리로"로 바뀐다. 다시 누르면 아바타를 따라간다. 가로·세로를 바꿔도 전체가 들어온다 |
-| M4 | 사진 보기 | 버튼 이름이 "사진 보기"이고 승인된 사진만 보인다 |
-| M5 | 내 꽃 보기 | 꽃을 심은 하객에게만 보인다. 전체 보기를 켠 채 눌러도 그 꽃으로 가고, 걸으면 전체 보기로 돌아온다 |
-| M6 | 동작 줄이기 | 만개 매화와 길 꽃잎은 처음부터 멈춰 있는 그림이다(움직임 없음) |
-| M7 | 기록 보관 탭 | 관리 화면 "기록 보관" 탭이 열리고, 기한 전에는 "2028-02-28부터 지울 수 있어요"와 막힌 버튼이 보인다. 버튼이 키보드로도 막혀 있다 |
-
-### 모두 지우기 날 절차 (2028-02-28~03-06)
-
-U7 인프라 설계 `cicd-pipeline.md`의 "모두 지우기 날 절차"를 따른다.
-
-1. 관리자가 운영 `/admin`에 로그인한다. 머신이 멈춰 있었으면 몇 초 뒤 열린다.
-2. "기록 보관" 탭에서 "2028-03-06까지 지워야 해요"를 확인하고 "모두 지우기"를 누른다. 확인 창의 하객·꽃·사진 수를 보고 2초 동안 누른다.
-3. "지우는 중이에요"가 "모두 지웠어요"로 바뀔 때까지 기다린다. 탭을 닫아도 서버가 계속 지운다.
-4. "멈췄어요"가 나오면 "다시 실행"을 누른다. 두 번 해도 같은 단계에서 멈추면 서버 기록 `retention.delete_all.failed`의 code를 보고 사진 저장소나 Neon 상태를 고친 뒤 다시 실행한다.
-5. 끝나면 Neon에서 하객·꽃·메시지·사진 표가 비었는지, Tigris `photos/` 목록이 비었는지 본다. 날짜와 확인한 사람을 아래에 적는다.
-6. 휴대폰으로 `/garden`을 열어 작별 화면이 나오는지 본다.
-
-| 확인 | 날짜 | 확인한 사람 |
-|---|---|---|
-| 모두 지우기 끝남(탭 "모두 지웠어요", 경고 없음) | | |
-| Neon 표 비었음, Tigris `photos/` 비었음 | | |
-| `/garden` 작별 화면 | | |
-
-### 미리 챙길 것
-
-- 캘린더: 두 사람의 캘린더에 2028-02-28(지우기 시작)과 2028-03-06(기한) 두 날짜가 등록돼 있는지 R4 공개 전에 확인한다.
-- Neon 복원 이력 기간: 지운 데이터는 Neon의 시점 복원 이력 기간이 지나야 이력에서도 사라진다. 그 기간을 Neon 설정에서 확인해 적는다: ____일.
-- Tigris 버전 보관: 사진 버킷의 버전 보관이 꺼져 있는지 확인한다(켜져 있으면 지운 사진이 이전 버전으로 남는다).
-- 연 1회 계정·결제 확인: 2028-03-06까지 Fly, Neon, Tigris 계정과 결제 수단이 살아 있는지 해마다 한 번(예: 결혼기념일 주간) 확인한다. 계정이 멈추면 지우기를 실행할 수 없다.
-
 ## Sources
 
-- `aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/functional-design/rules.md`: BR2.2, BR3.1~BR3.3, BR4.1~BR4.8, BR5.3
-- `aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/infrastructure-design/cicd-pipeline.md`: 모두 지우기 날 절차
-- `aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/infrastructure-design/infrastructure-specification.md`: Neon 복원 이력, Tigris 버전 보관
 - `aidlc/spaces/default/intents/261208-ourday-v1/inception/refined-mockups/refined-mockups-questions.md`: [Q10]
 - `aidlc/spaces/default/intents/261208-ourday-v1/inception/refined-mockups/mockups.md`, `interaction-spec.md`
 - `aidlc/spaces/default/intents/261208-ourday-v1/inception/requirements-analysis/requirements.md`: NFR4, NFR5

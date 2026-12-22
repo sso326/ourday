@@ -307,7 +307,7 @@ slots:
   gardenLayer:
     register: { id: string, attach: '(host: GardenLayerHost) => GardenTapHandler', detach?: '() => void', overlay?: OverlayComponent }
     users: [U4 꽃 층, U6 Festival 층, U7 Memory 층]
-    note: host의 showWholeGarden(on)은 선택 메서드다(U7 BR2.2). 켜면 하객 화면 카메라가 아바타 따라가기를 멈추고 정원 전체를 한 화면에 담는다. 끄거나 층이 떨어지면 배율 2와 따라가기로 돌아온다. 켜 둔 동안 focusTile을 부르면 배율 2로 그 칸을 보이고, 아바타가 다시 걸으면 정원 전체로 돌아온다(2026-12-17 두 사람 결정). 큰 화면(U6)은 이 메서드를 무시한다
+    note: host의 showWholeGarden(on)은 선택 메서드다(U7 BR2.2). 켜면 하객 화면 카메라가 아바타 따라가기를 멈추고 정원 전체를 한 화면에 담는다. 끄거나 층이 떨어지면 배율 2와 따라가기로 돌아온다. 큰 화면(U6)은 이 메서드를 무시한다
   statusChip:
     states: [connected, disconnected, reconnecting]
     users: [U1 connected, U2 disconnected·reconnecting]
