@@ -369,15 +369,32 @@ body {
   z-index: 10;
   display: flex;
   gap: 8px;
+  /* left: 50% alone leaves only half the screen to lay out in, which broke the labels apart. */
+  width: max-content;
+  max-width: calc(100% - 16px);
 }
 
 .od-dock-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   border: 2px solid var(--od-paper);
   background: var(--od-forest-deep);
   color: var(--od-paper);
+  /* A label that does not fit breaks between words, never inside one. */
+  word-break: keep-all;
+}
+
+/* Three buttons fit in one line from 360px; narrower screens break the labels in two. */
+@media (max-width: 400px) {
+  .od-action-dock {
+    gap: 6px;
+  }
+
+  .od-dock-button {
+    padding: 0 10px;
+  }
 }
 
 /* C4 dock button extensions: a disabled button stays readable, its note sits above the dock. */
@@ -388,6 +405,7 @@ body {
 
 .od-dock-icon {
   display: inline-block;
+  flex-shrink: 0;
   width: 32px;
   height: 32px;
   overflow: hidden;
