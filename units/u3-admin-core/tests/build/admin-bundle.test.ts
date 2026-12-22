@@ -28,6 +28,9 @@ const COMPOSED_ADMIN_TAB_FILES = [
   /^units\/u6-festival\/client\/admin\/[^/]+$/,
   /^units\/u6-festival\/client\/(copy|timers)\.ts$/,
   /^units\/u6-festival\/domain\/(festival-limits|mode-tab-state|readiness)\.ts$/,
+  // U7 기록 보관 tab: its folder and the status types it reads (type imports only).
+  /^units\/u7-memory-garden\/client\/admin\/[^/]+$/,
+  /^units\/u7-memory-garden\/domain\/(bulk-deletion-status|retention-window)\.ts$/,
 ];
 
 function resolveImport(from: string, specifier: string): string | null {

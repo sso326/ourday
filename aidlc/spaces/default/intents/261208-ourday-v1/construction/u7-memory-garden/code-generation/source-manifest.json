@@ -1,0 +1,40 @@
+{
+  "stage": "code-generation",
+  "unit": "u7-memory-garden",
+  "version": 1,
+  "writes": [
+    {
+      "path": "shared/contracts/guest-app-slots.ts"
+    },
+    {
+      "path": "units/u1-first-slice/client/garden/garden-scene.ts"
+    },
+    {
+      "path": "units/u1-first-slice/client/garden/view-variant.ts"
+    },
+    {
+      "path": "units/u1-first-slice/tests/contracts/c4-whole-garden.test.ts"
+    },
+    {
+      "path": "units/u3-admin-core/tests/build/admin-bundle.test.ts"
+    },
+    {
+      "path": "units/u7-memory-garden/"
+    },
+    {
+      "path": "apps/web/server/compose.ts"
+    },
+    {
+      "path": "apps/web/server/main.ts"
+    },
+    {
+      "path": "apps/web/client/main.tsx"
+    },
+    {
+      "path": "apps/web/admin/main.tsx"
+    },
+    {
+      "path": "package.json"
+    }
+  ]
+}
