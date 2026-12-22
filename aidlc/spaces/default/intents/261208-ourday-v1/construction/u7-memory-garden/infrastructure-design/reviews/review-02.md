@@ -1,0 +1,21 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-21T06:56:47Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/infrastructure-design/cicd-pipeline.md > 모두 지우기 날 절차 5번, 되돌리기 표 "모두 지우기" 행; infrastructure-specification.md > Infrastructure Services(Neon, Tigris 행), Assumptions & Open Questions | 2026-12-17 검토의 R-01이 그대로 남았다. Neon 복원 이력 기간과 Tigris 버전 보관 여부가 아직 "코드 생성 전에 확인"인 Unresolved다. 지우기 날 5번 확인은 "Neon 표가 비었는지, Tigris `photos/` 목록이 비었는지"만 본다. 버전 보관이 켜져 있으면 일반 목록은 비어 보여도 이전 버전과 삭제 표시가 남고, Neon 복원 이력에는 하객 닉네임·메시지·사진 기록이 기간 동안 남는다. 그런데 되돌리기 표는 "복원 이력 기간이 지나면 어디에도 없다"고 하고 SLO는 "남은 기록 0개"라고 적어, 확인되지 않은 사실을 근거로 삼는다. 지운 뒤 누가 Neon 이력으로 되돌리면 지운 개인 정보가 되살아난다는 금지 사항도 없다. | 인프라 승인 전에 Neon 이력 보관 기간과 Tigris 버전 보관 여부를 실제 대시보드에서 확인해 수치로 적는다. Tigris 버전이 켜져 있으면 끄거나, 지우기 날 절차에 "모든 버전과 삭제 표시까지 지웠는지" 확인 단계를 넣는다. 지우기 날 절차에 "Neon 이력 만료일(지운 날 + 이력 기간)"을 점검표에 적고 그 전에는 지우기 이전 시점으로 복원하지 않는다는 규칙을 더한다. SLO와 되돌리기 문구는 확인한 기간에 맞춰 고친다. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/infrastructure-design/cicd-pipeline.md > 테스트(실행 환경), 단계 6 미리보기 확인, 모두 지우기 날 절차; infrastructure-specification.md > Deployment(환경 행) | 되돌릴 수 없는 모두 지우기가 실제 Neon과 실제 Tigris를 상대로 처음 돌아가는 날이 운영의 2028-02-28이다. 자동 테스트는 작업 안의 Postgres와 U5 가짜 저장소만 쓰고, 미리보기 확인(6)은 기록 보관 탭 버튼이 "막혀 있다"는 것만 본다. 서버 시각을 바꾸지 않기로 했으므로 미리보기에서는 기한 뒤 동작을 실행할 길이 없다. 그래서 실제 Tigris 권한, 600회 안팎의 삭제 호출 시간, 머신 자동 멈춤과의 상호작용, 버전 삭제가 한 번도 실제 환경에서 시험되지 않는다. 1년 뒤 날짜에 처음 실패하면 7일 기한(NFR7) 안에 원인을 찾아야 한다. | 미리보기 환경에서 시험 데이터(가짜 하객, 사진 수십~수백 장)를 넣고 U5 사진 단계와 U3 단계를 실제 미리보기 Neon·Tigris에 대해 한 번 돌려 보는 예행 절차를 정한다(예: 기한 판단을 건너뛰는 미리보기 전용 시험 경로가 아니라, 단계를 직접 부르는 점검용 스크립트). 결과와 걸린 시간을 점검표에 적고, 운영 날짜 전에 한 번 더 반복한다. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/infrastructure-design/infrastructure-specification.md > Assumptions & Open Questions 마지막 Unresolved; cicd-pipeline.md > 나눠 들어간다 3번 | 2026-12-17 검토의 R-02(진행 상태를 읽을 접점)는 `shared/contracts/guest-deletion.ts`에 `GuestDeletionStatusReader.latestAllDeletion()`과 `GuestDeletionRunView`(stepsDone, stepsSkipped, failedStep, completedAt, overSevenDays)가 들어와 실질적으로 해결됐다. 그러나 두 문서는 여전히 "코드 생성 계획에서 정한다"는 Unresolved로 적혀 있고, 3번 PR 설명도 "방식은 코드 생성 계획에서 정한다"여서 이미 착륙한 계약과 어긋난다. 또 이 읽기는 "끝나지 않은 기록이 있으면 그것, 없으면 가장 최근 것"을 주므로 기록이 없을 때(null)와 막 켜졌을 때(INTERNAL 재시도 가능)의 phase 매핑이 명세에 없다. | 두 문서의 Unresolved를 닫고 3번 PR을 계약 변경이 이미 들어간 것으로 고쳐 쓴다. 상태 읽기가 null일 때와 INTERNAL을 줄 때의 phase와 화면 표시를 한 줄씩 적는다. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/infrastructure-design/cicd-pipeline.md > 단계와 막는 조건 3번 지킴 검사, Assumptions & Open Questions | 2026-12-17 검토의 R-04가 그대로다. 저장소에 `.github/workflows/`가 없고(확인함) GitHub 보호 설정도 꺼져 있어, 관리 탭 코드가 하객 번들에 섞이지 않았는지와 에셋 approved 검사는 사람이 각자 돌려 PR에 적는 약속뿐이다. 관리자 코드 노출은 NFR2와 NFR3의 핵심인데 막는 장치가 기억에 달려 있다. | 번들 검사와 에셋 승인 검사를 `npm` 스크립트 한 줄로 묶고 PR 점검 항목에 넣는다. 또는 U7 코드 생성 계획에서 워크플로 파일을 만들지 정한다. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261208-ourday-v1/construction/u7-memory-garden/infrastructure-design/monitoring-design.md > Alerts, Assumptions & Open Questions; infrastructure-specification.md > 부하(깨어나는 데 걸리는 시간), 비용 | 2026-12-17 검토의 R-05~R-07이 모두 그대로 남았다. (1) Memory Garden 뒤 `fly.toml` 변경(7번)을 일깨우는 캘린더 항목이 없어 잊으면 약 12개월 동안 머신 값이 그대로 나간다(월 3만 원 상한에는 영향 없음). (2) 깨어나는 시간은 "몇 초"뿐이고 기준 수치가 없다. Fly 시작, Neon 깨우기, 시작 때 읽기 재시도가 쌓이면 첫 하객이 빈 화면을 오래 볼 수 있다. (3) 2028년까지 계정·결제·무료 등급 점검은 "연 1회 점검표에 넣는다"고만 적고 항목과 날짜가 없다. 지우기 직전에 계정이 막히면 개인 정보가 남는다. | 7번 변경 캘린더 항목을 더한다. 미리보기에서 완전히 잠든 상태의 첫 응답 시간을 재서 기준 수치를 점검표에 적는다. 계정 점검 항목과 날짜(예: 2027-08, 2028-01)를 구체적으로 적고 캘린더에 넣는다. | New |
+
+### Summary
+
+U7은 새 저장소와 새 비밀값 없이 기존 Fly·Neon·Tigris를 재사용하고, 지우기를 단계마다 다시 돌려도 안전하게 이어 갈 수 있게 짜서 구조와 비용(월 약 9,000원, 이후 감소), 관리자 전용 경로, 기록에 개인 정보가 없는 점은 기능 설계와 계약에 맞는다. 되돌리기 표도 단계별로 완결되어 있다. 지난 검토의 R-02(상태 읽기 접점)는 계약이 착륙해 풀렸고 문서만 고치면 되지만, R-01과 R-04~R-07은 그대로 남았다. 가장 무거운 우려는 지운 개인 정보가 Neon 복원 이력과 Tigris 버전에 남는지 확인되지 않았고 지우기 날 확인 절차도 그것을 보지 않는다는 점, 그리고 되돌릴 수 없는 지우기를 실제 환경에서 한 번도 예행하지 못한 채 2028-02-28에 처음 돌린다는 점이다. Major가 둘이라 READY 기준 안이지만, 승인 전에 두 가지를 확인하고 절차에 반영하기를 권한다.
