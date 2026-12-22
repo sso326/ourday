@@ -2,13 +2,12 @@
 // BR3.3): every id in the picture table is approved AND lists `memory` in its usage (an empty
 // slot passes), every file named for a folder entry is listed by the catalog, and no U7 code
 // outside the table names an asset id.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { MEMORY_ART, memoryArtAssetIds } from '../../client/memory-art-slots';
 import { memoryAssetsOf } from '../../server/memory-assets';
-import { PLANNED_MEMORY_ART } from '../client/art-slots';
 
 const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 const unitRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -51,6 +50,8 @@ describe('U7 assets', () => {
       MEMORY_ART.bannerOrnament,
       MEMORY_ART.farewell,
       MEMORY_ART.bloom,
+      MEMORY_ART.bride,
+      MEMORY_ART.groom,
     ].filter((slot) => slot !== null);
     for (const slot of named) {
       const entry = byId.get(slot.asset);
@@ -60,9 +61,14 @@ describe('U7 assets', () => {
     }
   });
 
-  it('the planned table (tests only) names catalog files that exist, so filling the slots is a one-line change', () => {
-    expect(byId.get('GAR-009')?.status).toBe('approved');
-    expect(byId.get('GAR-010')?.files ?? []).toContain(PLANNED_MEMORY_ART.pathPetals?.file);
+  it('every slot is filled, and each picture file exists', () => {
+    for (const [slot, art] of Object.entries(MEMORY_ART)) {
+      expect(art, slot).not.toBeNull();
+      const file = art && 'file' in art ? art.file : '';
+      expect(existsSync(join(repoRoot, byId.get(art?.asset ?? '')?.path ?? '', file)), slot).toBe(
+        true,
+      );
+    }
   });
 
   it('the server takes only approved entries with usage memory for the farewell picture', () => {

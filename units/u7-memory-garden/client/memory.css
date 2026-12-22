@@ -25,15 +25,49 @@
   text-align: center;
 }
 
+/* MEM-001 keeps its two branches within 20px of the band's top and bottom edges. */
+.u7-banner-decorated {
+  padding-top: calc(21px + env(safe-area-inset-top));
+  padding-bottom: 21px;
+}
+
+/* The picture has no size of its own: it fills the band and its branches repeat, never stretch. */
 .u7-banner-art {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: 0;
   width: 100%;
-  max-height: 32px;
-  object-fit: contain;
-  image-rendering: pixelated;
+  height: calc(100% - env(safe-area-inset-top));
 }
 
 .u7-banner-text {
+  position: relative;
   margin: 0;
   font-size: 0.9375rem;
   line-height: 1.4;
+}
+
+/*
+ * On a narrow screen U2's top buttons (청첩장 보기, 내 정보) would cover the text, so the band
+ * goes right below them. They end 54px under the safe area (U1 .od-top-buttons).
+ */
+@media (max-width: 720px) {
+  .u7-overlay {
+    top: calc(62px + env(safe-area-inset-top));
+  }
+
+  .u7-banner {
+    padding: 8px 16px;
+    border-top: 1px solid var(--od-border);
+  }
+
+  .u7-banner-decorated {
+    padding-top: 21px;
+    padding-bottom: 21px;
+  }
+
+  .u7-banner-art {
+    top: 0;
+    height: 100%;
+  }
 }

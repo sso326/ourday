@@ -54,7 +54,7 @@ export function renderFarewellPage(values: FarewellValues): string {
   const picture =
     values.pictureUrl === null
       ? ''
-      : `<img class="art" src="${escapeHtml(values.pictureUrl)}" alt="" width="240" height="160">`;
+      : `<img class="art" src="${escapeHtml(values.pictureUrl)}" alt="" width="320" height="240">`;
   const venue = values.venueName.trim().length > 0 ? `<p>${escapeHtml(values.venueName)}</p>` : '';
   const invitation =
     link === null
@@ -71,7 +71,7 @@ export function renderFarewellPage(values: FarewellValues): string {
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f1e7;color:#2f4a3a;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.6}
 main{max-width:28rem;padding:2rem 1.5rem;text-align:center}
 h1{font-size:1.25rem;margin:0 0 1rem}
-.art{max-width:100%;height:auto;image-rendering:pixelated}
+.art{max-width:100%;height:auto}
 a{color:#2f4a3a;font-weight:600}
 </style>
 </head>

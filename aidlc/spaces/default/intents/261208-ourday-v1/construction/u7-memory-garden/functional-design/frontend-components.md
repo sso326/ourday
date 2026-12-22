@@ -10,7 +10,7 @@ U7이 하객 앱, 관리 화면, 서버 페이지에 끼우는 조각이다. 조
 ### MemoryLayer (C4 정원 그림 층 + overlay)
 
 - 등록: `registerGardenLayer({ id: 'memory', attach, detach, overlay: MemoryBanner })`
-- attach: mode가 memory이면 GARDEN_MAP.plumTrunk에 GAR-009 만개 칸을, 길 칸마다 GAR-010 길 꽃잎을 `showSprite`/`showLargeSprite`로 그린다. memory가 아니거나 그림이 승인되지 않았으면 아무것도 그리지 않는다(BR3.1).
+- attach: mode가 memory이면 GARDEN_MAP.plumTrunk에 GAR-009 만개 칸을, 그 줄기 양옆 아래 칸에 CHR-008 신부와 CHR-009 신랑을, 길 칸마다 GAR-010 길 꽃잎을 `showSprite`/`showLargeSprite`로 그린다. memory가 아니거나 그림이 승인되지 않았으면 아무것도 그리지 않는다(BR3.1).
 - 탭 처리: 쓰지 않는다. `{ handled: false }`를 돌려 꽃 층이 탭을 받게 한다.
 - 정원 상태 구독: mode가 memory가 되면 다시 그리고, 다른 모드면 지운다.
 - 보관 기한 타이머: 페이지를 받을 때 서버 시각 차이를 기억하고, closesAt이 되면 `location.reload()`로 작별 화면을 받는다(BR4.6).
@@ -18,8 +18,8 @@ U7이 하객 앱, 관리 화면, 서버 페이지에 끼우는 조각이다. 조
 ### MemoryBanner (MemoryLayer overlay)
 
 - mode가 memory일 때만 정원 위쪽에 띠 하나를 그린다. 문구는 "함께 가꾼 정원이 남아 있어요"다.
-- MEM-001이 승인되면 화면 폭 전체 띠 장식으로 글자 위에 붙인다(2026-12-22 코드 생성에서 "양옆 장식"을 맞춤). 승인 전에는 Paper 판과 글자만 보인다(BR3.2).
-- 정원을 가리지 않도록 높이를 낮게 둔다. U2 위 버튼(청첩장 보기, 내 정보)과 겹치지 않는다.
+- MEM-001이 승인되면 화면 폭 전체 띠에 깔고 위아래 안쪽 여백을 21px로 둔다(2026-12-22 코드 생성에서 "양옆 장식"을 맞춤). 승인 전에는 Paper 판과 글자만 보인다(BR3.2).
+- 정원을 가리지 않도록 높이를 낮게 둔다. U2 위 버튼(청첩장 보기, 내 정보)과 겹치지 않는다. 화면 폭 720px 이하에서는 띠를 위 버튼 바로 아래에 둔다(2026-12-22 화면 확인에서 맞춤).
 - 상태: 띠는 글이라 화면 낭독기가 읽는다. 색만으로 알리지 않는다.
 
 ### WholeViewButton (C4 actionDockButton)

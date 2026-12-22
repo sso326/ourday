@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ok, type Result } from '@contracts/common';
 import type { VisibleFlower } from '@contracts/garden-records-read';
 import { registerU7GuestPieces } from '../../../client/register-guest-pieces';
-import { PLANNED_MEMORY_ART } from '../art-slots';
+import { MEMORY_ART } from '../../../client/memory-art-slots';
 import {
   createFakeHost,
   createFakeSlots,
@@ -69,7 +69,7 @@ function setUp(list: Promise<Result<FlowerList>>) {
     },
   });
   if (!u5.ok) throw new Error('U5 did not register');
-  const u7 = registerU7GuestPieces(slots, { art: PLANNED_MEMORY_ART, reload: false });
+  const u7 = registerU7GuestPieces(slots, { art: MEMORY_ART, reload: false });
   if (!u7.ok) throw new Error('U7 did not register');
   return { slots, flowers: u4.value.store };
 }
