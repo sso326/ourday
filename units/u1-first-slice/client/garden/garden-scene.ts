@@ -267,8 +267,11 @@ class GardenScene {
         camera.setZoom(zoom);
         camera.centerOn(centre.x, centre.y);
       },
-      moveTo: (point) => {
+      moveTo: (point, zoom) => {
         camera.stopFollow();
+        // From the whole-garden view: back to the play zoom and the garden's edges first.
+        camera.setZoom(zoom);
+        camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         if (prefersReducedMotion()) camera.centerOn(point.x, point.y);
         else camera.pan(point.x, point.y, 300, 'Sine.easeInOut', true);
       },
@@ -537,8 +540,8 @@ class GardenScene {
   }
 
   /**
-   * Camera to the tile; it follows the avatar again when the avatar next walks. The venue
-   * camera stays fixed on the whole garden, and so does the guest's whole-garden view.
+   * Camera to the tile at zoom 2, also from the whole-garden view; when the avatar next
+   * walks, the camera goes back to what it showed before. The venue camera stays fixed.
    */
   focusTile(tile: Tile): void {
     this.guestCamera?.focus(tileCenter(tile));
@@ -555,7 +558,7 @@ class GardenScene {
   private walkSelf(self: Actor, delta: number): void {
     let budget = (WALK_PX_PER_SECOND * delta) / 1000;
     const c = self.container;
-    // Following comes back on the next step, except in the whole-garden view (GuestCamera).
+    // A focused tile gives way on the next step (GuestCamera).
     if (this.path.length > 0) this.guestCamera?.selfWalking();
     while (budget > 0 && this.path.length > 0) {
       const next = tileCenter(this.path[0] as Tile);
