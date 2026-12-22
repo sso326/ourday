@@ -9,8 +9,14 @@ U1 첫 조각을 미리보기와 운영에 올리기 전에 사람이 한 번 �
 
 ## 0. 준비물
 
-- Fly.io 계정과 `fly` 명령(flyctl). Windows는 `winget install --id Fly-io.flyctl -e`로 설치하고 터미널을 새로 연 뒤 `fly auth login`으로 로그인한다. 무료 등급의 월 $5 사용분을 받으려면 카드를 등록한다.
+- Fly.io 계정과 `fly` 명령(flyctl). Windows는 `winget install --id Fly-io.flyctl -e`로 설치하고 터미널을 새로 연 뒤 `flyctl auth login`으로 로그인한다. 무료 등급의 월 $5 사용분을 받으려면 카드를 등록한다.
+  - winget으로 설치하면 명령 이름이 `fly`가 아니라 `flyctl`이다. 이 문서의 `fly ...`는 `flyctl ...`로 바꿔 친다.
 - Neon 계정.
+
+회사 망에서 할 때(2026-12-15 첫 배포에서 겪음):
+
+- Fly의 기본 빌드 서버(Depot)에 TLS로 붙지 못한다(`x509: certificate signed by unknown authority`). 배포할 때 `--depot=false`를 붙여 Fly 빌드 서버를 쓴다.
+- `curl`로 주소를 열면 인증서 폐기 확인에서 막힌다(`CRYPT_E_NO_REVOCATION_CHECK`). `curl --ssl-no-revoke`로 연다. 브라우저는 상관없다.
 
 ## 1. Neon 데이터베이스
 
@@ -55,6 +61,7 @@ fly apps create ourday-preview
 |---|---|---|---|
 | `DATABASE_URL` | Neon 연결 문자열(연결 풀 주소, TLS) | 운영 DB | 미리보기 DB |
 | `CLIENT_IP_HASH_SECRET` | 등록 횟수 제한에 쓰는 주소 해시 키. 16자 이상 무작위 값 | 앱마다 다른 값 | 앱마다 다른 값 |
+| `RECOVERY_HASH_SECRET` | 복구 코드와 잠금 쿠키에 쓰는 해시 키(U2). 32바이트 이상 무작위 값. 없으면 서버가 시작하지 않는다 | 앱마다 다른 값 | 앱마다 다른 값 |
 | `ALLOWED_ORIGINS` | 등록을 받을 출처. 쉼표로 여러 개 | `https://ourday-prod.fly.dev` | `https://ourday-preview.fly.dev` |
 | `DELETION_CONTACT` | 삭제 요청 창구(X-10, 2026-12-11 결정). 개인정보 안내에 그대로 보인다 | `기록을 지우고 싶으면 신랑이나 신부에게 카카오톡으로 알려 주세요.` | 운영과 같은 값 |
 | `WEDDING_VENUE_NAME`, `INVITATION_URL` | 예식 정보. 아직 정하지 않았으면 넣지 않는다(빈 값) | 선택 | 선택 |
@@ -62,20 +69,28 @@ fly apps create ourday-preview
 값이 화면과 셸 기록에 남지 않게 넣는 방법(PowerShell). 앱마다 한 번씩, 앱 이름만 바꿔 실행한다. 아직 배포 전이라 `--stage`로 저장만 한다.
 
 ```powershell
-# 1) Neon 콘솔에서 해당 앱의 연결 문자열을 복사한 직후에 실행한다. 클립보드에서 바로 읽는다.
-"DATABASE_URL='$(Get-Clipboard)'" | fly secrets import --stage --app ourday-preview
+# 1) 명령을 먼저 실행하고, 입력창이 뜨면 Neon 콘솔에서 그 앱의 연결 문자열을 복사해 붙여 넣는다.
+#    입력한 글자는 *로 보이고, 연결 풀 주소 모양이 아니면 넣지 않는다.
+$s = Read-Host -AsSecureString "DATABASE_URL"; $u = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)); if ($u -match '^postgresql://.+-pooler\..+sslmode=require') { flyctl secrets set --stage DATABASE_URL="$u" --app ourday-preview } else { "형식이 다르다. 다시 복사한다" }; Remove-Variable s,u
 
-# 2) 무작위 64자 키를 만들어 바로 넣는다. 값은 화면에 나오지 않는다.
-fly secrets set --stage CLIENT_IP_HASH_SECRET=$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))") --app ourday-preview
+# 2) 무작위 키 두 개를 만들어 바로 넣는다. 값은 화면에 나오지 않는다.
+flyctl secrets set --stage CLIENT_IP_HASH_SECRET=$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))") --app ourday-preview
+flyctl secrets set --stage RECOVERY_HASH_SECRET=$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))") --app ourday-preview
 
 # 3) 비밀이 아닌 값
-fly secrets set --stage ALLOWED_ORIGINS=https://ourday-preview.fly.dev --app ourday-preview
+flyctl secrets set --stage ALLOWED_ORIGINS=https://ourday-preview.fly.dev --app ourday-preview
 
-# 확인: 이름과 해시만 나오고 값은 나오지 않는다
-fly secrets list --app ourday-preview
+# 확인: 이름과 지문(digest)만 나오고 값은 나오지 않는다
+flyctl secrets list --app ourday-preview
 ```
 
-운영은 같은 명령에서 `ourday-preview`를 `ourday-prod`로 바꾸고, 1)의 클립보드에는 운영 프로젝트의 연결 문자열을 넣는다. 다 넣은 뒤 클립보드를 다른 내용으로 덮어쓴다.
+운영은 같은 명령에서 `ourday-preview`를 `ourday-prod`로 바꾸고, 1)에는 운영 프로젝트의 연결 문자열을 붙여 넣는다.
+
+처음 해 보며 막힌 방법(2026-12-15):
+
+- 클립보드에서 읽는 방법(`$(Get-Clipboard)`)은 쓰지 않는다. 연결 문자열을 복사한 뒤 명령을 복사하면 클립보드가 명령 글자로 바뀌어 그 글자가 `DATABASE_URL`로 들어간다. 이때 마이그레이션은 `ENOTFOUND`로 실패한다.
+- `fly secrets import`에 파이프로 넘기는 방법도 쓰지 않는다. PowerShell 설정에 따라 첫 줄 앞에 BOM이 붙어 `"﻿DATABASE_URL" is not a valid secret name`으로 거절된다.
+- 같은 값을 두 앱에 넣으면 지문이 같다. 두 앱의 `DATABASE_URL` 지문이 같으면 한 주소를 두 번 넣은 것이다.
 
 삭제 요청 창구는 비밀값이 아니지만 다른 예식 정보와 같은 자리에 둔다. 따옴표로 감싸야 띄어쓰기가 깨지지 않는다.
 
@@ -94,17 +109,37 @@ fly secrets set DELETION_CONTACT="기록을 지우고 싶으면 신랑이나 신
 
 미리보기에 먼저 올리고 휴대폰으로 확인한 뒤 운영에 올린다(team.md Deployment).
 
+배포는 `main`과 같은 코드에서 한다. 다른 작업이 진행 중인 폴더에서 하면 아직 병합 안 된 파일이 이미지에 들어간다. 따로 폴더를 만들어 거기서 올린다.
+
 ```sh
-fly deploy --config fly.preview.toml
-fly deploy --config fly.toml
+git worktree add --detach ../ourday-deploy origin/main
+cd ../ourday-deploy
+flyctl deploy --config fly.preview.toml --ha=false --depot=false
+flyctl deploy --config fly.toml --depot=false
 ```
 
 배포할 때마다 `release_command`(`node dist/migrate.js`)가 먼저 돌아 데이터 구조를 맞춘다. 마이그레이션이 실패하면 새 버전은 올라가지 않는다. 데이터 구조는 더하는 방향으로만 바꾼다.
 
 확인:
 
-- `https://ourday-preview.fly.dev/healthz`(운영은 `ourday-prod`)가 `{"status":"ok"}`를 돌려준다.
-- 휴대폰으로 `/garden`을 연다. 하객 아바타 에셋(CHR-001~006)이 승인되기 전에는 "정원 준비 중이에요"만 보이는 것이 맞다.
+- `https://ourday-preview.fly.dev/healthz`(운영은 `ourday-prod`)가 `{"status":"ok"}`를 돌려준다. 미리보기는 쉬면 멈추므로 첫 요청은 몇 초 걸린다.
+- 휴대폰으로 `/garden`을 연다. 아바타 에셋(CHR-001~007)이 승인됐으므로 아바타를 골라 들어갈 수 있어야 한다.
+
+실패할 때 볼 곳:
+
+- `release_command failed`: `flyctl logs --app <앱 이름> --no-tail`에서 `migration failed` 줄을 본다. 괄호 안에 SQLSTATE나 `ENOTFOUND` 같은 코드가 있다. 코드 없이 `MIGRATION_FAILED`만 있으면 SQL이 아니라 코드 쪽 오류다.
+- 상태 검사가 시간 초과로 실패: 같은 로그에서 `server failed to start`를 본다. 2026-12-15에는 U2가 더한 `RECOVERY_HASH_SECRET`이 없어서 서버가 시작하지 못했다. 필수 환경 변수의 이름은 `apps/web/server/main.ts` 머리 주석과 `.env.example`에서 확인한다.
+
+### 관리자 계정 만들기
+
+관리자 화면 계정은 웹으로 만들 수 없다(U3 BR1.7). 배포 뒤 그 앱의 머신에 들어가 명령을 돌린다. 미리보기 머신은 쉬면 멈추므로 브라우저로 `/healthz`를 먼저 열어 깨운다. 2026-12-15 미리보기에서 `flyctl ssh console`로 들어가 명령 파일이 있는 것을 확인했다.
+
+```sh
+flyctl ssh console --app ourday-preview
+node dist/admin-account.js create <아이디> <표시 이름>
+```
+
+비밀번호는 인자로 넣지 않고 화면에 보이지 않게 두 번 입력한다(12자 이상). 관리자는 두 명까지다. 신부 계정은 신부가 직접 비밀번호를 넣는다. 비밀번호 바꾸기는 `password <아이디>`, 잠금 풀기는 `unlock <아이디> [이유]`다.
 
 ## 5. 주소와 인증서
 
@@ -143,5 +178,5 @@ Fly 무료 등급은 카드를 등록하면 매달 $5만큼 쓸 수 있다. 위 
 - 데이터 백업: 무료 등급은 6시간 안으로만 되돌릴 수 있다. 정기 백업 방법은 인프라 설계 Unresolved로 남아 있다. 배포를 멈추는 기간 전과 결혼식 직후에 직접 `pg_dump`를 받는 방법과, 유료 Launch 요금제(복원 7일까지)를 비교해 정한다.
 - 도쿄(`nrt`) 서버 요금의 정확한 값. Fly 요금 계산기에서 확인한다.
 - `fly.toml`의 항목 이름은 Fly 공식 설정 문서로 확인했다. `fly releases --image`, `fly deploy --image`, `fly secrets import --stage`는 flyctl v0.5.29의 `--help`로 확인했다(2026-12-11).
-- Neon 콘솔이 주는 연결 문자열에 `channel_binding=require`가 붙어 있을 수 있다. 지금 쓰는 `pg`는 이 값을 무시하고 TLS 설정은 코드에서 따로 켠다. 첫 미리보기 배포의 마이그레이션이 성공하면 연결이 된 것이다.
+- Neon 콘솔이 주는 연결 문자열에 `channel_binding=require`가 붙어 있을 수 있다. 지금 쓰는 `pg`는 이 값을 무시하고 TLS 설정은 코드에서 따로 켠다. 2026-12-15 미리보기에서 이 주소로 연결과 마이그레이션(0001~0004)이 성공했다.
 - 서버(도쿄)와 데이터베이스(싱가포르) 사이 왕복 시간이 쿼리마다 약 70ms 더 든다. 실시간 움직임은 데이터베이스를 거치지 않으므로 휴대폰 점검에서 체감되는지만 본다.
