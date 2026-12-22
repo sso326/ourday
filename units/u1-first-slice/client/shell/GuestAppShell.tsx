@@ -4,6 +4,9 @@
  * Pieces may open their sheets with params, and rename, disable or annotate their
  * own dock button (C4 extensions for U4); a broken sheet piece closes, not the app.
  * A dock button registered without an icon shows its label only (C4 change for U5).
+ * A dock button's label is the one its piece set with updateActionDockButton, else
+ * labelWhen(state), else the registered one (C4 change for U7 BR2.2); a sheet opened from it
+ * without its own title is titled the same way.
  */
 import { useSyncExternalStore, type ReactNode } from 'react';
 import type { GardenState } from '@contracts/garden-state';
@@ -73,12 +76,13 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
         {Screen && gardenState ? <Screen gardenState={gardenState} /> : children}
       </main>
 
-      {dockButtons.length > 0 && (
+      {gardenState && dockButtons.length > 0 && (
         <nav className="od-action-dock" aria-label="행동" data-testid="action-dock">
           {dockButtons.map((b) => (
             <DockButton
               key={b.id}
               button={b}
+              label={dockLabel(b, snapshot.dockButtonUpdates[b.id], gardenState)}
               change={snapshot.dockButtonUpdates[b.id]}
               icon={b.icon === undefined ? undefined : assetUrl(boot, b.icon)}
               onOpen={() => slots.openSheet(b.opensSheet)}
@@ -89,7 +93,7 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
 
       {openSheet && SheetBody && gardenState && (
         <Sheet
-          title={openSheet.title ?? dockOrTopLabel(snapshot, openSheet.id)}
+          title={openSheet.title ?? dockOrTopLabel(snapshot, openSheet.id, gardenState)}
           onClose={closeSheet}
           testId="slot-sheet"
         >
@@ -108,13 +112,13 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
 
 interface DockButtonProps {
   readonly button: ActionDockButtonRegistration;
+  readonly label: string;
   readonly change: ActionDockButtonUpdate | undefined;
   readonly icon: string | undefined;
   readonly onOpen: () => void;
 }
 
-function DockButton({ button, change, icon, onOpen }: DockButtonProps) {
-  const label = change?.label ?? button.label;
+function DockButton({ button, label, change, icon, onOpen }: DockButtonProps) {
   const disabled = change?.disabled === true;
   const note = change?.note ?? null;
   const noteId = `dock-note-${button.id}`;
@@ -189,13 +193,31 @@ function safeVisible(visibleWhen: (state: GardenState) => boolean, state: Garden
   }
 }
 
+/**
+ * The label a dock button shows: its piece's update, then labelWhen(state), then the
+ * registered label. A labelWhen that throws is logged and the registered label is used.
+ */
+function dockLabel(
+  button: ActionDockButtonRegistration,
+  change: ActionDockButtonUpdate | undefined,
+  state: GardenState,
+): string {
+  if (change?.label !== undefined) return change.label;
+  if (!button.labelWhen) return button.label;
+  try {
+    return button.labelWhen(state);
+  } catch (error) {
+    reportPieceError(`dock button ${button.id} label`, error);
+    return button.label;
+  }
+}
+
 function dockOrTopLabel(
   snapshot: ReturnType<SlotRegistry['getSnapshot']>,
   sheetId: string,
+  state: GardenState,
 ): string {
-  return (
-    snapshot.actionDockButtons.find((b) => b.opensSheet === sheetId)?.label ??
-    snapshot.topButtons.find((b) => b.opensSheet === sheetId)?.label ??
-    ''
-  );
+  const dock = snapshot.actionDockButtons.find((b) => b.opensSheet === sheetId);
+  if (dock) return dockLabel(dock, snapshot.dockButtonUpdates[dock.id], state);
+  return snapshot.topButtons.find((b) => b.opensSheet === sheetId)?.label ?? '';
 }

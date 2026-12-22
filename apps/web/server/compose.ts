@@ -1,5 +1,5 @@
 /**
- * Puts U1, U3, U2, U4, U5 and U6 together (composition only; no rules live here).
+ * Puts U1, U3, U2, U4, U5, U6 and U7 together (composition only; no rules live here).
  *
  * - U3 owns the C2 garden state and checks the wedding info (BR3.3); U1 reads
  *   C2 through a late-bound reader, because U3 needs U1's C1, C3 and C10 first.
@@ -20,12 +20,17 @@
  *   It registers the venue check on C3. Leaving `festival` out does not compose U6 at
  *   all, which is what the U1 to U5 test servers do (the U2 test registers its own venue
  *   check).
+ * - U7 is made after U6 with U1's C1 (listGuests), U3's C2 reader, C6, C7 run and status
+ *   read, U4's C8 count and U5's C9 count (a reader answering 0 when U5 is left out), and
+ *   the catalog entries approved for memory. Its retention guard is added before every
+ *   other route. Leaving `retention` out does not compose U7 at all, which is what the U1
+ *   to U6 test servers do.
  *
  * main.ts calls this for the real server; the U3 and U2 tests call it so they run
  * the same composition.
  */
 import type { FastifyInstance } from 'fastify';
-import { err, internalError } from '@contracts/common';
+import { err, internalError, ok } from '@contracts/common';
 import type { GardenStateReader } from '@contracts/garden-state';
 import type { PhotosReader } from '@contracts/photos-read';
 import { parseAssetCatalog } from '../../../units/u1-first-slice/domain/avatar-catalog';
@@ -59,11 +64,26 @@ import {
   createU6ServerModule,
   type U6ServerModule,
 } from '../../../units/u6-festival/server/u6-server-module';
+import { memoryAssetsOf } from '../../../units/u7-memory-garden/server/memory-assets';
+import {
+  createU7ServerModule,
+  type U7ServerModule,
+} from '../../../units/u7-memory-garden/server/u7-server-module';
 
 /** C9 while U5 is off or left out: the frame then runs with messages only. */
 const photosOff: Pick<PhotosReader, 'listApprovedPhotos'> = {
   listApprovedPhotos: async () => err('STORAGE_UNAVAILABLE', 'photos are off', true),
 };
+
+/** C9 counts while U5 is left out: there are no photo rows, so every guest has 0. */
+const noPhotoCounts: Pick<PhotosReader, 'countPhotosByGuest'> = {
+  countPhotosByGuest: async (guestIds) => ok(Object.fromEntries(guestIds.map((id) => [id, 0]))),
+};
+
+export interface RetentionComposeOptions {
+  /** Wait between retention window reads at start (tests record it). */
+  readonly wait?: (ms: number) => Promise<void>;
+}
 
 export interface FestivalComposeOptions {
   /** FLY_APP_NAME and NODE_ENV (U6 BR5.2). Default: development. */
@@ -107,6 +127,8 @@ export interface ComposeOptions {
   readonly photoStorageOffReason?: string;
   /** U6 (Festival, venue screen). Left out, U6 is not composed (U1 to U5 test servers). */
   readonly festival?: FestivalComposeOptions;
+  /** U7 (retention guard, delete-all). Left out, U7 is not composed (U1 to U6 test servers). */
+  readonly retention?: RetentionComposeOptions;
 }
 
 export interface ComposedServer {
@@ -118,6 +140,8 @@ export interface ComposedServer {
   readonly u5: U5ServerModule | null;
   /** null when ComposeOptions.festival was left out. */
   readonly u6: U6ServerModule | null;
+  /** null when ComposeOptions.retention was left out. */
+  readonly u7: U7ServerModule | null;
   registerRoutes(app: FastifyInstance): Promise<void>;
   /** Stops timers and realtime connections. Does not close the database. */
   close(): void;
@@ -135,6 +159,7 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
   let u4: U4ServerModule | null = null;
   let u5: U5ServerModule | null = null;
   let u6: U6ServerModule | null = null;
+  let u7: U7ServerModule | null = null;
   const gardenState: GardenStateReader = {
     getGardenState: async () =>
       u3 === null
@@ -240,6 +265,25 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
         ...optional('logger'),
       });
     }
+    // U7 reads the retention date at start (three retries); if it cannot, the server starts
+    // with the guard open and reads again later (U1's credentials still expire on the day).
+    if (options.retention !== undefined) {
+      const retention = options.retention;
+      u7 = await createU7ServerModule({
+        guests: u1.identity,
+        gardenState: u3.gardenState,
+        adminAccess: u3.adminAccess,
+        runGuestDeletion: u3.runGuestDeletion,
+        deletionStatus: u3.deletionStatus,
+        records: u4.recordsRead,
+        photos: u5?.photosRead ?? noPhotoCounts,
+        allowedOrigins: options.allowedOrigins,
+        memoryAssets: memoryAssetsOf(options.catalogJson),
+        ...(retention.wait === undefined ? {} : { wait: retention.wait }),
+        ...optional('clock'),
+        ...optional('logger'),
+      });
+    }
     const steps = [...u1.deletionSteps, u4.deletionStep, ...(u5 ? [u5.deletionStep] : [])];
     for (const step of steps) {
       const registered = u3.deletionRegistry.registerDeletionStep(step);
@@ -255,12 +299,14 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
     u4?.close();
     u5?.close();
     u6?.close();
+    u7?.close();
     throw error;
   }
   const ready = u3;
   const flowers = u4;
   const photos = u5;
   const festival = u6;
+  const retention = u7;
   options.logger?.info(
     { event: 'deletion.steps_registered', steps: ready.registeredDeletionStepIds() },
     'deletion steps registered',
@@ -273,15 +319,21 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
     u4: flowers,
     u5: photos,
     u6: festival,
+    u7: retention,
     async registerRoutes(app) {
+      // The retention guard goes first, so after the retention end it answers before any
+      // guest route (U7 BR4.6); U7's own admin routes go last.
+      await retention?.registerGuard(app);
       await u1.registerRoutes(app);
       await ready.registerRoutes(app);
       await u2.registerRoutes(app);
       await flowers.registerRoutes(app);
       await photos?.registerRoutes(app);
       await festival?.registerRoutes(app);
+      await retention?.registerRoutes(app);
     },
     close() {
+      retention?.close();
       festival?.close();
       photos?.close();
       flowers.close();

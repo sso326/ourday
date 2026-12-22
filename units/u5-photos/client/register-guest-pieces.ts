@@ -2,9 +2,9 @@
  * The one function apps/web calls to put U5 into the guest app (C4 slots only). It
  * registers:
  * - the dock button `photos` "사진" with no icon (no photo icon is approved yet;
- *   functional design [Q4] C), shown in normal and Festival mode, also while uploads
- *   are paused, hidden in Memory Garden (BR7.1);
- * - the sheet `photos` (G11).
+ *   functional design [Q4] C), shown in every mode, also while uploads are paused; in
+ *   Memory Garden it reads "사진 보기" (C4 labelWhen, U7 BR2.2);
+ * - the sheet `photos` (G11), without its upload part in Memory Garden (U7 BR2.3).
  * The only pictures it uses are UI-001 status icons (approved), through assetUrl.
  * A duplicate id stops at the first refusal, so the first set stays whole.
  */
@@ -67,8 +67,10 @@ export function registerU5GuestPieces(
         id: DOCK_BUTTON_ID,
         order: DOCK_BUTTON_ORDER,
         label: COPY.dockLabel,
+        labelWhen: (gardenState) =>
+          gardenState.mode === 'memory' ? COPY.dockLabelMemory : COPY.dockLabel,
         opensSheet: SHEET_ID,
-        visibleWhen: (gardenState) => gardenState.mode !== 'memory',
+        visibleWhen: () => true,
       }),
     () => slots.registerSheet({ id: SHEET_ID, title: COPY.sheetTitle, component: PhotoSheetPiece }),
   ];

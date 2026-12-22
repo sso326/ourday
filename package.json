@@ -20,7 +20,8 @@
     "test:u3": "vitest run units/u3-admin-core",
     "test:u4": "vitest run units/u4-flowers-messages",
     "test:u5": "vitest run units/u5-photos",
-    "test:u6": "vitest run units/u6-festival"
+    "test:u6": "vitest run units/u6-festival",
+    "test:u7": "vitest run units/u7-memory-garden"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1190.0",

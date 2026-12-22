@@ -22,15 +22,15 @@ Unit 7개가 서로 주고받는 약속(계약)과 바깥에서 들어오는 경
 | C2 | U3 u3-admin-core (모양은 U1이 정함) | U2, U4, U5, U6, U7 | 서버 안 호출(공유 타입) + C3의 `garden.state.changed` | U1(모양), U3(값과 바꾸기 규칙) |
 | C3 | U1 u1-first-slice (채널, 구독 확인), U3·U4 (각자 메시지 발행) | 하객 앱(U1·U2·U4·U6·U7 화면), U6 큰 화면(관리자 확인 함수 등록) | 실시간 메시지 | U1 |
 | C4 | U1 u1-first-slice | U2, U4, U5, U6, U7 | 화면 조각 끼우기 | U1 |
-| C5 | U3 u3-admin-core | U4, U5, U6 | 화면 조각 끼우기, 하객별 기록 수 등록 | U3 |
+| C5 | U3 u3-admin-core | U4, U5, U6, U7 | 화면 조각 끼우기, 하객별 기록 수 등록 | U3 |
 | C6 | U3 u3-admin-core | U4, U5, U6, U7 | 서버 안 호출(공유 타입) | U3 |
-| C7 | U3 u3-admin-core (실행), U1 (모양) | U1, U4, U5가 단계 등록, U7이 전체 삭제 요청 | 서버 안 등록과 호출(공유 타입) | U1(모양), U3(실행 순서) |
+| C7 | U3 u3-admin-core (실행, 상태 읽기), U1 (모양) | U1, U4, U5가 단계 등록, U7이 전체 삭제 요청과 상태 읽기 | 서버 안 등록과 호출(공유 타입) | U1(모양), U3(실행 순서) |
 | C8 | U4 u4-flowers-messages | U6, U7 | 서버 안 호출(공유 타입) | U4 |
 | C9 | U5 u5-photos | U6, U7 | 서버 안 호출(공유 타입) | U5 |
 | C10 | U1 u1-first-slice | U6 | 서버 안 호출(공유 타입) | U1 |
 | E1 | U1 u1-first-slice | External: 청첩장 서비스의 정원 링크, External: 예식장 큰 화면 입장 QR | HTTP 링크 | U1 |
 
-`unit-of-work-dependency.md`의 의존 15개는 모두 위 계약 중 하나 이상을 거친다. U2→U3은 C2, U3→U1은 C1·C7, U4→U1은 C1·C3·C4·C7, U4→U3은 C2·C5·C6, U5→U1은 C1·C4·C7, U5→U3은 C2·C5·C6, U6→U1은 C3·C4·C10, U6→U3은 C2·C5·C6, U6→U4는 C8, U6→U5는 C9, U7→U1은 C3·C4, U7→U3은 C2·C6·C7, U7→U4는 C8, U7→U5는 C9, U2→U1은 C1·C3·C4를 쓴다.
+`unit-of-work-dependency.md`의 의존 15개는 모두 위 계약 중 하나 이상을 거친다. U2→U3은 C2, U3→U1은 C1·C7, U4→U1은 C1·C3·C4·C7, U4→U3은 C2·C5·C6, U5→U1은 C1·C4·C7, U5→U3은 C2·C5·C6, U6→U1은 C3·C4·C10, U6→U3은 C2·C5·C6, U6→U4는 C8, U6→U5는 C9, U7→U1은 C3·C4, U7→U3은 C2·C5·C6·C7, U7→U4는 C8, U7→U5는 C9, U2→U1은 C1·C3·C4를 쓴다.
 
 ## 공통 모양
 
@@ -292,8 +292,9 @@ shared-schema: guest-app-slots
 owner: U1
 slots:
   actionDockButton:
-    register: { id: string, order: integer, label: string, icon: AssetId, opensSheet: string, visibleWhen: '(state: GardenState) => boolean' }
-    users: [U4 꽃 버튼, U5 사진 버튼]
+    register: { id: string, order: integer, label: string, icon: AssetId, opensSheet: string, visibleWhen: '(state: GardenState) => boolean', labelWhen?: '(state: GardenState) => string' }
+    users: [U4 꽃 버튼, U5 사진 버튼, U7 전체 보기 버튼]
+    note: labelWhen은 정원 상태에 따라 버튼 이름을 바꾼다(U7 BR2.2). 보이는 이름은 조각이 updateActionDockButton으로 바꾼 이름, labelWhen(state), label 순서로 고른다. U5 사진 버튼이 Memory Garden에서 "사진 보기"가 된다
   sheet:
     register: { id: string, component: SheetComponent }
     users: [U2 예식 정보 시트·내 정보, U4 PlantFlowerSheet·FlowerCard, U5 PhotoSheet]
@@ -303,6 +304,10 @@ slots:
   modeScreen:
     register: { mode: Mode, component: ScreenComponent }
     users: [U6 festival 화면(G12), U7 memory 화면(G13)]
+  gardenLayer:
+    register: { id: string, attach: '(host: GardenLayerHost) => GardenTapHandler', detach?: '() => void', overlay?: OverlayComponent }
+    users: [U4 꽃 층, U6 Festival 층, U7 Memory 층]
+    note: host의 showWholeGarden(on)은 선택 메서드다(U7 BR2.2). 켜면 하객 화면 카메라가 아바타 따라가기를 멈추고 정원 전체를 한 화면에 담는다. 끄거나 층이 떨어지면 배율 2와 따라가기로 돌아온다. 켜 둔 동안 focusTile을 부르면 배율 2로 그 칸을 보이고, 아바타가 다시 걸으면 정원 전체로 돌아온다(2026-12-17 두 사람 결정). 큰 화면(U6)은 이 메서드를 무시한다
   statusChip:
     states: [connected, disconnected, reconnecting]
     users: [U1 connected, U2 disconnected·reconnecting]
@@ -314,7 +319,7 @@ rules:
 
 ## C5 관리 화면 탭 자리
 
-U3이 관리 화면 틀(A2 관리 홈)에 탭 자리를 열어 두고 U4·U5·U6이 탭을 끼운다. U3은 Contract Design이 끝나면 이 모양을 다른 Unit보다 먼저 내놓는다(`unit-of-work-dependency.md`).
+U3이 관리 화면 틀(A2 관리 홈)에 탭 자리를 열어 두고 U4·U5·U6·U7이 탭을 끼운다. U3은 Contract Design이 끝나면 이 모양을 다른 Unit보다 먼저 내놓는다(`unit-of-work-dependency.md`).
 
 ```yaml
 shared-schema: admin-console-slots
@@ -322,7 +327,7 @@ owner: U3
 slots:
   adminTab:
     register: { id: string, order: integer, label: string, component: TabComponent }
-    users: [U4 메시지 탭(A2), U5 사진 검토(A4), U6 모드 탭(A6)]
+    users: [U4 메시지 탭(A2), U5 사진 검토(A4), U6 모드 탭(A6), U7 기록 보관 탭]
   guestRecordCount:
     register:
       id: string
@@ -355,7 +360,7 @@ users:
   - U4 메시지 숨기기·다시 보이기(FR7.1)
   - U5 사진 승인·거절·승인 취소, 사진 받기 스위치(FR8.4, FR8.6)
   - U6 모드 바꾸기, 큰 화면 열기(FR9.1, FR9.3)
-  - U7 전체 삭제를 관리자가 실행하는 경우(Unresolved, Open questions 참고)
+  - U7 보관 기한 뒤 모두 지우기와 그 상태 읽기(FR10.3, 관리자 실행, U7 기능 설계 [Q4] B)
 ```
 
 ## C7 하객 삭제 단계
@@ -372,6 +377,14 @@ types:
     order: integer
     deleteOne: '(guestId: GuestId) => Promise<Result<{ removed: number }>>'
     deleteAll: '() => Promise<Result<{ removed: number }>>'
+  GuestDeletionRunView:   # 하객 ID와 관리자 ID는 싣지 않는다(U7 BR5.2)
+    deletionId: string
+    startedAt: string
+    completedAt: string | null
+    stepsDone: string[]
+    stepsSkipped: string[]   # 등록되지 않아 돌지 않은 단계. 끝난 뒤에만 채워진다
+    failedStep: string | null
+    overSevenDays: boolean
 steps:
   - { order: 10, id: identity.revoke-access, unit: U1, does: "접근 정보 취소, 연결 끊기, 새 접속 막기" }
   - { order: 40, id: records.flowers-messages, unit: U4, does: 그 하객의 꽃과 메시지 }
@@ -386,7 +399,12 @@ functions:
     in: { adminId: AdminId, scope: DeletionScope, guestId: GuestId | null, requestedOn: string }
     out: 'Result<{ deletionId: string, stepsDone: string[] }>'
     errors: [NOT_ADMIN, STEP_FAILED, NOT_FOUND]
-    note: U3이 실행한다. U7은 보관 기한 뒤 scope all로 부른다(FR10.3)
+    note: U3이 실행한다. U7은 보관 기한 뒤 관리자가 누르면 scope all로 부른다(FR10.3, U7 [Q4] B)
+  latestAllDeletion:
+    in: {}
+    out: 'Result<GuestDeletionRunView | null>'
+    errors: [INTERNAL]
+    note: U3이 자기 DeletionRecord를 읽어 답한다(U7 기능 설계 검토 R-02). 끝나지 않은 scope all 기록이 있으면 그것, 없으면 가장 늦게 시작한 scope all 기록, 그것도 없으면 null이다. scope one 기록은 보지 않는다. C6 requireAdmin을 통과한 요청 안에서만 부른다
 rules:
   - 같은 요청을 다시 실행해도 결과가 같다(멱등). 이미 지운 것은 removed 0으로 성공한다
   - 접근 막기(order 10)가 끝나기 전에는 다음 단계로 가지 않는다(R-01)
@@ -519,7 +537,7 @@ paths:
 | C3, C8 | 정함: `text`는 1~60자(2026-12-14 두 사람 합의, U4 기능 설계 Q1·Q6). 화면 설계 60자와 요구사항 FR6.2 100자가 달랐던 문제(Domain Design 리뷰 R-03)는 FR6.2를 60자로 고쳐 맞췄다 | U4 |
 | C3 | 실시간 서비스를 고르고 1초 최대 횟수(기본 10)로 비용을 계산해야 한다. 월 3만 원(NFR4)을 넘으면 설정값을 낮춘다([F2]) | U1, U6 |
 | C3 | 화면이 켜진 채로 `gardenStateChanged` 하나를 놓치면 다음 다시 연결이나 화면 복귀 때까지 Festival 전환이 늦는다([Q6] A의 한계). 결혼식 전 시험(FR9.6)에서 확인한다 | U6 |
-| C7 | 보관 기한 뒤 전체 삭제를 자동으로 할지 관리자가 실행할지 정해야 한다. 관리자 실행이면 U7이 C6을 쓴다 | U7 |
+| C7 | 정함: 보관 기한 뒤 전체 삭제는 관리자가 실행한다(U7 기능 설계 [Q4] B). 관리 화면 "기록 보관" 탭에서 누르고 기한 전에는 막는다. U7은 C6으로 관리자를 확인하고, 진행 상태는 C7 `latestAllDeletion`으로 읽는다 | U7 |
 | C9 | 서명된 주소의 유효 시간을 정해야 한다. 큰 화면 액자 한 바퀴보다 길어야 한다 | U5, U6 |
 | C2 | 삭제 요청 연락 창구(`deletionContact`) 문구: 2026-12-11 "기록을 지우고 싶으면 신랑이나 신부에게 카카오톡으로 알려 주세요."로 정했다(X-10). 값은 Fly 환경 변수 `DELETION_CONTACT`에 둔다 | U2 |
 | C10, V1 | 큰 화면 판 구성이 FR9.3의 "같은 내용"보다 넓다(Refined Mockups 리뷰 R-01, Domain Design 리뷰 R-03). 접속 현황에 무엇을 보일지 정해야 한다 | U6 |

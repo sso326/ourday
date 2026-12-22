@@ -1,5 +1,6 @@
 // C4 pieces U5 registers in the guest app: one "사진" dock button without an icon and
-// one sheet, each once; the button is hidden in Memory Garden (BR7.1, [Q4] C).
+// one sheet, each once; the button is shown in every mode ([Q4] C, and in Memory Garden as
+// "사진 보기" since U7 BR2.2; memory-mode.test.tsx checks that part).
 // Written before the U5 implementation (plan Step 7). Lives under tests/client, not
 // tests/contracts, because it loads U5 screen pieces (DOM code stays out of the Node
 // typecheck), the same way U4's C4 test does.
@@ -39,13 +40,13 @@ describe('C4 pieces registered by U5', () => {
     expect(button?.order).toBeGreaterThan(40);
   });
 
-  it('shows the button in normal and Festival mode, also while uploads are paused, not in Memory Garden', () => {
+  it('shows the button in every mode, also while uploads are paused and in Memory Garden (U7 BR2.2)', () => {
     const { slots } = register();
     const button = slots.dockButtons[0];
     expect(button?.visibleWhen(NORMAL)).toBe(true);
     expect(button?.visibleWhen(FESTIVAL)).toBe(true);
     expect(button?.visibleWhen(PAUSED)).toBe(true);
-    expect(button?.visibleWhen(MEMORY)).toBe(false);
+    expect(button?.visibleWhen(MEMORY)).toBe(true);
   });
 
   it('refuses to register the same id twice and keeps the first set', () => {

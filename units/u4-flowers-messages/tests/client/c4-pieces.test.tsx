@@ -44,7 +44,7 @@ describe('C4 pieces registered by U4', () => {
     ]);
   });
 
-  it('hides the dock button in Memory Garden (BR7.1)', () => {
+  it('hides the dock button in Memory Garden from a guest without a flower (BR7.1, U7 BR2.2)', () => {
     const slots = createFakeSlots();
     registerU4GuestPieces(slots, { api: createFakeFlowersApi().api });
     const button = slots.dockButtons[0];

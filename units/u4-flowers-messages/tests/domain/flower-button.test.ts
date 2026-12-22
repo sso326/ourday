@@ -73,9 +73,25 @@ describe('flower button (BR7.1)', () => {
     });
   });
 
-  it('is gone in Memory Garden and when INT-001 is not approved', () => {
-    expect(flowerButtonState({ ...base, mode: 'memory' })).toEqual({ kind: 'none' });
+  it('in Memory Garden keeps only "내 꽃 보기" for a guest with a flower (U7 BR2.2)', () => {
+    const memory = { ...base, mode: 'memory' } as const;
+    expect(flowerButtonState({ ...memory, hasFlower: true })).toEqual({
+      kind: 'mine',
+      label: '내 꽃 보기',
+      disabled: false,
+      note: null,
+    });
+    expect(flowerButtonState({ ...memory, hasFlower: true, connected: false }).kind).toBe('mine');
+    expect(flowerButtonState(memory)).toEqual({ kind: 'none' });
+    expect(flowerButtonState({ ...memory, full: true })).toEqual({ kind: 'none' });
+    expect(flowerButtonState({ ...memory, loadState: 'loading' })).toEqual({ kind: 'none' });
+  });
+
+  it('is gone when INT-001 is not approved, also for a guest with a flower', () => {
     expect(flowerButtonState({ ...base, flowerApproved: false })).toEqual({ kind: 'none' });
+    expect(
+      flowerButtonState({ ...base, flowerApproved: false, hasFlower: true, mode: 'memory' }),
+    ).toEqual({ kind: 'none' });
     expect(flowerButtonState({ ...base, mode: 'festival' }).kind).toBe('plant');
   });
 });

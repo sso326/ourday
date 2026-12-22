@@ -1,7 +1,7 @@
 /**
  * OUR DAY server start (composition only). One Fastify program serves the guest
  * page, the admin page and APIs, the garden WebSocket and the built files
- * (infrastructure design). U1 to U5 are put together in compose.ts.
+ * (infrastructure design). U1 to U7 are put together in compose.ts.
  *
  * Environment (values live in the hosting platform's secrets, never in the repo;
  * .env.example lists the names only):
@@ -210,6 +210,9 @@ async function main(): Promise<void> {
           JSON.parse(await readFile(join(here, 'asset-catalog.json'), 'utf8')) as unknown,
         venuePageTemplate,
       },
+      // U7 reads the retention date at start (retries inside U7); if it cannot, the server
+      // starts with the retention guard open and reads again later.
+      retention: {},
     });
   } catch (error) {
     await db.close().catch(() => undefined);

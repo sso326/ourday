@@ -16,6 +16,9 @@
  * Files: a layer may pass `file` to draw one file of a folder entry (U6 follow-up, Step 27).
  * layerSheetSource decides the URL and sheet key with the C4 assetUrl rule; the garden view
  * logs a file refusal with reportLayerRefusal (an unapproved asset stays a quiet refusal).
+ *
+ * Whole garden: showWholeGarden goes to the canvas's guest camera (view-variant.ts GuestCamera,
+ * U7 BR2.2); a host that turned it on turns it off again when it is disposed.
  */
 import { err, ok, type AppError, type Result } from '@contracts/common';
 import { TILE_SIZE } from '@contracts/garden-realtime';
@@ -102,6 +105,11 @@ export interface LayerCanvas {
   mark(tile: Tile, kind: GardenMarkKind): LayerDrawing;
   label(tile: Tile, text: string): LayerDrawing;
   focusTile(tile: Tile): void;
+  /**
+   * Shows the whole garden or gives the camera back to the own avatar (C4 showWholeGarden).
+   * Optional: a canvas without a guest camera (the venue screen, test canvases) leaves it out.
+   */
+  wholeGarden?(on: boolean): void;
   /** The host is gone; the view stops telling it about loaded sheets. */
   forget(host: LayerHost): void;
 }
@@ -149,6 +157,8 @@ export class LayerHost implements LayerHostHandle {
   private readonly objects = new Map<string, LayerDrawing>();
   private readonly waiting = new Map<string, SpriteWish>();
   private disposed = false;
+  /** This layer turned the whole-garden view on and has not turned it off. */
+  private showsWholeGarden = false;
 
   constructor(
     private readonly canvas: LayerCanvas,
@@ -237,9 +247,18 @@ export class LayerHost implements LayerHostHandle {
     if (!this.disposed) this.canvas.focusTile(tile);
   }
 
+  showWholeGarden(on: boolean): void {
+    if (this.disposed) return;
+    this.showsWholeGarden = on;
+    this.canvas.wholeGarden?.(on);
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.clear();
+    // A layer that goes away gives the camera back to the own avatar (C4 showWholeGarden).
+    if (this.showsWholeGarden) this.canvas.wholeGarden?.(false);
+    this.showsWholeGarden = false;
     this.disposed = true;
     this.canvas.forget(this);
   }

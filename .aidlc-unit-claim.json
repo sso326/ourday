@@ -11,7 +11,9 @@
   "base_oid": "8845b5a8e044073186b1e5372d3293ea3a4923e6",
   "integration_ref": "refs/remotes/origin/main",
   "claim_ref": "refs/heads/claim/5a2aaf83/u7-memory-garden",
-  "predecessor_oid": "a3de4ad13c418b4428a5a9e89ccc5b77636e8fcc",
+  "predecessor_oid": "7abf3fbd5e213c1f83c240d28bebcf1559eb8fc6",
   "gate_rhythm": "unit-end",
-  "audit_shard": "book-bnllctha98-2fd974505332.md"
+  "audit_shard": "book-bnllctha98-2fd974505332.md",
+  "candidate_tree_oid": "25f8acffd5d2d9ee26bae2de015ef4ec0672335f",
+  "candidate_head_oid": "41ee2069ceecbebae3514e1ddc0478bc83b01612"
 }
