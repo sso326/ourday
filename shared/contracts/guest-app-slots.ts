@@ -36,6 +36,9 @@
  *   by the garden state (U5 "사진" reads "사진 보기" in Memory Garden); a label set with
  *   updateActionDockButton still comes first. Both optional: nothing changes for pieces and
  *   hosts that leave them out. Additive only.
+ * - U7 follow-up (U7 BR2.2, decided by both 2026-12-17): focusTile also moves the camera while
+ *   the whole garden is shown, so "내 꽃 보기" goes to the flower; before, it did nothing there.
+ *   No type changes.
  *
  * Changing this folder needs a review by the other person (team.md Way of Working).
  */
@@ -179,8 +182,9 @@ export interface GardenLayerHost {
   /** Removes everything this layer drew. */
   clear(): void;
   /**
-   * Moves the camera to the tile; it follows the guest's avatar again once it walks. While the
-   * whole garden is shown (showWholeGarden) the camera stays where it is.
+   * Moves the camera to the tile at zoom 2; it follows the guest's avatar again once it walks.
+   * While showWholeGarden is on it also goes to the tile, and the whole garden comes back once
+   * the avatar walks. The venue screen ignores it.
    */
   focusTile(tile: Tile): void;
   /**
