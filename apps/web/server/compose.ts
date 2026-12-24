@@ -45,6 +45,7 @@ import {
   createU2ServerModule,
   type U2ServerModule,
 } from '../../../units/u2-guest-entry/server/u2-server-module';
+import { readWeddingInfo } from '../../../units/u3-admin-core/domain/wedding-info';
 import type { ScryptParams } from '../../../units/u3-admin-core/server/access/password';
 import {
   createU3ServerModule,
@@ -150,6 +151,9 @@ export interface ComposedServer {
 export async function composeServer(options: ComposeOptions): Promise<ComposedServer> {
   const catalog = parseAssetCatalog(options.catalogJson);
   if (!catalog.ok) throw new Error(`asset catalog: ${catalog.error.message}`);
+  // G8 must show public wedding details even when the C2 reader/DB is unavailable.
+  const weddingInfo = readWeddingInfo(options.env);
+  if (!weddingInfo.ok) throw new Error(weddingInfo.error.message);
   const timers = options.timers ?? true;
   const optional = <K extends keyof ComposeOptions>(key: K) =>
     options[key] === undefined ? {} : { [key]: options[key] };
@@ -171,6 +175,7 @@ export async function composeServer(options: ComposeOptions): Promise<ComposedSe
     db: options.db,
     catalog: catalog.value,
     gardenState,
+    weddingInfo: weddingInfo.value,
     allowedOrigins: options.allowedOrigins,
     clientIpHashSecret: options.clientIpHashSecret,
     recoveryHashSecret: options.recoveryHashSecret,

@@ -1,7 +1,7 @@
 // Guest HTTP access control (team.md Testing Posture: access test, BR4.1, BR4.4, BR4.5, BR4.8).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createOriginCheck, clientIpOf, parseAllowedOrigins } from '../../server/http/origin';
-import { renderPage } from '../../server/http/guest-routes';
+import { renderPage, renderUnavailablePage } from '../../server/http/guest-routes';
 import { buildAvatarAvailability } from '../../domain/avatar-catalog';
 import { loadRealCatalog } from '../support/test-catalog';
 import {
@@ -141,5 +141,29 @@ describe('origin and address helpers', () => {
     expect((readBoot(html) as { guest: { nickname: string } }).guest.nickname).toBe(
       '</script><b>$&',
     );
+  });
+});
+
+describe('G8 server fallback markup', () => {
+  it('escapes configured venue and omits an unsafe invitation link', () => {
+    const page = renderUnavailablePage({
+      weddingDate: '2027-02-27',
+      venueName: '<script>alert(1)</script> & 예식장',
+      invitationUrl: 'javascript:alert(1)',
+    });
+    expect(page).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; 예식장');
+    expect(page).not.toContain('<script>');
+    expect(page).not.toContain('javascript:');
+    expect(page).not.toContain('청첩장 열기');
+  });
+  it('omits optional venue and invitation when unset', () => {
+    const page = renderUnavailablePage({
+      weddingDate: '2027-02-27',
+      venueName: '',
+      invitationUrl: '',
+    });
+    expect(page).toContain('2027년 2월 27일 토요일');
+    expect(page).toContain('href="/garden"');
+    expect(page).not.toContain('청첩장 열기');
   });
 });

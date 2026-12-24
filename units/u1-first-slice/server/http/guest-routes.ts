@@ -5,7 +5,7 @@
  *   POST /api/guests  registration; the secret goes only into the HttpOnly cookie.
  */
 import type { FastifyError, FastifyInstance, FastifyReply } from 'fastify';
-import type { GardenState, GardenStateReader } from '@contracts/garden-state';
+import type { GardenState, GardenStateReader, WeddingInfo } from '@contracts/garden-state';
 import type { GuestIdentityApi, GuestProfile } from '@contracts/guest-identity';
 import type { AvatarAvailability } from '../../domain/avatar-catalog';
 import { GUEST_COOKIE_NAME, readCookie } from '../identity/guest-identity';
@@ -69,9 +69,49 @@ export function clearedGuestCookie(): string {
   return `${GUEST_COOKIE_NAME}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax`;
 }
 
-const UNAVAILABLE_PAGE =
-  '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OUR DAY 정원</title></head>' +
-  '<body><p>정원에 잠시 들어갈 수 없어요. 잠시 뒤 다시 열어 주세요.</p></body></html>';
+/** The public part of the startup wedding configuration, independent of the DB. */
+export type UnavailableWeddingInfo = Pick<
+  WeddingInfo,
+  'weddingDate' | 'venueName' | 'invitationUrl'
+>;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** G8 without scripts, assets, or a working database (FR1.4). */
+export function renderUnavailablePage(info: UnavailableWeddingInfo): string {
+  const date = new Date(info.weddingDate + 'T00:00:00Z');
+  const dateLabel = Number.isNaN(date.getTime())
+    ? ''
+    : new Intl.DateTimeFormat('ko-KR', { dateStyle: 'full', timeZone: 'UTC' }).format(date);
+  const venue = info.venueName ? `<p>${escapeHtml(info.venueName)}</p>` : '';
+  let invitation = '';
+  try {
+    const url = new URL(info.invitationUrl);
+    if (url.protocol === 'https:') {
+      invitation = `<p><a href="${escapeHtml(url.href)}" rel="noreferrer">청첩장 열기</a></p>`;
+    }
+  } catch {
+    // An unset invitation is deliberately omitted.
+  }
+  return (
+    '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OUR DAY 정원</title></head>' +
+    '<body><main><h1>정원을 불러오지 못했어요</h1><p>인터넷 연결을 확인하고 다시 시도해 주세요</p>' +
+    `<p><a href="${GARDEN_PAGE_PATH}">다시 시도</a></p><section aria-label="예식 정보">` +
+    (dateLabel
+      ? `<p><time datetime="${escapeHtml(info.weddingDate)}">${escapeHtml(dateLabel)}</time></p>`
+      : '') +
+    venue +
+    invitation +
+    '</section></main></body></html>'
+  );
+}
 
 function noStore(reply: FastifyReply): FastifyReply {
   return reply
@@ -84,6 +124,7 @@ export interface GuestRoutesDeps {
   readonly identity: GuestIdentityApi;
   readonly registration: RegistrationService;
   readonly gardenState: GardenStateReader;
+  readonly weddingInfo: UnavailableWeddingInfo;
   readonly availability: AvatarAvailability;
   readonly assets: readonly BootAsset[];
   readonly pageTemplate: string;
@@ -118,21 +159,29 @@ export async function registerGuestRoutes(
         .send({ error: { code: 'INTERNAL', retryable: true, message: 'unexpected failure' } });
     });
 
+    const unavailablePage = renderUnavailablePage(deps.weddingInfo);
+    const unavailable = (reply: FastifyReply) =>
+      noStore(reply).status(503).type('text/html; charset=utf-8').send(unavailablePage);
+
     scope.get(GARDEN_PAGE_PATH, async (request, reply) => {
       const result = await deps.identity.getGuestFromRequest({ headers: request.headers });
       if (!result.ok && result.error.code === 'INTERNAL') {
         // Not a verdict on the cookie: keep it and ask to come back.
         deps.logger.error({ event: 'garden_page.identity_unavailable' }, 'identity check failed');
-        return noStore(reply).status(503).type('text/html; charset=utf-8').send(UNAVAILABLE_PAGE);
+        return unavailable(reply);
       }
       if (!result.ok && readCookie(request.headers, GUEST_COOKIE_NAME) !== undefined) {
         // W1-2: a cookie that does not check out is removed; the arch entry is shown.
         reply.header('set-cookie', clearedGuestCookie());
       }
       const state = await deps.gardenState.getGardenState();
+      if (!state.ok) {
+        deps.logger.error({ event: 'garden_page.state_unavailable' }, 'garden state read failed');
+        return unavailable(reply);
+      }
       const boot: BootData = {
         guest: result.ok ? result.value : null,
-        gardenState: state.ok ? state.value : null,
+        gardenState: state.value,
         avatars: deps.availability,
         assets: deps.assets,
       };
