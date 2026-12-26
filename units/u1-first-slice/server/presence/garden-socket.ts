@@ -11,7 +11,11 @@
  */
 import type { FastifyInstance } from 'fastify';
 import type { RawData, WebSocket } from 'ws';
-import { clientMoveMessageSchema, type ChannelRole } from '@contracts/garden-realtime';
+import {
+  clientMoveMessageSchema,
+  clientSpeakMessageSchema,
+  type ChannelRole,
+} from '@contracts/garden-realtime';
 import type { GardenStateReader } from '@contracts/garden-state';
 import { errorFields, type ServerLogger } from '../logger';
 import type { AuthorizerRegistry } from './authorizers';
@@ -50,7 +54,11 @@ function toBuffer(data: RawData): Buffer {
 /** Parses one frame. Returns the move position, 'heartbeat', or null for anything else. */
 export function parseFrame(
   data: RawData,
-): { type: 'move'; position: unknown } | { type: 'heartbeat' } | null {
+):
+  | { type: 'move'; position: unknown }
+  | { type: 'heartbeat' }
+  | { type: 'speak'; text: string }
+  | null {
   const bytes = toBuffer(data);
   if (bytes.length > MAX_FRAME_BYTES) return null;
   let json: unknown;
@@ -67,7 +75,9 @@ export function parseFrame(
     return { type: 'heartbeat' };
   }
   const move = clientMoveMessageSchema.safeParse(json);
-  return move.success ? { type: 'move', position: move.data.payload } : null;
+  if (move.success) return { type: 'move', position: move.data.payload };
+  const speak = clientSpeakMessageSchema.safeParse(json);
+  return speak.success ? { type: 'speak', text: speak.data.payload.text } : null;
 }
 
 export function registerGardenSocket(app: FastifyInstance, deps: GardenSocketDeps): void {
@@ -88,6 +98,7 @@ function registerRoute(app: FastifyInstance, deps: GardenSocketDeps, route: Gard
       deps.hub.heard(session);
       const frame = parseFrame(data);
       if (frame?.type === 'move') deps.hub.move(session, frame.position);
+      if (frame?.type === 'speak') deps.hub.speak(session, frame.text);
     });
     socket.on('close', () => deps.hub.closed(session));
     socket.on('error', (error) => {

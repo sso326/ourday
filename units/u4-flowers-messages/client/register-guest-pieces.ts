@@ -20,8 +20,15 @@ import type { GuestAppSlots, SheetProps } from '@contracts/guest-app-slots';
 import { flowerButtonState } from '../domain/flower-button';
 import { computeFlowerSpots, FLOWER_FRAME } from '../domain/flower-spots';
 import { COPY } from './copy';
+import { FlowerBrowseSheet } from './FlowerBrowseSheet';
 import { FlowerCard } from './FlowerCard';
-import { CARD_SHEET_ID, createFlowerLayer, FLOWER_ASSET, PLANT_SHEET_ID } from './FlowerLayer';
+import {
+  BROWSE_SHEET_ID,
+  CARD_SHEET_ID,
+  createFlowerLayer,
+  FLOWER_ASSET,
+  PLANT_SHEET_ID,
+} from './FlowerLayer';
 import { createFlowerStore, type FlowerStore } from './flower-store';
 import { createFlowersApi, type FlowersApi } from './flowers-api';
 import { PlantFlowerSheet } from './PlantFlowerSheet';
@@ -130,6 +137,19 @@ export function registerU4GuestPieces(
         id: CARD_SHEET_ID,
         title: COPY.sheetCardTitle,
         component: CardSheetPiece,
+      }),
+    () =>
+      slots.registerSheet({
+        id: BROWSE_SHEET_ID,
+        title: '꽃과 축하 메시지',
+        component: () =>
+          createElement(FlowerBrowseSheet, {
+            store,
+            onOpen: (flower) => {
+              layer.focus({ x: flower.tileX, y: flower.tileY });
+              openSheet(CARD_SHEET_ID, { flowerId: flower.flowerId });
+            },
+          }),
       }),
     () => slots.registerGardenLayer(layer.registration),
     () =>

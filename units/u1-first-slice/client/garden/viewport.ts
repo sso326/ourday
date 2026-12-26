@@ -52,6 +52,7 @@ export interface GardenViewport {
   addGuest(guest: RemoteGuest): void;
   moveGuest(guestId: string, position: Position): void;
   removeGuest(guestId: string): void;
+  showBubble?(guestId: string, text: string): void;
   /** Back to the arch (rejoin after OPENED_ELSEWHERE). Does nothing without an own avatar. */
   resetSelf(): void;
   destroy(): void;

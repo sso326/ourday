@@ -28,6 +28,7 @@ export const LAYER_ID = 'flowers';
 /** G9 sheet: planting (params { spotId }) and message editing (params { edit: true }). */
 export const PLANT_SHEET_ID = 'flower-plant';
 export const CARD_SHEET_ID = 'flower-card';
+export const BROWSE_SHEET_ID = 'flower-browse';
 
 type Drawing =
   | { readonly kind: 'sprite'; readonly x: number; readonly y: number; readonly frame: number }
@@ -162,7 +163,15 @@ export function createFlowerLayer(
           return <PlantedFlowerList store={store} />;
         }
       : function FlowerOverlayPiece() {
-          return <FlowerOverlay store={store} />;
+          return (
+            <FlowerOverlay
+              store={store}
+              onBrowse={() => {
+                store.cancelChoosing();
+                openSheet(BROWSE_SHEET_ID);
+              }}
+            />
+          );
         },
   };
 
@@ -186,7 +195,13 @@ export function createFlowerLayer(
   };
 }
 
-export function FlowerOverlay({ store }: { readonly store: FlowerStore }) {
+export function FlowerOverlay({
+  store,
+  onBrowse,
+}: {
+  readonly store: FlowerStore;
+  readonly onBrowse?: () => void;
+}) {
   const state = useFlowerState(store);
   return (
     <div className="u4-overlay">
@@ -207,6 +222,11 @@ export function FlowerOverlay({ store }: { readonly store: FlowerStore }) {
         <div className="u4-notice" role="status" data-testid="flower-notice" key={state.notice.id}>
           {state.notice.text}
         </div>
+      )}
+      {onBrowse && state.phase.kind === 'idle' && (
+        <button type="button" className="od-pill-button u4-browse-button" onClick={onBrowse}>
+          꽃 구경
+        </button>
       )}
       <PlantedFlowerList store={store} />
     </div>

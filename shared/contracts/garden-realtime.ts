@@ -1,6 +1,6 @@
 /**
  * C3 garden realtime channel (owner U1). Each message is published by the Unit
- * that owns the data; the only browser-to-server message is presenceMove.
+ * that owns the data; browser-to-server messages are presenceMove and presenceSpeak.
  *
  * Change log:
  * - sessionClosed.reason gains OPENED_ELSEWHERE (BR5.3). Shared contract change:
@@ -57,8 +57,29 @@ export const SESSION_CLOSED_REASONS = [
 ] as const;
 export type SessionClosedReason = (typeof SESSION_CLOSED_REASONS)[number];
 
+export const BUBBLE_DURATION_MS = 6_000;
+export const BUBBLE_COOLDOWN_MS = 3_000;
+export const BUBBLE_MAX_LENGTH = 40;
+export const bubbleTextSchema = z
+  .string()
+  .max(160)
+  .transform((text) =>
+    text
+      .replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ')
+      .replace(/\s+/gu, ' ')
+      .trim(),
+  )
+  .refine(
+    (text) =>
+      text.length > 0 &&
+      [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(text)].length <=
+        BUBBLE_MAX_LENGTH,
+  );
+
 export const payloadSchemas = {
   presenceMove: positionSchema,
+  presenceSpeak: z.object({ text: bubbleTextSchema }),
+  presenceBubble: z.object({ guestId: guestIdSchema, text: bubbleTextSchema }),
   presenceJoined: z.object({
     guestId: guestIdSchema,
     nickname: z.string(),
@@ -101,9 +122,9 @@ export type GardenPayload<T extends GardenMessageType> = z.infer<(typeof payload
 /** The ten message types of the garden channel. */
 export const GARDEN_MESSAGE_TYPES = Object.keys(payloadSchemas) as GardenMessageType[];
 /** Types the server sends (every type except presenceMove). */
-export type ServerMessageType = Exclude<GardenMessageType, 'presenceMove'>;
+export type ServerMessageType = Exclude<GardenMessageType, 'presenceMove' | 'presenceSpeak'>;
 export const SERVER_MESSAGE_TYPES = GARDEN_MESSAGE_TYPES.filter(
-  (t): t is ServerMessageType => t !== 'presenceMove',
+  (t): t is ServerMessageType => t !== 'presenceMove' && t !== 'presenceSpeak',
 );
 
 export const envelopeSchema = z.object({
@@ -135,6 +156,7 @@ function envelopeFor<T extends GardenMessageType>(type: T) {
 export const serverMessageSchema = z.discriminatedUnion('type', [
   envelopeFor('presenceJoined'),
   envelopeFor('presenceMoved'),
+  envelopeFor('presenceBubble'),
   envelopeFor('presenceLeft'),
   envelopeFor('flowerPlanted'),
   envelopeFor('messageUpdated'),
@@ -154,6 +176,10 @@ export const clientMoveMessageSchema = z.object({
   payload: positionSchema,
 });
 export type ClientMoveMessage = z.infer<typeof clientMoveMessageSchema>;
+export const clientSpeakMessageSchema = z.object({
+  type: z.literal('presenceSpeak'),
+  payload: payloadSchemas.presenceSpeak,
+});
 
 /**
  * Builds a server message. The payload is validated and unknown fields are
@@ -189,7 +215,7 @@ export interface ChannelAuthorizer {
 
 /** What each role may send: guests send presenceMove only; venue screens send nothing. */
 export const ROLE_CAN_SEND: Readonly<Record<ChannelRole, readonly GardenMessageType[]>> = {
-  guest: ['presenceMove'],
+  guest: ['presenceMove', 'presenceSpeak'],
   venue: [],
 };
 

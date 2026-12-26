@@ -41,6 +41,19 @@ export function PhotoSheet({ store, icons, gardenState }: PhotoSheetProps) {
 
   return (
     <div className="u5-sheet" data-testid="photo-sheet">
+      {readOnly ? null : (
+        <UploadPanel
+          state={state.panel}
+          icons={icons}
+          onConsent={(given) => store.consent(given)}
+          onPick={(file) => void store.pick(file)}
+          onRetry={() => void store.retry()}
+        />
+      )}
+      <header className="u5-album-heading">
+        <h3>{readOnly ? '우리의 추억 앨범' : '하객 사진 모아보기'}</h3>
+        {state.loadState === 'ready' && <span>{state.photos.length}장</span>}
+      </header>
       {state.loadState === 'failed' ? (
         <div className="u5-load-failed">
           {icons.error ? (
@@ -68,16 +81,18 @@ export function PhotoSheet({ store, icons, gardenState }: PhotoSheetProps) {
           {COPY.myPending(state.myPendingCount)}
         </p>
       ) : null}
-      {readOnly ? null : (
-        <UploadPanel
-          state={state.panel}
-          icons={icons}
-          onConsent={(given) => store.consent(given)}
-          onPick={(file) => void store.pick(file)}
-          onRetry={() => void store.retry()}
+      {viewing ? (
+        <PhotoViewer
+          photo={viewing}
+          onClose={() => store.view(null)}
+          index={state.photos.findIndex((p) => p.photoId === viewing.photoId)}
+          total={state.photos.length}
+          onNavigate={(index) => {
+            const next = state.photos[index];
+            if (next) store.view(next.photoId);
+          }}
         />
-      )}
-      {viewing ? <PhotoViewer photo={viewing} onClose={() => store.view(null)} /> : null}
+      ) : null}
     </div>
   );
 }
