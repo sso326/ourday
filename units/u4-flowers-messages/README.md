@@ -119,3 +119,7 @@ await u4.recordsRead.countFlowers(); // { planted, spots: 360 }
 | `http.unhandled_error`     | U4 API에서 잡지 못한 오류(오류 이름만)                                                                            |
 
 서버 조립은 등록된 삭제 단계 목록을 `deletion.steps_registered`로 남긴다. U4가 들어가면 그 목록에 `records.flowers-messages`(order 40)가 보인다.
+
+## 하객 꽃 심기 UX 변경
+
+기존 매화나무 기준 24개 표시 대신 꽃 심기 버튼을 누른 순간의 아바타 위치를 기준으로 반경 3타일 안의 빈 자리(최대 24개)를 표시한다. 다른 곳을 누르면 선택이 취소되고 이동한다. 빈자리가 없으면 이동 안내를 표시한다. 기존 360개 자리 ID, 서버의 중복·권한 검사는 유지하며 거리 제한은 하객 UI에 적용한다.

@@ -461,3 +461,74 @@ body {
   margin: 0;
   font-weight: 600;
 }
+
+/* G1: a consistent mobile text column (320–480 CSS px); allow zoom and long
+ * configured contact text to wrap instead of scaling text below readable sizes. */
+.od-entry {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  padding-top: calc(60px + env(safe-area-inset-top));
+  padding-inline: 12px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.od-entry .od-welcome,
+.od-entry .od-entry-sheet,
+.od-entry .od-entry-locked {
+  width: 100%;
+  max-width: 296px;
+  margin-inline: auto;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.od-entry .od-welcome-title {
+  font-size: 24px;
+  line-height: 1.35;
+}
+.od-entry .od-welcome-title span {
+  display: block;
+}
+.od-entry .od-welcome-date {
+  font-size: 13px;
+}
+.od-entry .od-privacy {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.od-entry .od-privacy-title {
+  font-weight: 600;
+  margin: 12px 0 4px;
+}
+.od-entry .od-privacy-lines {
+  margin: 0;
+  padding-left: 16px;
+}
+.od-entry .od-entry-sheet {
+  padding: 12px;
+  border-radius: var(--od-radius-card);
+}
+.od-entry .od-preset-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.od-entry .od-preset {
+  min-height: 76px;
+  padding: 6px 4px;
+}
+.od-entry .od-preset-label span {
+  display: block;
+}
+.od-entry .od-field-hint {
+  font-size: 13px;
+}
+.od-entry .od-arch-image {
+  max-width: 100%;
+  height: auto;
+}
+@media (min-width: 481px) {
+  .od-entry .od-welcome,
+  .od-entry .od-entry-sheet,
+  .od-entry .od-entry-locked {
+    max-width: 400px;
+  }
+}

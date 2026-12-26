@@ -3,7 +3,7 @@
  * the server's developer messages are never shown.
  */
 export const COPY = {
-  welcomeTitle: '정원에 오신 걸 환영해요',
+  welcomeTitleLines: ['두 사람의 정원에', '오신 걸 환영해요'],
   gardenName: '두 사람의 정원',
   preparing: '정원 준비 중이에요',
   preparingDetail: '하객 모습을 아직 준비하고 있어요. 조금 뒤에 다시 와 주세요.',
@@ -12,10 +12,10 @@ export const COPY = {
   customize: '모습 꾸미기',
   customizeTitle: '모습 꾸미기',
   resetLook: '처음 모습으로',
-  useLook: '이 모습으로',
+  useLook: '이 모습으로 선택',
   nameLabel: '이름',
-  nameHint: '정원에서 보일 이름을 2~8자로 적어 주세요',
-  enter: '아치 지나 정원으로',
+  nameHint: '이름을 2~8자로 입력해 주세요',
+  enter: '정원 들어가기',
   entering: '들어가는 중',
   passing: '아치를 지나고 있어요',
   retry: '다시 시도',
@@ -29,13 +29,13 @@ export const COPY = {
   viewFailed: '정원을 그리지 못했어요. 페이지를 다시 열어 주세요.',
   slotLabels: {
     skinTone: '피부색',
-    hairStyle: '헤어',
-    hairColor: '헤어 색',
+    hairStyle: '머리 모양',
+    hairColor: '머리색',
     outfit: '옷',
     outfitColor: '옷 색',
     accessory: '소품',
   },
-  tabs: { skin: '피부', hair: '헤어', outfit: '옷', accessory: '소품' },
+  tabs: { skin: '피부', hair: '머리 모양', outfit: '옷', accessory: '소품' },
 } as const;
 
 export type EntryErrorView =

@@ -459,6 +459,14 @@ class GardenScene {
       mark: (tile, kind) => drawn(this.drawMark(tile, kind)),
       label: (tile, text) => drawn(this.drawLabel(tile, text)),
       focusTile: (tile) => this.focusTile(tile),
+      stopAndGetGuestTile: () => {
+        if (!this.self) return null;
+        this.path = [];
+        return tileOf({
+          x: Math.floor(this.self.container.x),
+          y: Math.floor(this.self.container.y),
+        });
+      },
       wholeGarden: (on) => this.showWholeGarden(on),
       forget: (host) => this.hosts.delete(host),
     };

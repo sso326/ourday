@@ -138,7 +138,7 @@ describe('flower dock button (BR7.1)', () => {
 });
 
 describe('choosing a spot and planting (G9)', () => {
-  it('marks the 24 nearest empty spots, moves the camera there, and opens the sheet on a marked spot', async () => {
+  it('marks only nearby empty spots, keeps the camera on the guest, and opens a marked spot', async () => {
     const taken = flowerAt(spot(0).spotId, { flowerId: 'flower-other' });
     const harness = await renderGuestPieces({ api: createFakeFlowersApi({ flowers: [taken] }) });
     await userEvent.click(dock());
@@ -148,12 +148,20 @@ describe('choosing a spot and planting (G9)', () => {
     const ringed = [...harness.host.marks.entries()].filter(([key]) =>
       key.startsWith('spot-ring:'),
     );
-    expect(ringed).toHaveLength(24);
+    expect(ringed.length).toBeGreaterThan(0);
+    expect(ringed.length).toBeLessThanOrEqual(24);
+    for (const [, mark] of ringed) {
+      expect(
+        Math.hypot(mark.tile.x - harness.host.guestTile.x, mark.tile.y - harness.host.guestTile.y),
+      ).toBeLessThanOrEqual(3);
+    }
     expect(harness.host.marks.has(`spot-ring:${spot(0).spotId}`)).toBe(false); // taken
     expect(harness.host.marks.get(`spot-plus:${spot(1).spotId}`)?.kind).toBe('plus');
-    expect(harness.host.focused).toEqual([spot(1).tile]);
+    expect(harness.host.focused).toEqual([harness.host.guestTile]);
     // A spot that is not offered goes on to U1's walking.
     expect(harness.tap(spot(30).tile.x, spot(30).tile.y)).toEqual({ handled: false, walk: true });
+    expect(screen.queryByTestId('flower-choose-banner')).toBeNull();
+    await userEvent.click(dock());
     expect(harness.tap(spot(1).tile.x, spot(1).tile.y)).toEqual({ handled: true, walk: false });
     expect(harness.slots.openedSheet).toEqual({
       id: 'flower-plant',
@@ -161,6 +169,27 @@ describe('choosing a spot and planting (G9)', () => {
     });
     expect(await screen.findByTestId('plant-flower-sheet')).toBeTruthy();
     expect(screen.getByTestId('message-field-count').textContent).toBe('0 / 60');
+  });
+
+  it('uses the current avatar tile each time and offers nothing when nearby spots are occupied', async () => {
+    const harness = await renderGuestPieces();
+    harness.host.guestTile = spot(250).tile;
+    await userEvent.click(dock());
+    expect(harness.host.marks.has(`spot-ring:${spot(250).spotId}`)).toBe(true);
+    expect(harness.host.marks.has(`spot-ring:${spot(0).spotId}`)).toBe(false);
+    await userEvent.click(screen.getByTestId('flower-choose-cancel'));
+    const origin = spot(250).tile;
+    const nearby = SPOTS.filter((s) => Math.hypot(s.tile.x - origin.x, s.tile.y - origin.y) <= 3);
+    harness.api.list = () =>
+      ok({
+        flowers: nearby.map((s, i) => flowerAt(s.spotId, { flowerId: `nearby-${i}` })),
+        myFlowerId: null,
+        writable: true,
+      });
+    await harness.catchUp();
+    await userEvent.click(dock());
+    expect(screen.getByTestId('flower-notice').textContent).toContain('주변에 빈자리가 없어요');
+    expect(screen.queryByTestId('flower-choose-banner')).toBeNull();
   });
 
   it('cancelling the choice removes the marks', async () => {

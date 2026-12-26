@@ -105,6 +105,7 @@ export interface LayerCanvas {
   mark(tile: Tile, kind: GardenMarkKind): LayerDrawing;
   label(tile: Tile, text: string): LayerDrawing;
   focusTile(tile: Tile): void;
+  stopAndGetGuestTile?(): Tile | null;
   /**
    * Shows the whole garden or gives the camera back to the own avatar (C4 showWholeGarden).
    * Optional: a canvas without a guest camera (the venue screen, test canvases) leaves it out.
@@ -245,6 +246,10 @@ export class LayerHost implements LayerHostHandle {
 
   focusTile(tile: Tile): void {
     if (!this.disposed) this.canvas.focusTile(tile);
+  }
+
+  stopAndGetGuestTile(): Tile | null {
+    return this.disposed ? null : (this.canvas.stopAndGetGuestTile?.() ?? null);
   }
 
   showWholeGarden(on: boolean): void {
