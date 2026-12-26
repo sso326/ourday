@@ -1,6 +1,6 @@
 {
   "catalog_version": "0.9",
-  "updated": "2026-12-16",
+  "updated": "2026-12-26",
   "spec": "docs/ASSET_PRODUCTION_GUIDE.md",
   "notes": "Only entries with status 'approved' may be used in application code or rendered UI. GAR-001 to GAR-007 approved 2026-12-08 by the project owners. Batch 01 review: docs/asset-review/batch-01/README.md. CHR-001 to CHR-005 approved 2026-12-11 by the project owners (Batch 02 review: docs/asset-review/batch-02/README.md). CHR-006 and CHR-007 created 2026-12-11 (O-7) and approved the same day. INT-001, INT-002, UI-001 and the new GAR-008 added and approved 2026-12-11 by the project owners (Batch 03 review: docs/asset-review/batch-03/README.md). GAR-009, GAR-010, CHR-008, CHR-009 (new IDs) and FES-001 to FES-003 added and approved 2026-12-16 by the project owners (Batch 04 review: docs/asset-review/batch-04/README.md); 'festival' usage covers the Festival garden view (G12) and the venue screen (V1). Multi-file entries list their files under 'files'. 'usage' holds approved product contexts (per the guide); 'tags' is a descriptive technical role (tileset, autotile, overlay, object, landmark ...) and grants no usage approval.",
   "assets": [
@@ -752,6 +752,133 @@
         "illustration"
       ],
       "notes": "Batch 05, approved 2026-12-17 (docs/asset-review/batch-05/README.md). Line-drawn plum style. Shown above the farewell text after the retention period (US7.3). Decorative: no names or lettering, so the page gives it an empty alt."
+    },
+    {
+      "id": "INT-005",
+      "name": "Pixel speech bubble frame and tail",
+      "category": "pixel.interactions.bubbles",
+      "path": "assets/pixel/interactions/engagement/",
+      "files": [
+        "bubble-frame.png",
+        "bubble-tail.png"
+      ],
+      "dimensions": {
+        "width": 24,
+        "height": 24,
+        "layout": "Frame 24x24; 6px nine-slice insets (all sides). Separate 10x7px tail, top edge open to overlap frame by 2px."
+      },
+      "tags": [
+        "bubble",
+        "nine-slice"
+      ],
+      "notes": "Draft for garden guest reactions. Transparent. Review and approve before integration.",
+      "status": "draft",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
+      "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
+      "usage": []
+    },
+    {
+      "id": "INT-006",
+      "name": "Garden reaction stickers (six)",
+      "category": "pixel.interactions.reactions",
+      "path": "assets/pixel/interactions/engagement/",
+      "files": [
+        "reaction-heart.png",
+        "reaction-party.png",
+        "reaction-clap.png",
+        "reaction-tulip.png",
+        "reaction-smile.png",
+        "reaction-bouquet.png"
+      ],
+      "dimensions": {
+        "width": 32,
+        "height": 32,
+        "layout": "Six individually transparent 32x32 sprites."
+      },
+      "tags": [
+        "reaction",
+        "sprite"
+      ],
+      "notes": "Draft for garden emoji and speech bubble. Maps to 💗 🎉 👏 🌷 😊 💐 in that order; Unicode remains the accessible text/fallback.",
+      "status": "draft",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
+      "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
+      "usage": []
+    },
+    {
+      "id": "UI-003",
+      "name": "Garden action icons (three)",
+      "category": "pixel.ui.icons",
+      "path": "assets/pixel/interactions/engagement/",
+      "files": [
+        "icon-photo.png",
+        "icon-album.png",
+        "icon-flower-browse.png"
+      ],
+      "dimensions": {
+        "width": 32,
+        "height": 32,
+        "layout": "Each icon is 32x32; display at 24–32 CSS pixels."
+      },
+      "tags": [
+        "icon",
+        "garden"
+      ],
+      "notes": "Draft for garden and memory; always pair with a Korean action label.",
+      "status": "draft",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
+      "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
+      "usage": []
+    },
+    {
+      "id": "UI-004",
+      "name": "Empty album keepsake illustration",
+      "category": "pixel.ui.illustrations",
+      "path": "assets/pixel/interactions/engagement/empty-album.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160,
+        "layout": "40x40 source composed with 4x nearest neighbor scaling."
+      },
+      "tags": [
+        "empty-state",
+        "album"
+      ],
+      "notes": "Draft for empty photo gallery and memory album. Decorative; retain real empty-state copy and action.",
+      "status": "draft",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
+      "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
+      "usage": []
+    },
+    {
+      "id": "MEM-003",
+      "name": "Our Day album cover — wedding garden",
+      "category": "pixel.memory",
+      "path": "assets/pixel/interactions/engagement/album-cover.png",
+      "dimensions": {
+        "width": 1200,
+        "height": 900,
+        "layout": "4:3, 300x225 pixel composition scaled 4x; fully opaque."
+      },
+      "tags": [
+        "album",
+        "cover"
+      ],
+      "notes": "Draft for Memory Garden. Original composition using existing approved garden and festival sprites; no human subjects or claim of being a real wedding photograph.",
+      "status": "draft",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
+      "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
+      "usage": []
     }
   ]
 }
