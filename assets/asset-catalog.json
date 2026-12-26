@@ -879,6 +879,31 @@
       "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
       "usage": []
+    },
+    {
+      "id": "INT-007",
+      "name": "Selectable guest flowers (12 styles)",
+      "category": "pixel.interactions.flowers",
+      "path": "assets/pixel/interactions/flowers/guest-flower-selection.png",
+      "status": "draft",
+      "format": "png",
+      "dimensions": {
+        "width": 384,
+        "height": 32,
+        "tile_width": 32,
+        "tile_height": 32,
+        "tiles": 12,
+        "layout": "One row; first three frames identical to INT-001, then cream tulip, purple tulip, pink daisy, yellow daisy, purple freesia, pink rose, red rose, lavender, blue hydrangea."
+      },
+      "source": "AI-generated",
+      "creator": "ChatGPT, code-authored in scripts/assets/generate-flower-selection.mjs",
+      "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
+      "usage": [],
+      "tags": [
+        "sprite-sheet",
+        "guest-flower"
+      ],
+      "notes": "Draft. 12 selectable styles; INT-001 fallback until approved. The old location-derived appearance remains stable for legacy records."
     }
   ]
 }

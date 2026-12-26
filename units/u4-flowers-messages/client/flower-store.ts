@@ -5,6 +5,7 @@
  * No DOM here: React pieces read it with useFlowerState.
  */
 import { useSyncExternalStore } from 'react';
+import type { FlowerStyle } from '@contracts/flower-style';
 import type { Result } from '@contracts/common';
 import type { Tile } from '@contracts/garden-map';
 import type { ServerMessage } from '@contracts/garden-realtime';
@@ -57,7 +58,7 @@ export interface FlowerStore {
   /** Back to choosing after the plant sheet was closed without planting. */
   sheetClosed(): void;
   setDraft(text: string): void;
-  plant(spotId: string, message: string): Promise<Result<PlantAnswer>>;
+  plant(spotId: string, message: string, flowerStyle?: FlowerStyle): Promise<Result<PlantAnswer>>;
   writeMessage(text: string): Promise<Result<{ messageId: string; text: string }>>;
   showNotice(text: string): void;
   // Derived values
@@ -157,6 +158,7 @@ export function createFlowerStore(options: FlowerStoreOptions): FlowerStore {
           const flower: VisibleFlower = {
             flowerId: p.flowerId,
             spotId: p.spotId,
+            ...(p.flowerStyle ? { flowerStyle: p.flowerStyle } : {}),
             tileX: p.tileX,
             tileY: p.tileY,
             nickname: p.nickname,
@@ -207,8 +209,12 @@ export function createFlowerStore(options: FlowerStoreOptions): FlowerStore {
     },
     setDraft: (draft) => set({ draft }),
 
-    async plant(spotId, message) {
-      const result = await api.plant(message.length > 0 ? { spotId, message } : { spotId });
+    async plant(spotId, message, flowerStyle) {
+      const result = await api.plant({
+        spotId,
+        ...(message.length > 0 ? { message } : {}),
+        ...(flowerStyle ? { flowerStyle } : {}),
+      });
       if (result.ok) {
         const { flower, alreadyPlanted } = result.value;
         set({

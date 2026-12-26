@@ -9,13 +9,28 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { SheetProps } from '@contracts/guest-app-slots';
-import { FLOWER_FRAME } from '../domain/flower-spots';
+import { FLOWER_STYLES, type FlowerStyle } from '@contracts/flower-style';
 import { COPY, errorText } from './copy';
 import { FlowerPicture } from './FlowerPicture';
 import { useFlowerState, type FlowerStore } from './flower-store';
 import { MessageField } from './MessageField';
 
 /** Errors shown under the field with the sheet left open. */
+const FLOWER_LABELS: Record<FlowerStyle, string> = {
+  tulip: '분홍 튤립',
+  daisy: '하얀 데이지',
+  freesia: '노랑 프리지어',
+  'tulip-ivory': '크림 튤립',
+  'tulip-lavender': '보라 튤립',
+  'daisy-pink': '분홍 데이지',
+  'daisy-yellow': '노랑 데이지',
+  'freesia-lavender': '보라 프리지어',
+  'rose-pink': '분홍 장미',
+  'rose-red': '빨간 장미',
+  lavender: '라벤더',
+  'hydrangea-blue': '하늘 수국',
+};
+
 const FIELD_ERRORS = new Set([
   'MESSAGE_BLANK',
   'MESSAGE_INVALID',
@@ -34,6 +49,7 @@ export interface PlantFlowerSheetProps extends SheetProps {
   readonly mode: 'plant' | 'edit';
   /** INT-001 URL, or undefined when it is not approved. */
   readonly flowerUrl: string | undefined;
+  readonly extended?: boolean;
   /** Opens my flower's card after an alreadyPlanted answer. */
   readonly showMyFlower: () => void;
 }
@@ -44,6 +60,8 @@ export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
   const spotId = typeof props.params?.spotId === 'string' ? props.params.spotId : null;
   const spot = spotId ? store.spotById(spotId) : undefined;
   const mine = store.myFlower();
+  const [chosen, setChosen] = useState<FlowerStyle | undefined>(undefined);
+  const selected = chosen ?? spot?.kind ?? 'tulip';
   const [text, setText] = useState(() =>
     mode === 'edit' ? (mine?.message?.text ?? '') : state.draft,
   );
@@ -76,7 +94,7 @@ export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
   }
 
   async function submitPlant(target: string) {
-    const result = await store.plant(target, text);
+    const result = await store.plant(target, text, chosen);
     setSending(false);
     if (result.ok) {
       finished.current = true;
@@ -122,11 +140,28 @@ export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
     >
       {mode === 'plant' && (
         <div className="u4-sheet-head">
-          {spot && props.flowerUrl && (
-            <FlowerPicture url={props.flowerUrl} frame={FLOWER_FRAME[spot.kind]} />
-          )}
           <p className="u4-sheet-question">{COPY.plantQuestion}</p>
         </div>
+      )}
+      {mode === 'plant' && props.flowerUrl && (
+        <fieldset className="u4-flower-picker" disabled={sending}>
+          <legend>심을 꽃을 골라 주세요</legend>
+          <div className="u4-flower-options">
+            {FLOWER_STYLES.slice(0, props.extended ? undefined : 3).map((style) => (
+              <label className="u4-flower-option" key={style}>
+                <input
+                  type="radio"
+                  name="flowerStyle"
+                  value={style}
+                  checked={selected === style}
+                  onChange={() => setChosen(style)}
+                />
+                <FlowerPicture url={props.flowerUrl!} frame={FLOWER_STYLES.indexOf(style)} />
+                <span>{FLOWER_LABELS[style]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       )}
       {mode === 'edit' && <p className="u4-sheet-question">{COPY.editMessage}</p>}
       <MessageField

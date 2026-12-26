@@ -13,6 +13,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { flowerStyleSchema } from '@contracts/flower-style';
 import type { GuestIdentityApi, GuestProfile } from '@contracts/guest-identity';
 import type { ServerLogger } from '../logger';
 import type { FlowerService } from '../records/flower-service';
@@ -35,6 +36,7 @@ const RAW_TEXT_MAX = 1_000;
 // Not strict: extra fields (someone else's ids) are dropped, never read.
 const plantBody = z.object({
   spotId: z.string().min(1).max(32),
+  flowerStyle: flowerStyleSchema.optional(),
   message: z.string().max(RAW_TEXT_MAX).nullable().optional(),
 });
 const messageBody = z.object({ text: z.string().max(RAW_TEXT_MAX) });
@@ -86,6 +88,7 @@ export async function registerFlowerRoutes(
         reply,
         await deps.flowers.plant(guest, {
           spotId: body.data.spotId,
+          ...(body.data.flowerStyle ? { flowerStyle: body.data.flowerStyle } : {}),
           message: body.data.message ?? undefined,
         }),
       );

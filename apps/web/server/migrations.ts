@@ -19,6 +19,7 @@ export const MIGRATION_SOURCE_DIRS = [
   'units/u2-guest-entry/server/db/migrations',
   'units/u4-flowers-messages/server/db/migrations',
   'units/u5-photos/server/db/migrations',
+  'units/u4-flowers-messages/server/db/flower-style-migrations',
 ] as const;
 
 /** Absolute source-tree folders (tests and local runs from the repository). */

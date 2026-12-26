@@ -16,6 +16,7 @@
  * Changing this folder needs a review by the other person (team.md Way of Working).
  */
 import { z } from 'zod';
+import { flowerStyleSchema } from './flower-style';
 import type { GuestId, Result } from './common';
 
 /** Flower spots in the garden (FR5.4, AC4.1.4, U4 BR1.1). */
@@ -25,6 +26,7 @@ export const visibleFlowerSchema = z.object({
   flowerId: z.string().min(1),
   /** "t{tileX}-{tileY}" (U4 BR1.1). */
   spotId: z.string().min(1),
+  flowerStyle: flowerStyleSchema.optional(),
   tileX: z.number().int(),
   tileY: z.number().int(),
   nickname: z.string(),
