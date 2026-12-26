@@ -9,7 +9,7 @@ import type { Result } from '@contracts/common';
 import type { Tile } from '@contracts/garden-map';
 import type { ServerMessage } from '@contracts/garden-realtime';
 import type { VisibleFlower } from '@contracts/garden-records-read';
-import { nearestEmptySpots, type FlowerSpot } from '../domain/flower-spots';
+import { nearbyEmptySpots, type FlowerSpot } from '../domain/flower-spots';
 import { COPY, errorText } from './copy';
 import type { FlowersApi, PlantAnswer } from './flowers-api';
 
@@ -30,6 +30,7 @@ export interface FlowerState {
   readonly writable: boolean;
   readonly connected: boolean;
   readonly phase: Phase;
+  readonly plantingOrigin: Tile | null;
   readonly loadState: 'loading' | 'ready' | 'failed';
   /** Short message over the garden ("꽃을 심었어요" and the like). */
   readonly notice: Notice | null;
@@ -50,7 +51,7 @@ export interface FlowerStore {
   load(): Promise<void>;
   apply(message: ServerMessage): void;
   setConnected(connected: boolean): void;
-  startChoosing(): void;
+  startChoosing(origin: Tile): void;
   cancelChoosing(): void;
   chooseSpot(spotId: string): void;
   /** Back to choosing after the plant sheet was closed without planting. */
@@ -80,6 +81,7 @@ const INITIAL: FlowerState = {
   writable: true,
   connected: false,
   phase: { kind: 'idle' },
+  plantingOrigin: null,
   loadState: 'loading',
   notice: null,
   draft: '',
@@ -197,7 +199,7 @@ export function createFlowerStore(options: FlowerStoreOptions): FlowerStore {
     setConnected: (connected) => {
       if (connected !== state.connected) set({ connected });
     },
-    startChoosing: () => set({ phase: { kind: 'choosing' } }),
+    startChoosing: (plantingOrigin) => set({ phase: { kind: 'choosing' }, plantingOrigin }),
     cancelChoosing: () => set({ phase: { kind: 'idle' } }),
     chooseSpot: (spotId) => set({ phase: { kind: 'sheet', spotId } }),
     sheetClosed: () => {
@@ -264,7 +266,10 @@ export function createFlowerStore(options: FlowerStoreOptions): FlowerStore {
     },
 
     takenSpotIds: () => new Set([...state.flowers.values()].map((f) => f.spotId)),
-    offeredSpots: () => nearestEmptySpots(spots, store.takenSpotIds()),
+    offeredSpots: () =>
+      state.plantingOrigin
+        ? nearbyEmptySpots(spots, store.takenSpotIds(), state.plantingOrigin)
+        : [],
     isFull: () => state.fullReported || state.flowers.size >= spots.length,
     myFlower: () => (state.myFlowerId ? (state.flowers.get(state.myFlowerId) ?? null) : null),
     flowerAt(tile) {

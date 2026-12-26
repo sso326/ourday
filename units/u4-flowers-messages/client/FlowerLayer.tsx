@@ -1,7 +1,7 @@
 /**
  * FlowerLayer (G4, G9) through the C4 garden layer: flower sprites (one INT-001
  * frame per spot kind, BR1.2), the dashed Paper ring and "내 꽃" plate on my flower,
- * and while choosing, a ring and a plus on the 24 nearest empty spots (BR1.4).
+ * and while choosing, a ring and a plus on empty spots within 3 tiles of the guest (up to 24).
  *
  * Taps: a flower opens its card (the avatar still walks next to it); an offered
  * spot opens the plant sheet (no walk); anything else goes on to U1's walking.
@@ -71,6 +71,7 @@ export interface FlowerLayerController {
   readonly registration: GardenLayerRegistration;
   /** Moves the camera when the garden view is up; does nothing otherwise. */
   focus(tile: { x: number; y: number }): void;
+  startChoosing(): void;
 }
 
 export interface FlowerLayerOptions {
@@ -119,6 +120,7 @@ export function createFlowerLayer(
   function onTap(tile: { x: number; y: number }): GardenTapResult {
     const flower = store.flowerAt(tile);
     if (flower) {
+      store.cancelChoosing();
       openSheet(CARD_SHEET_ID, { flowerId: flower.flowerId });
       return { handled: true, walk: true };
     }
@@ -130,6 +132,8 @@ export function createFlowerLayer(
         openSheet(PLANT_SHEET_ID, { spotId: spot.spotId });
         return { handled: true, walk: false };
       }
+      // A tap elsewhere leaves selection mode and resumes walking.
+      store.cancelChoosing();
     }
     return { handled: false, walk: true };
   }
@@ -165,6 +169,20 @@ export function createFlowerLayer(
   return {
     registration,
     focus: (tile) => host?.focusTile(tile),
+    startChoosing() {
+      const origin = host?.stopAndGetGuestTile?.();
+      if (!origin) {
+        store.showNotice(COPY.positionUnavailable);
+        return;
+      }
+      store.startChoosing(origin);
+      if (store.offeredSpots().length === 0) {
+        store.cancelChoosing();
+        store.showNotice(COPY.noNearbySpots);
+        return;
+      }
+      host?.focusTile(origin);
+    },
   };
 }
 
@@ -174,7 +192,7 @@ export function FlowerOverlay({ store }: { readonly store: FlowerStore }) {
     <div className="u4-overlay">
       {state.phase.kind === 'choosing' && (
         <div className="u4-choose-banner" role="status" data-testid="flower-choose-banner">
-          <span>{COPY.chooseSpot}</span>
+          <span>{store.offeredSpots().length ? COPY.chooseSpot : COPY.noNearbySpots}</span>
           <button
             type="button"
             className="od-pill-button"

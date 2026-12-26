@@ -4,7 +4,9 @@
  */
 export const COPY = {
   dockPlant: '꽃 심기',
-  chooseSpot: '꽃 심을 자리를 골라 주세요',
+  chooseSpot: '내 주변에서 꽃 심을 자리를 골라 주세요',
+  noNearbySpots: '주변에 빈자리가 없어요. 다른 곳으로 이동해 주세요',
+  positionUnavailable: '아바타를 불러온 뒤 다시 시도해 주세요',
   cancel: '취소',
   plantQuestion: '이 자리에 심을까요?',
   messageLabel: '메시지 (선택, 60자까지)',

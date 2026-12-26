@@ -11,6 +11,7 @@ primary_region = "nrt"
   # Approved in infrastructure design [Q4]: only inside the container.
   HOST = "0.0.0.0"
   PORT = "8080"
+  INVITATION_URL = "https://jinyong-sojung-wedding.vercel.app/"
 
 [deploy]
   release_command = "node dist/migrate.js"

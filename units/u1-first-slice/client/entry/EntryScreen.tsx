@@ -91,7 +91,9 @@ export function EntryScreen({
           {dateLine} · {COPY.gardenName}
         </p>
       )}
-      <h1 className="od-welcome-title">{COPY.welcomeTitle}</h1>
+      <h1 className="od-welcome-title">
+        <span>{COPY.welcomeTitleLines[0]}</span> <span>{COPY.welcomeTitleLines[1]}</span>
+      </h1>
       {privacyNotice}
     </header>
   );
@@ -151,7 +153,11 @@ export function EntryScreen({
                 disabled={submitting || passing}
                 onClick={() => dispatch({ type: 'choosePreset', preset: p })}
               >
-                <span className="od-preset-label">{p.labelKo}</span>
+                <span className="od-preset-label">
+                  {p.labelKo.split(' · ').map((part) => (
+                    <span key={part}>{part}</span>
+                  ))}
+                </span>
                 {selected && <span className="od-preset-mark">{COPY.selectedMark}</span>}
               </button>
             );

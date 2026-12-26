@@ -17,10 +17,12 @@ describe('US1.2 privacy notice', () => {
     const text = notice.textContent ?? '';
     for (const word of ['이름', '모습', '꽃', '메시지', '사진']) expect(text).toContain(word);
     expect(text).toContain('2028년 2월 27일');
-    expect(text).toContain('지워 달라고 하려면');
+    expect(text).toContain('삭제 요청');
     const nameField = screen.getByTestId('nickname-input');
     // The notice comes before the name field in reading order.
-    expect(notice.compareDocumentPosition(nameField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      notice.compareDocumentPosition(nameField) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('AC1.2.2 Given the notice, When the deletion method is read, Then at least one contact is written', () => {

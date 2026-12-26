@@ -7,7 +7,7 @@
  *   once the flower list arrives (U7 BR2.2);
  * - two sheets: `flower-plant` (G9, planting with { spotId } and editing with
  *   { edit: true }) and `flower-card` (G10, { flowerId });
- * - the garden layer `flowers` (flowers, my ring, the 24 offered spots);
+ * - the garden layer `flowers` (flowers, my ring, up to 24 nearby offered spots);
  * - the realtime subscription `flowers` (W7) with the catch-up re-read (BR5.1).
  *
  * Nothing is registered when INT-001 is not approved: no button and no flower
@@ -79,10 +79,7 @@ export function registerU4GuestPieces(
     }
     if (state.loadState !== 'ready' || store.isFull() || !state.connected || !state.writable)
       return;
-    store.startChoosing();
-    // C4 gives no avatar position: the camera goes to the nearest free spot to the tree.
-    const first = store.offeredSpots()[0];
-    if (first) layer.focus(first.tile);
+    layer.startChoosing();
   }
 
   function PlantSheetPiece(props: SheetProps) {

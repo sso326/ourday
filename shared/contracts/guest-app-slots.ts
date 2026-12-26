@@ -187,6 +187,8 @@ export interface GardenLayerHost {
    * the avatar walks. The venue screen ignores it.
    */
   focusTile(tile: Tile): void;
+  /** Stops the current walk and returns the tile occupied by the guest avatar. */
+  stopAndGetGuestTile?(): Tile | null;
   /**
    * true: the camera stops following the guest's avatar and shows the whole garden, centred,
    * at the zoom that fits it on the screen (below 1 on a phone); it fits again when the screen

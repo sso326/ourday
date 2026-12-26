@@ -105,3 +105,19 @@ export function unknownSpotIds(
   const known = indexSpots(spots);
   return [...storedSpotIds].filter((id) => !known.has(id));
 }
+
+/** Guest-facing planting range, in tiles. Existing persisted spot IDs stay unchanged. */
+export const PLANT_RADIUS = 3;
+
+export function nearbyEmptySpots(
+  spots: readonly FlowerSpot[],
+  taken: ReadonlySet<string>,
+  origin: Tile,
+): FlowerSpot[] {
+  const distance = (spot: FlowerSpot) =>
+    (spot.tile.x - origin.x) ** 2 + (spot.tile.y - origin.y) ** 2;
+  return spots
+    .filter((spot) => !taken.has(spot.spotId) && distance(spot) <= PLANT_RADIUS ** 2)
+    .sort((a, b) => distance(a) - distance(b) || a.fillOrder - b.fillOrder)
+    .slice(0, SHOWN_EMPTY_SPOTS);
+}

@@ -5,7 +5,7 @@
  * realtime messages and catch-up signals into the registered subscription.
  */
 import { err, ok, type Result } from '@contracts/common';
-import type { Tile } from '@contracts/garden-map';
+import { GARDEN_MAP, type Tile } from '@contracts/garden-map';
 import type {
   ActionDockButtonRegistration,
   ActionDockButtonUpdate,
@@ -38,6 +38,7 @@ export interface FakeLayerHost extends GardenLayerHost {
   readonly marks: Map<string, { tile: Tile; kind: GardenMarkKind }>;
   readonly labels: Map<string, { tile: Tile; text: string }>;
   readonly focused: Tile[];
+  guestTile: Tile;
 }
 
 export function createFakeLayerHost(approved: (id: string) => boolean): FakeLayerHost {
@@ -50,6 +51,10 @@ export function createFakeLayerHost(approved: (id: string) => boolean): FakeLaye
     marks,
     labels,
     focused,
+    guestTile: GARDEN_MAP.plumTrunk,
+    stopAndGetGuestTile() {
+      return this.guestTile;
+    },
     showSprite(key, tile, asset, frame) {
       if (!approved(asset)) return false;
       sprites.set(key, { tile, asset, frame });
