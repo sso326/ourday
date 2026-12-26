@@ -1,0 +1,48 @@
+name: Deploy OUR DAY Preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ourday-preview-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check preview deploy credential
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_PREVIEW_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Set FLY_PREVIEW_API_TOKEN to an app-scoped deploy token for ourday-preview."
+            exit 1
+          fi
+
+      - name: Check out main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Fly CLI
+        uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+        with:
+          version: '0.5.29'
+
+      - name: Deploy only to ourday-preview
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_PREVIEW_API_TOKEN }}
+        run: |
+          flyctl deploy --app ourday-preview --config fly.preview.toml --remote-only --ha=false --depot=false
+
+      - name: Verify preview health
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 30 https://ourday-preview.fly.dev/healthz
+          echo
+          echo "Preview: https://ourday-preview.fly.dev/" >> "$GITHUB_STEP_SUMMARY"
