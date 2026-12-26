@@ -238,4 +238,18 @@ describe('PhotoSheet (G11)', () => {
     fireEvent.click(screen.getByTestId('photo-viewer-close'));
     expect(screen.queryByTestId('photo-viewer')).toBeNull();
   });
+  it('browses approved photos in the large album viewer without returning to the grid', async () => {
+    setUp({
+      firstList: () =>
+        ok({ photos: [photo('p1'), photo('p2', { nickname: '준호' })], myPendingCount: 0 }),
+    });
+    const thumbs = await screen.findAllByTestId('photo-thumb');
+    fireEvent.click(thumbs[0]!);
+    expect(screen.getByText('1 / 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    expect(screen.getByText('2 / 2')).toBeTruthy();
+    expect(imgSrc(screen.getByTestId('photo-viewer'))).toContain('/p2/');
+    fireEvent.click(screen.getByRole('button', { name: '이전' }));
+    expect(imgSrc(screen.getByTestId('photo-viewer'))).toContain('/p1/');
+  });
 });

@@ -62,6 +62,7 @@ export interface ConnectionOptions {
 
 export interface GardenConnection {
   sendMove(position: Position): void;
+  sendBubble(text: string): void;
   close(): void;
 }
 
@@ -139,6 +140,7 @@ export function connectGarden(
 
   return {
     sendMove: (position) => send({ type: 'presenceMove', payload: position }),
+    sendBubble: (text) => send({ type: 'presenceSpeak', payload: { text } }),
     close() {
       finished = true;
       if (heartbeat !== null) stop(heartbeat);

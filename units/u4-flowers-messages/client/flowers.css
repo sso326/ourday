@@ -200,3 +200,48 @@
     animation: none;
   }
 }
+
+.u4-browse-button {
+  position: absolute;
+  right: 12px;
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+.u4-browse {
+  display: grid;
+  gap: 12px;
+}
+.u4-browse-count {
+  color: var(--od-muted);
+  margin: 0;
+}
+.u4-browse > input {
+  min-height: 44px;
+  font-size: 16px;
+  padding: 8px;
+  border: 1px solid var(--od-line);
+  border-radius: 8px;
+}
+.u4-browse ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+.u4-browse-item {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--od-line);
+  background: var(--od-paper);
+  border-radius: 10px;
+  color: var(--od-ink);
+  font: inherit;
+}
+.u4-browse-item span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

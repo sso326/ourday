@@ -28,7 +28,7 @@ const AVATAR = {
 };
 
 describe('C3 message shapes', () => {
-  it('defines exactly the ten channel message types', () => {
+  it('defines exactly the twelve channel message types', () => {
     expect([...GARDEN_MESSAGE_TYPES].sort()).toEqual(
       [
         'flowerPlanted',
@@ -36,6 +36,8 @@ describe('C3 message shapes', () => {
         'messageHidden',
         'messageShown',
         'messageUpdated',
+        'presenceSpeak',
+        'presenceBubble',
         'presenceJoined',
         'presenceLeft',
         'presenceMove',
@@ -62,6 +64,8 @@ describe('C3 message shapes', () => {
   it('accepts a valid payload for every message type and ignores unknown fields', () => {
     const samples: Record<string, unknown> = {
       presenceMove: { x: 560, y: 528 },
+      presenceSpeak: { text: '축하해요!' },
+      presenceBubble: { guestId: 'g1', text: '🎉' },
       presenceJoined: { guestId: 'g1', nickname: '민지', avatar: AVATAR, position: { x: 1, y: 2 } },
       presenceMoved: { guestId: 'g1', position: { x: 1151, y: 575 } },
       presenceLeft: { guestId: 'g1' },

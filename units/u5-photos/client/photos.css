@@ -186,3 +186,32 @@
     animation: none;
   }
 }
+
+.u5-album-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.u5-album-heading h3 {
+  font-size: 17px;
+  margin: 0;
+}
+.u5-album-heading span {
+  color: var(--od-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.u5-viewer-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.u5-viewer-navigation button:disabled {
+  opacity: 0.45;
+}
+.u5-viewer-image {
+  min-height: 0;
+  flex-shrink: 1;
+}

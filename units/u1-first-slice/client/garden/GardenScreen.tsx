@@ -40,6 +40,7 @@ import {
 import { PieceBoundary } from '../shell/PieceBoundary';
 import type { SlotRegistry } from '../shell/slots';
 import { attachGardenLayers, deliverToSubscriptions, signalCatchUp } from './garden-pieces';
+import { BubbleComposer } from './BubbleComposer';
 import { RemoteGuests } from './remote-guests';
 import type { GardenVariant } from './view-variant';
 import { loadPhaserViewport, type GardenViewport, type GardenViewportFactory } from './viewport';
@@ -120,6 +121,8 @@ export function GardenScreen({
   const [attempt, setAttempt] = useState(0);
   const [viewFailed, setViewFailed] = useState(false);
   const readyCount = useRef(0);
+  const [bubbleConnected, setBubbleConnected] = useState(false);
+  const sendBubble = useRef<(text: string) => void>(() => undefined);
   const gardenLayers = useSyncExternalStore(
     slots.subscribe,
     () => slots.getSnapshot().gardenLayers,
@@ -171,6 +174,8 @@ export function GardenScreen({
         if (change.type === 'moved') view.moveGuest(change.guestId, change.position);
       } else if (m.type === 'presenceLeft') {
         if (remote.left(m.payload.guestId).type === 'left') view.removeGuest(m.payload.guestId);
+      } else if (m.type === 'presenceBubble') {
+        view.showBubble?.(m.payload.guestId, m.payload.text);
       } else if (m.type === 'gardenStateChanged') {
         onGardenState((current) => (current ? { ...current, ...m.payload } : current));
       }
@@ -180,6 +185,7 @@ export function GardenScreen({
     const handlerFor = (id: number) => (event: ConnectionEvent) => {
       if (cancelled || id !== connectionId) return; // a connection we already replaced
       if (event.type === 'closed') {
+        setBubbleConnected(false);
         slots.setSession({ guestId: selfId, connected: false });
         if (event.reason === 'OPENED_ELSEWHERE') setOpenedElsewhere(true);
         else if (event.reason === 'GARDEN_FULL' && GardenFull) setGardenFull(true);
@@ -187,6 +193,7 @@ export function GardenScreen({
         return;
       }
       if (event.type === 'dropped') {
+        setBubbleConnected(false);
         slots.setSession({ guestId: selfId, connected: false });
         if (reconnect) reconnect.dropped();
         // Without U2 the chip only says the connection is gone.
@@ -195,6 +202,7 @@ export function GardenScreen({
       }
       if (event.type === 'ready') {
         opened = true;
+        setBubbleConnected(!venue);
         if (firstOpenTimer !== null) clearTimeout(firstOpenTimer);
         if (event.gardenState) onGardenState(() => event.gardenState);
         slots.setStatusChip('connected');
@@ -220,6 +228,7 @@ export function GardenScreen({
       if (!cancelled) open();
     };
     open();
+    sendBubble.current = (text) => connection?.sendBubble(text);
 
     if (onLoadFailed) {
       firstOpenTimer = setTimeout(() => {
@@ -261,6 +270,7 @@ export function GardenScreen({
       cancelled = true;
       if (firstOpenTimer !== null) clearTimeout(firstOpenTimer);
       reconnectNow.current = () => undefined;
+      sendBubble.current = () => undefined;
       reconnect?.dispose();
       connection?.close();
       detachLayers();
@@ -293,6 +303,9 @@ export function GardenScreen({
         aria-label={COPY.gardenName}
         role="application"
       />
+      {!venue && !openedElsewhere && !gardenFull && !viewFailed && (
+        <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} />
+      )}
       {overlayState &&
         gardenLayers.map((layer) => {
           const Overlay = layer.overlay;

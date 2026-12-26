@@ -16,7 +16,13 @@
  * resize) until it is turned off or the layer that asked goes away.
  */
 import * as Phaser from 'phaser';
-import { TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
+import {
+  BUBBLE_DURATION_MS,
+  TILE_SIZE,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+  type Position,
+} from '@contracts/garden-realtime';
 import type { GardenMarkKind } from '@contracts/guest-app-slots';
 import type { AvatarConfig } from '@contracts/guest-identity';
 import { GARDEN_MAP, tileCenter, tileOf, type Tile } from '../../domain/garden-map';
@@ -68,6 +74,8 @@ interface Actor {
   /** Set once the avatar is drawn and CHR-007 is approved. */
   shadow?: Phaser.GameObjects.Image;
   ground?: ShadowGround;
+  bubble?: Phaser.GameObjects.Text;
+  bubbleTimer?: Phaser.Time.TimerEvent;
 }
 
 const SHEETS = {
@@ -172,6 +180,7 @@ export async function createGardenViewport(
     addGuest: (guest) => scene.addGuest(guest),
     moveGuest: (guestId, position) => scene.moveGuest(guestId, position),
     removeGuest: (guestId) => scene.removeGuest(guestId),
+    showBubble: (guestId, text) => scene.showBubble(guestId, text),
     resetSelf: () => scene.resetSelf(),
     destroy: () => scene.destroy(),
     layers: {
@@ -382,6 +391,32 @@ class GardenScene {
     const actor: Actor = { container, target: position };
     void this.attachAvatar(actor, avatar);
     return actor;
+  }
+
+  showBubble(guestId: string, text: string): void {
+    const actor = this.options.self?.guestId === guestId ? this.self : this.others.get(guestId);
+    if (!actor) return;
+    actor.bubbleTimer?.remove(false);
+    actor.bubble?.destroy();
+    const bubble = this.phaser.add
+      .text(0, -FRAME_HEIGHT - 10, text, {
+        fontFamily: NAME_FONT,
+        fontSize: '11px',
+        color: '#3e5440',
+        backgroundColor: '#FFFCF6',
+        padding: { x: 5, y: 4 },
+        align: 'center',
+        wordWrap: { width: 104, useAdvancedWrap: true },
+        resolution: this.textResolution(),
+      })
+      .setOrigin(0.5, 1);
+    actor.container.add(bubble);
+    actor.bubble = bubble;
+    actor.bubbleTimer = this.phaser.time.delayedCall(BUBBLE_DURATION_MS, () => {
+      if (bubble.active) bubble.destroy();
+      delete actor.bubble;
+      delete actor.bubbleTimer;
+    });
   }
 
   private async attachAvatar(actor: Actor, avatar: AvatarConfig): Promise<void> {
@@ -600,7 +635,10 @@ class GardenScene {
   }
 
   showGuests(guests: readonly RemoteGuest[]): void {
-    for (const actor of this.others.values()) actor.container.destroy();
+    for (const actor of this.others.values()) {
+      actor.bubbleTimer?.remove(false);
+      actor.container.destroy();
+    }
     this.others.clear();
     for (const guest of guests) this.addGuest(guest);
   }
@@ -616,7 +654,9 @@ class GardenScene {
   }
 
   removeGuest(guestId: string): void {
-    this.others.get(guestId)?.container.destroy();
+    const actor = this.others.get(guestId);
+    actor?.bubbleTimer?.remove(false);
+    actor?.container.destroy();
     this.others.delete(guestId);
   }
 

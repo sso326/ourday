@@ -17,7 +17,11 @@ describe('C4 pieces registered by U4', () => {
     const slots = createFakeSlots();
     expect(registerU4GuestPieces(slots, { api: createFakeFlowersApi().api }).ok).toBe(true);
     expect(slots.dockButtons.map((b) => b.id)).toEqual(['flowers']);
-    expect(slots.sheets.map((s) => s.id).sort()).toEqual(['flower-card', 'flower-plant']);
+    expect(slots.sheets.map((s) => s.id).sort()).toEqual([
+      'flower-browse',
+      'flower-card',
+      'flower-plant',
+    ]);
     expect(slots.layers.map((l) => l.id)).toEqual(['flowers']);
     expect(slots.subscriptions.map((s) => s.id)).toEqual(['flowers']);
   });

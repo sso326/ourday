@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  BUBBLE_COOLDOWN_MS,
+  BUBBLE_MAX_LENGTH,
+  bubbleTextSchema,
+} from '@contracts/garden-realtime';
+
+const REACTIONS = ['💗', '🎉', '👏', '🌷', '😊', '💐'];
+const GREETINGS = ['결혼 축하해요!', '두 분 행복하세요!', '반가워요!'];
+
+export function BubbleComposer({
+  connected,
+  send,
+}: {
+  connected: boolean;
+  send: (text: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [cooldown, setCooldown] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const parsed = bubbleTextSchema.safeParse(draft);
+  const choose = (text: string) => {
+    const message = bubbleTextSchema.safeParse(text);
+    if (!connected || cooldown || !message.success) return;
+    send(message.data);
+    setDraft('');
+    setOpen(false);
+    setCooldown(true);
+    timer.current = setTimeout(() => setCooldown(false), BUBBLE_COOLDOWN_MS);
+  };
+  return (
+    <div className="od-bubble-control">
+      <button
+        type="button"
+        className="od-pill-button"
+        aria-expanded={open}
+        disabled={!connected || cooldown}
+        onClick={() => setOpen((value) => !value)}
+      >
+        💬 말풍선
+      </button>
+      {open && connected && (
+        <section className="od-bubble-panel" aria-label="말풍선 보내기">
+          <div className="od-bubble-reactions">
+            {REACTIONS.map((emoji) => (
+              <button
+                type="button"
+                key={emoji}
+                onClick={() => choose(emoji)}
+                aria-label={`이모지 ${emoji}`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+          <div className="od-bubble-greetings">
+            {GREETINGS.map((text) => (
+              <button
+                type="button"
+                key={text}
+                className="od-pill-button"
+                onClick={() => choose(text)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              choose(draft);
+            }}
+          >
+            <input
+              aria-label="말풍선 메시지"
+              placeholder="짧은 한마디"
+              maxLength={160}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button className="od-pill-button" disabled={!parsed.success || cooldown} type="submit">
+              보내기
+            </button>
+          </form>
+          <small>{BUBBLE_MAX_LENGTH}자까지 · 잠시 보이고 사라져요</small>
+        </section>
+      )}
+    </div>
+  );
+}

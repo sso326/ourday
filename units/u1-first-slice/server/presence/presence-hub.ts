@@ -14,6 +14,8 @@
 import { err, internalError, ok, type Result } from '@contracts/common';
 import {
   buildServerMessage,
+  bubbleTextSchema,
+  BUBBLE_COOLDOWN_MS,
   isPublishableMessageType,
   payloadSchemas,
   ROLE_CAN_SEND,
@@ -76,6 +78,7 @@ interface GuestPresence {
   position: Position;
   mover: MoverState;
   session: Session;
+  lastBubbleAt?: number;
 }
 
 export interface PresenceHubDeps {
@@ -237,6 +240,24 @@ export class PresenceHub {
       { guestId: presence.profile.guestId, position: check.position },
       session,
     );
+  }
+
+  /** Ephemeral, guest-only speech. No persistence, logging, or venue broadcast. */
+  speak(session: Session, text: unknown): void {
+    if (session.state !== 'active' || session.role !== 'guest' || !session.guestId) return;
+    const presence = this.guests.get(session.guestId);
+    if (!presence || presence.session !== session) return;
+    const parsed = bubbleTextSchema.safeParse(text);
+    if (!parsed.success) return;
+    const now = this.deps.clock.monotonicMs();
+    if (presence.lastBubbleAt !== undefined && now - presence.lastBubbleAt < BUBBLE_COOLDOWN_MS)
+      return;
+    presence.lastBubbleAt = now;
+    const packet = this.encode('presenceBubble', { guestId: session.guestId, text: parsed.data });
+    if (!packet) return;
+    for (const recipient of this.sessions) {
+      if (recipient.state === 'active' && recipient.role === 'guest') this.write(recipient, packet);
+    }
   }
 
   /** The transport closed (tab closed, network gone). */
