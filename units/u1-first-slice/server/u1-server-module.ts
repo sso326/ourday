@@ -16,7 +16,7 @@ import { DEFAULT_MOVE_GUARD_CONFIG } from '../domain/move-guard';
 import { systemClock, type Clock } from './clock';
 import type { Database } from './db/database';
 import { createOriginCheck } from './http/origin';
-import { registerGuestRoutes } from './http/guest-routes';
+import { registerGuestRoutes, type UnavailableWeddingInfo } from './http/guest-routes';
 import { createDeletionSteps } from './identity/deletion-steps';
 import {
   createGuestIdentity,
@@ -44,6 +44,8 @@ export interface U1ServerModuleOptions {
   readonly catalog: AssetCatalog;
   /** C2 reader. Until U3 lands, apps/web supplies a fixed normal-mode state. */
   readonly gardenState: GardenStateReader;
+  /** Public wedding configuration, available even when C2 cannot be read. */
+  readonly weddingInfo: UnavailableWeddingInfo;
   readonly allowedOrigins: readonly string[];
   readonly clientIpHashSecret: string;
   /** HMAC key for recovery codes (U2 BR3.2). Fewer than 32 bytes stops start-up. */
@@ -179,6 +181,7 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
         identity,
         registration,
         gardenState: options.gardenState,
+        weddingInfo: options.weddingInfo,
         availability,
         assets: approvedAssets,
         pageTemplate: options.pageTemplate,

@@ -1,7 +1,7 @@
 // A2 messages tab (W5): newest-first list with the "숨김" chip, expand on press, the
 // "숨긴 것만" filter and empty words, hide with the 5 s undo (BR4.2, BR4.3), show again,
 // a failed hide keeps the row, and an ended session stops the tab (the U3 shell shows login).
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdminApiClient, AdminHttpMethod } from '@contracts/admin-console-slots';
@@ -139,26 +139,39 @@ describe('MessagesTab (A2)', () => {
   });
 
   it('lets the undo notice go after 5 seconds, and "다시 보이기" still shows the message', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const server = createFakeAdminApi();
+    server.on('GET', '/messages', () => ok({ messages: [message('m1')] }));
+    server.on('POST', '/messages/m1/hide', () => ok({ messageId: 'm1', hidden: true }));
+    server.on('POST', '/messages/m1/show', () => ok({ messageId: 'm1', hidden: false }));
+    renderTab(server);
+    const hide = await screen.findByTestId('message-hide-m1');
+    // Use real timers for the initial async list, then control only the undo clock.
+    vi.useFakeTimers();
     try {
-      const server = createFakeAdminApi();
-      server.on('GET', '/messages', () => ok({ messages: [message('m1')] }));
-      server.on('POST', '/messages/m1/hide', () => ok({ messageId: 'm1', hidden: true }));
-      server.on('POST', '/messages/m1/show', () => ok({ messageId: 'm1', hidden: false }));
-      renderTab(server);
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      await user.click(await screen.findByTestId('message-hide-m1'));
-      expect(screen.getByTestId('messages-undo-toast')).toBeTruthy();
-      act(() => {
-        vi.advanceTimersByTime(4_900);
+      await act(async () => {
+        fireEvent.click(hide);
       });
       expect(screen.getByTestId('messages-undo-toast')).toBeTruthy();
       act(() => {
-        vi.advanceTimersByTime(200);
+        vi.advanceTimersByTime(4_999);
+      });
+      expect(screen.getByTestId('messages-undo-toast')).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(1);
       });
       expect(screen.queryByTestId('messages-undo-toast')).toBeNull();
-      await user.click(screen.getByTestId('message-show-m1'));
-      await waitFor(() => expect(screen.getByTestId('message-hide-m1')).toBeTruthy());
+      expect(screen.getByTestId('message-hidden-chip')).toBeTruthy();
+      expect(server.calls).toEqual(['GET /messages', 'POST /messages/m1/hide']);
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('message-show-m1'));
+      });
+      expect(screen.getByTestId('message-hide-m1')).toBeTruthy();
+      expect(screen.queryByTestId('message-hidden-chip')).toBeNull();
+      expect(server.calls).toEqual([
+        'GET /messages',
+        'POST /messages/m1/hide',
+        'POST /messages/m1/show',
+      ]);
     } finally {
       vi.useRealTimers();
     }

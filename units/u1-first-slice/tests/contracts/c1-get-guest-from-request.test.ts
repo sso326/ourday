@@ -96,6 +96,7 @@ describe('C1 getGuestFromRequest', () => {
       db: broken,
       catalog: loadTestCatalog(),
       gardenState: { getGardenState: async () => ok(TEST_GARDEN_STATE) },
+      weddingInfo: TEST_GARDEN_STATE.weddingInfo,
       allowedOrigins: [TEST_ORIGIN],
       clientIpHashSecret: TEST_IP_HASH_SECRET,
       recoveryHashSecret: TEST_RECOVERY_HASH_SECRET,
