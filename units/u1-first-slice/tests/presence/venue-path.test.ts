@@ -7,6 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { err, ok } from '@contracts/common';
+import { roomPortal } from '@contracts/garden-rooms';
 import { ROLE_CAN_SEND } from '@contracts/garden-realtime';
 import { createAuthorizerRegistry } from '../../server/presence/authorizers';
 import {
@@ -44,6 +45,7 @@ describe('garden channel paths', () => {
     expect(GARDEN_SOCKET_ROUTES).toEqual([
       { path: '/ws/garden', roles: ['guest'] },
       { path: '/ws/garden/memory-walk', roles: ['guest'], room: 'memory-walk' },
+      { path: '/ws/garden/from-memory-walk', roles: ['guest'], room: 'garden', returning: true },
       { path: '/admin/ws/garden', roles: ['venue'] },
     ]);
   });
@@ -75,6 +77,15 @@ describe('garden channel roles per path', () => {
     await walk.waitFor(isType('presenceBubble'));
     expect(await venue.collect(isType('presenceBubble'), 80)).toEqual([]);
     await Promise.all([venue.close(), walk.close()]);
+  });
+
+  it('returns an authorized guest at the separate garden gate', async () => {
+    const path = '/ws/garden/from-memory-walk';
+    await expectRefused(connectGarden(server, { path, cookie: null }));
+    const guest = connectGarden(server, { path, cookie });
+    const ready = await guest.waitFor(isType('sessionReady'));
+    expect(ready.payload).toMatchObject({ snapshot: { guests: [{ position: roomPortal('garden') }] } });
+    await guest.close();
   });
 
   it('lets a venue screen in on /admin/ws/garden as role venue', async () => {

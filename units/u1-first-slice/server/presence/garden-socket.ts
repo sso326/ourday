@@ -16,7 +16,7 @@ import {
   clientSpeakMessageSchema,
   type ChannelRole,
 } from '@contracts/garden-realtime';
-import { MEMORY_WALK_SOCKET_PATH, type GardenRoom } from '@contracts/garden-rooms';
+import { MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, type GardenRoom } from '@contracts/garden-rooms';
 import type { GardenStateReader } from '@contracts/garden-state';
 import { errorFields, type ServerLogger } from '../logger';
 import type { AuthorizerRegistry } from './authorizers';
@@ -30,11 +30,13 @@ export interface GardenSocketRoute {
   /** The only roles whose authorizers run on this path. */
   readonly roles: readonly ChannelRole[];
   readonly room?: GardenRoom;
+  readonly returning?: boolean;
 }
 
 export const GARDEN_SOCKET_ROUTES: readonly GardenSocketRoute[] = [
   { path: GARDEN_SOCKET_PATH, roles: ['guest'] },
   { path: MEMORY_WALK_SOCKET_PATH, roles: ['guest'], room: 'memory-walk' },
+  { path: GARDEN_RETURN_SOCKET_PATH, roles: ['guest'], room: 'garden', returning: true },
   { path: VENUE_SOCKET_PATH, roles: ['venue'] },
 ];
 
@@ -94,7 +96,7 @@ function registerRoute(app: FastifyInstance, deps: GardenSocketDeps, route: Gard
         if (socket.readyState === socket.OPEN) socket.send(text);
       },
       close: (code, reason) => socket.close(code, reason),
-    }, route.room);
+    }, route.room, route.returning);
 
     // Listeners are attached synchronously so no frame is lost while authorizing.
     socket.on('message', (data: RawData) => {

@@ -21,7 +21,7 @@ describe('garden minimap', () => {
 
   it('can collapse and reopen without changing the guest location', async () => {
     render(<GardenMinimap position={GARDEN_MAP.entryPosition} />);
-    const button = screen.getByRole('button', { name: '정원 지도' });
+    const button = screen.getByRole('button', { name: '웨딩정원 지도' });
     await userEvent.click(button);
     expect(screen.queryByTestId('minimap-marker')).toBeNull();
     expect(button.getAttribute('aria-expanded')).toBe('false');

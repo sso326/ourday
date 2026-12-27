@@ -1,6 +1,8 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { roomPortal, MEMORY_GALLERY_POINT } from '@contracts/garden-rooms';
+import { GARDEN_MAP } from '@contracts/garden-map';
 import { GardenScreen } from '../../client/garden/GardenScreen';
 import type { GardenViewport, GardenViewportFactory } from '../../client/garden/viewport';
 import type { SocketLike } from '../../client/realtime/garden-connection';
@@ -44,6 +46,7 @@ function fakeViewport() {
     moveGuest: (id, p) => calls.push(`move:${id}:${p.x},${p.y}`),
     removeGuest: (id) => calls.push(`remove:${id}`),
     resetSelf: () => calls.push('reset'),
+    walkTo: (p) => calls.push(`walk:${p.x},${p.y}`),
     destroy: () => calls.push('destroy'),
   };
   let options: Parameters<GardenViewportFactory>[1] | undefined;
@@ -51,7 +54,7 @@ function fakeViewport() {
     options = o;
     return view;
   };
-  return { calls, factory, tap: () => options?.onFirstTap() };
+  return { calls, factory, tap: () => options?.onFirstTap(), move: (p: { x: number; y: number }) => options?.onMove(p), arrival: () => options?.initialPosition };
 }
 
 const AT = '2027-01-05T03:00:00.000Z';
@@ -118,20 +121,35 @@ function setup(firstVisit = true) {
 
 describe('GardenScreen (G4)', () => {
   it('travels through the arch to the second map and back with one guest session', async () => {
-    const { socket, urls, slots } = setup();
+    const { socket, urls, slots, viewport } = setup();
+    slots.registerSheet({ id: 'photos', title: '사진', component: () => null });
     await waitFor(() => expect(socket()).toBeDefined());
     act(() => { socket().open(); socket().receive(ready(1)); });
+    expect(viewport.arrival()).toEqual(GARDEN_MAP.entryPosition);
+    const go = await screen.findByRole('button', { name: '산책로 입구로 이동' });
+    await waitFor(() => expect((go as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(go);
+    expect(viewport.calls).toContain(`walk:${roomPortal('garden').x},${roomPortal('garden').y}`);
+    expect(urls.at(-1)).toMatch(/\/ws\/garden$/);
+    act(() => viewport.move(roomPortal('garden')));
     const enter = await screen.findByRole('button', { name: '추억 산책로 입장' });
     await waitFor(() => expect((enter as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(enter);
     await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden\/memory-walk$/));
     expect(slots.getSnapshot().room).toBe('memory-walk');
     act(() => { socket().open(); socket().receive(ready(2)); });
-    const back = await screen.findByRole('button', { name: '축하의 정원 입장' });
+    expect(screen.queryByRole('button', { name: '추억 앨범 보기' })).toBeNull();
+    act(() => viewport.move(MEMORY_GALLERY_POINT));
+    await userEvent.click(await screen.findByRole('button', { name: '추억 앨범 보기' }));
+    expect(slots.getSnapshot().openSheet).toMatchObject({ id: 'photos', params: { collectionOnly: true } });
+    slots.closeSheet();
+    act(() => viewport.move(roomPortal('memory-walk')));
+    const back = await screen.findByRole('button', { name: '웨딩정원으로 돌아가기' });
     await waitFor(() => expect((back as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(back);
-    await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden$/));
+    await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden\/from-memory-walk$/));
     expect(slots.getSnapshot().room).toBe('garden');
+    expect(viewport.arrival()).toEqual(roomPortal('garden'));
   });
 
   it('redraws others from sessionReady (without me) and drops older moves (BR5.8)', async () => {

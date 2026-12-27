@@ -24,7 +24,7 @@ import {
   type ServerMessageType,
   type SessionClosedReason,
 } from '@contracts/garden-realtime';
-import { roomMap, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, roomPortal, type GardenRoom } from '@contracts/garden-rooms';
 import type { GardenState } from '@contracts/garden-state';
 import type { GuestProfile } from '@contracts/guest-identity';
 import type { PresenceSnapshot } from '@contracts/presence-read';
@@ -66,6 +66,7 @@ type SessionState = 'authorizing' | 'active' | 'closed';
 export interface Session {
   readonly id: number;
   readonly room: GardenRoom;
+  readonly returning: boolean;
   readonly connection: HubConnection;
   state: SessionState;
   role: ChannelRole | null;
@@ -120,10 +121,11 @@ export class PresenceHub {
   }
 
   /** A transport connection opened: it is authorizing and receives nothing yet (BR5.1). */
-  open(connection: HubConnection, room: GardenRoom = 'garden'): Session {
+  open(connection: HubConnection, room: GardenRoom = 'garden', returning = false): Session {
     const session: Session = {
       id: this.nextSessionId++,
       room,
+      returning,
       connection,
       state: 'authorizing',
       role: null,
@@ -189,7 +191,7 @@ export class PresenceHub {
   }
 
   private placeGuest(session: Session, profile: GuestProfile): void {
-    const entry = this.mapFor(session.room).entryPosition;
+    const entry = session.returning && session.room === 'garden' ? roomPortal('garden') : this.mapFor(session.room).entryPosition;
     const now = this.deps.clock.monotonicMs();
     const previous = this.guests.get(profile.guestId);
     this.guests.set(profile.guestId, {

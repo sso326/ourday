@@ -102,7 +102,7 @@ describe('PhotoSheet (G11)', () => {
   it('the memory walk opens the approved collection without upload controls in normal mode', async () => {
     setUp({ collectionOnly: true });
     expect(screen.queryByTestId('upload-pick')).toBeNull();
-    expect(screen.getByText('하객 사진 모아보기')).toBeTruthy();
+    expect(screen.getByText('우리의 추억 앨범')).toBeTruthy();
     await screen.findByTestId('photos-empty');
   });
 

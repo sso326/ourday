@@ -5,6 +5,9 @@ import { GARDEN_ROOMS, MEMORY_GALLERY_POINT, MEMORY_WALK_MAP, nearRoomPortal, ro
 describe('connected spaces', () => {
   it('keeps the original map and has a traversable second map with a portal and gallery', () => {
     expect(roomMap('garden')).toBe(GARDEN_MAP);
+    expect(roomPortal('garden')).not.toEqual(GARDEN_MAP.entryPosition);
+    expect(nearRoomPortal('garden', GARDEN_MAP.entryPosition)).toBe(false);
+    expect(isWalkable(GARDEN_MAP, tileOf(roomPortal('garden')))).toBe(true);
     expect(MEMORY_WALK_MAP.rows).not.toEqual(GARDEN_MAP.rows);
     for (const room of GARDEN_ROOMS) {
       const map = roomMap(room);
