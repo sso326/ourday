@@ -104,14 +104,14 @@ describe('US7.2 Memory Garden 보기 (screen)', () => {
     expect(labels(slots)).toEqual(['전체 보기', '내 꽃 보기', '사진 보기']);
   });
 
-  it('AC7.2.2 Given the normal garden, Then 전체 보기 is not there and the photo button reads 사진', async () => {
+  it('AC7.2.2 Given the normal garden, Then 전체 보기 is not there and the photo button reads 사진 올리기', async () => {
     const { slots, flowers } = setUp(
       Promise.resolve(ok({ flowers: [], myFlowerId: null, writable: true })),
     );
     await act(() => flowers.load());
     const normal = labels(slots, NORMAL);
     expect(normal).not.toContain('전체 보기');
-    expect(normal).toContain('사진');
+    expect(normal).toContain('사진 올리기');
   });
 
   it('BR2.2 When 전체 보기 is pressed, Then the garden shows whole and the button reads 내 자리로; pressed again, back to following', () => {
