@@ -929,9 +929,9 @@ body {
 .od-entry .od-entry-look-heading { display: flex; align-items: baseline; justify-content: space-between; margin-top: 12px; font-weight: 600; font-size: 14px; }
 .od-entry .od-entry-look-heading span:last-child { color: var(--od-muted); font-size: 12px; font-weight: 400; }
 .od-entry .od-preset-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
-.od-entry .od-preset { display: grid; justify-items: center; align-content: center; min-height: 90px; padding: 5px 2px; font-size: 11px; background: var(--od-ivory); }
+.od-entry .od-preset { display: grid; justify-items: center; align-content: center; min-height: 108px; padding: 5px 2px; font-size: 11px; background: var(--od-ivory); }
 .od-entry .od-preset--selected { background: #e5ebdc; }
-.od-preset-art { display: grid; place-items: center; min-height: 48px; }
+.od-preset-art { display: grid; place-items: center; min-height: 72px; width: 100%; }
 .od-entry .od-preset-mark { font-size: 10px; }
 .od-entry .od-entry-sheet > .od-link-button { min-height: 44px; width: 100%; }
 .od-first-code-tip { position: absolute; z-index: 12; right: 12px; top: calc(58px + env(safe-area-inset-top)); width: min(190px, 48vw); padding: 9px 10px; color: var(--od-forest-deep); background: var(--od-paper); border: 1px solid var(--od-border); border-radius: 12px; font-size: 13px; line-height: 1.4; }
