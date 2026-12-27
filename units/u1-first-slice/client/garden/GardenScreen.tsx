@@ -25,7 +25,9 @@
  * /admin/ws/garden. Other guests, C4 layers and realtime subscriptions work as for guests.
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryGallery, nearMemoryPoint, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
+import type { Position } from '@contracts/garden-realtime';
 import type { GardenState } from '@contracts/garden-state';
 import type { StatusChipState } from '@contracts/guest-app-slots';
 import type { AvatarConfig, GuestProfile } from '@contracts/guest-identity';
@@ -131,6 +133,12 @@ export function GardenScreen({
   const initialPosition = returning && room === 'garden' ? roomPortal('garden') : roomMap(room).entryPosition;
   const [mapPosition, setMapPosition] = useState(roomMap('garden').entryPosition);
   const [roomViewReady, setRoomViewReady] = useState(false);
+  type Destination = 'portal' | 'gallery' | 'letters' | 'fountain';
+  const [directionNotice, setDirectionNotice] = useState("");
+  const [journey, setJourney] = useState<Destination | null>(null);
+  const [transitioning, setTransitioning] = useState<GardenRoom | null>(null);
+  const [roomError, setRoomError] = useState<string | null>(null);
+  const transferFrom = useRef<GardenRoom | null>(null);
   const [wishNotice, setWishNotice] = useState(0);
   const wishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showWish = () => {
@@ -143,18 +151,35 @@ export function GardenScreen({
   const hasLetters = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'flower-browse');
   const openGallery = () => slots.openSheet('photos', { albumView: true });
   const openLetters = () => slots.openSheet('flower-browse', { messagesOnly: true });
-  const nearLetters = nearMemoryPoint(mapPosition, MEMORY_LETTERS_POINT);
-  const nearFountain = nearMemoryPoint(mapPosition, MEMORY_FOUNTAIN_POINT);
-  const portalNear = nearRoomPortal(room, mapPosition);
   const destination = otherRoom(room);
-  const canTravel = bubbleConnected && roomViewReady;
-  const travel = () => {
+  const canTravel = bubbleConnected && roomViewReady && !transitioning;
+  const pointFor = (target: Destination): Position => target === 'portal' ? roomPortal(room)
+    : target === 'gallery' ? MEMORY_GALLERY_POINT : target === 'letters' ? MEMORY_LETTERS_POINT : MEMORY_FOUNTAIN_POINT;
+  const destinationLabel = (target: Destination) => target === 'portal' ? ROOM_LABELS[destination]
+    : target === 'gallery' ? '추억 앨범' : target === 'letters' ? '축하 우체통' : '소원 분수';
+  const isNear = (target: Destination) => target === 'portal' ? nearRoomPortal(room, mapPosition) : nearMemoryPoint(mapPosition, pointFor(target));
+  const cancelJourney = () => { setJourney(null); viewport.current?.stopWalk?.(); };
+  const moveDirection = (dx: number, dy: number) => {
     if (!canTravel) return;
-    if (!portalNear) {
-      viewport.current?.walkTo?.(roomPortal(room));
-      setShowHint(false);
+    const tile = tileOf(mapPosition);
+    const next = { x: tile.x + dx, y: tile.y + dy };
+    if (!isWalkable(roomMap(room), next)) {
+      setDirectionNotice('이 방향으로는 이동할 수 없어요.');
       return;
     }
+    cancelJourney();
+    setDirectionNotice('');
+    setShowHint(false);
+    viewport.current?.walkTo?.(tileCenter(next));
+  };
+  const finishJourney = (target: Destination) => {
+    cancelJourney();
+    if (target === 'gallery') { openGallery(); return; }
+    if (target === 'letters') { openLetters(); return; }
+    if (target === 'fountain') { viewport.current?.wish?.(); return; }
+    transferFrom.current = room;
+    setTransitioning(destination);
+    setRoomError(null);
     slots.setRoom(destination);
     setWishNotice(0);
     setBubbleConnected(false);
@@ -164,8 +189,30 @@ export function GardenScreen({
     setMapPosition(destination === 'garden' ? roomPortal('garden') : roomMap(destination).entryPosition);
     setRoom(destination);
   };
-  const portalAction = useRef(travel);
-  portalAction.current = travel;
+  const startJourney = (target: Destination) => {
+    if (!canTravel) return;
+    setRoomError(null);
+    setShowHint(false);
+    if (isNear(target)) finishJourney(target);
+    else {
+      setJourney(target);
+      viewport.current?.walkTo?.(pointFor(target));
+    }
+  };
+  const portalAction = useRef(() => startJourney('portal'));
+  portalAction.current = () => startJourney('portal');
+  const openDestination = useRef(startJourney);
+  openDestination.current = startJourney;
+  useEffect(() => {
+    if (journey && canTravel && isNear(journey)) finishJourney(journey);
+    // Arrival is determined only from the current reported avatar position.
+  }, [journey, mapPosition, canTravel]);
+  useEffect(() => {
+    if (transitioning && bubbleConnected && roomViewReady) {
+      transferFrom.current = null;
+      setTransitioning(null);
+    }
+  }, [transitioning, bubbleConnected, roomViewReady]);
   const sendBubble = useRef<(text: string) => void>(() => undefined);
   const gardenLayers = useSyncExternalStore(
     slots.subscribe,
@@ -195,8 +242,30 @@ export function GardenScreen({
     let connection: GardenConnection | null = null;
     let connectionId = 0;
     let opened = false;
+    let viewReady = false;
     let firstOpenTimer: ReturnType<typeof setTimeout> | null = null;
 
+    const failTransfer = (): boolean => {
+      const from = transferFrom.current;
+      if (!from) return false;
+      transferFrom.current = null;
+      setTransitioning(null);
+      setRoomError(`${ROOM_LABELS[room]}에 연결하지 못했어요. 다시 시도해 주세요.`);
+      setJourney(null);
+      setBubbleConnected(false);
+      setRoomViewReady(false);
+      slots.setRoom(from);
+      setReturning(from === 'garden');
+      setMapPosition(from === 'garden' ? roomPortal('garden') : roomMap(from).entryPosition);
+      setRoom(from);
+      return true;
+    };
+    const clearFirstTimerIfReady = () => {
+      if (opened && viewReady && firstOpenTimer !== null) {
+        clearTimeout(firstOpenTimer);
+        firstOpenTimer = null;
+      }
+    };
     const applyToView = (event: ConnectionEvent) => {
       const view = viewport.current;
       if (!view) {
@@ -246,11 +315,14 @@ export function GardenScreen({
         setBubbleConnected(false);
         slots.setSession({ guestId: selfId, connected: false });
         if (event.reason === 'OPENED_ELSEWHERE') setOpenedElsewhere(true);
+        else if (event.reason === 'GARDEN_FULL' && failTransfer()) return;
         else if (event.reason === 'GARDEN_FULL' && GardenFull) setGardenFull(true);
         else reload();
         return;
       }
       if (event.type === 'dropped') {
+        setJourney(null);
+        viewport.current?.stopWalk?.();
         setBubbleConnected(false);
         slots.setSession({ guestId: selfId, connected: false });
         if (reconnect) reconnect.dropped();
@@ -265,7 +337,7 @@ export function GardenScreen({
         }
         opened = true;
         setBubbleConnected(!venue);
-        if (firstOpenTimer !== null) clearTimeout(firstOpenTimer);
+        clearFirstTimerIfReady();
         if (event.gardenState) onGardenState(() => event.gardenState);
         slots.setStatusChip('connected');
         slots.setSession({ guestId: selfId, connected: true });
@@ -294,16 +366,9 @@ export function GardenScreen({
     open();
     sendBubble.current = (text) => connection?.sendBubble(text);
 
-    if (onLoadFailed) {
+    if (onLoadFailed || transferFrom.current) {
       firstOpenTimer = setTimeout(() => {
-        if (!opened && !cancelled) {
-          if (room === 'memory-walk') {
-            slots.setRoom('garden');
-            setReturning(false);
-            setMapPosition(roomMap('garden').entryPosition);
-            setRoom('garden');
-          } else onLoadFailed();
-        }
+        if ((!opened || !viewReady) && !cancelled && !failTransfer()) onLoadFailed?.();
       }, extensions?.firstOpenTimeoutMs ?? FIRST_OPEN_TIMEOUT_MS);
     }
 
@@ -323,8 +388,9 @@ export function GardenScreen({
           if (!cancelled) setMapPosition(position);
         },
         onFirstTap: () => setShowHint(false),
-        ...(room === 'memory-walk' && hasGallery ? { onGallery: openGallery } : {}),
-        ...(room === 'memory-walk' && hasLetters ? { onLetters: openLetters } : {}),
+        onManualWalk: () => { setJourney(null); setShowHint(false); },
+        ...(room === 'memory-walk' && hasGallery ? { onGallery: () => openDestination.current('gallery') } : {}),
+        ...(room === 'memory-walk' && hasLetters ? { onLetters: () => openDestination.current('letters') } : {}),
         ...(room === 'memory-walk' ? { onWish: showWish } : {}),
       })
         .then((view) => {
@@ -338,6 +404,8 @@ export function GardenScreen({
           }
           viewport.current = view;
           if (room === 'garden') detachLayers = attachGardenLayers(view, slots.getSnapshot().gardenLayers);
+          viewReady = true;
+          clearFirstTimerIfReady();
           setRoomViewReady(true);
           const queued = pending;
           pending = [];
@@ -345,13 +413,7 @@ export function GardenScreen({
         })
         .catch(() => {
           if (cancelled) return;
-          if (room === 'memory-walk') {
-            slots.setRoom('garden');
-            setReturning(false);
-            setMapPosition(roomMap('garden').entryPosition);
-            setRoom('garden');
-            return;
-          }
+          if (failTransfer()) return;
           setViewFailed(true);
           onLoadFailed?.();
         });
@@ -398,25 +460,40 @@ export function GardenScreen({
         data-testid="garden-viewport"
         aria-label={room === 'garden' ? COPY.gardenName : ROOM_LABELS[room]}
         role="application"
+        tabIndex={venue ? undefined : 0}
+        onKeyDown={(event) => {
+          if (venue) return;
+          const directions: Record<string, [number, number]> = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+          const step = directions[event.key];
+          if (step) { event.preventDefault(); moveDirection(...step); }
+        }}
       />
       {!venue && !openedElsewhere && !gardenFull && !viewFailed && (
         <>
           <GardenMinimap
             position={mapPosition}
             room={room}
-            onPortal={canTravel ? travel : undefined}
-            portalLabel={portalNear ? (room === 'garden' ? '추억 산책로 입장' : '웨딩정원으로 돌아가기') : (room === 'garden' ? '산책로 입구로 이동' : '정원 입구로 이동')}
+            onPortal={canTravel ? () => startJourney('portal') : undefined}
+            portalLabel={room === 'garden' ? '추억 산책로 입장' : '웨딩정원으로 돌아가기'}
             hasGallery={room === 'memory-walk' && hasGallery}
             hasLetters={room === 'memory-walk' && hasLetters}
+            destinations={room === 'memory-walk' ? [
+              ...(hasGallery ? [{ label: '추억 앨범', action: canTravel ? () => startJourney('gallery') : undefined }] : []),
+              ...(hasLetters ? [{ label: '축하 우체통', action: canTravel ? () => startJourney('letters') : undefined }] : []),
+              { label: '소원 분수', action: canTravel ? () => startJourney('fountain') : undefined },
+            ] : []}
+            journeyLabel={journey ? `${destinationLabel(journey)}로 이동 중…` : undefined}
+            onCancelJourney={cancelJourney}
+            onDirection={canTravel ? moveDirection : undefined}
+            directionNotice={directionNotice}
           />
-          {room === 'memory-walk' && (
-            <>
-              {hasGallery && nearMemoryGallery(mapPosition) && <button type="button" className="od-gallery-interaction" onClick={openGallery}>추억 앨범 보기</button>}
-              {hasLetters && nearLetters && <button type="button" className="od-gallery-interaction" onClick={openLetters}>축하 편지 읽기</button>}
-              {nearFountain && <button type="button" className="od-gallery-interaction" onClick={() => viewport.current?.wish?.()}>소원 빌기</button>}
-              {wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
-            </>
-          )}
+          {transitioning && <div className="od-room-feedback" role="status" data-testid="room-transition"> {ROOM_LABELS[transitioning]}을 여는 중…</div>}
+          {roomError && <div className="od-room-feedback od-room-feedback-error" role="alert" data-testid="room-error">
+            <p>{roomError}</p>
+            <button type="button" className="od-pill-button" disabled={!canTravel} onClick={() => startJourney('portal')}>다시 이동하기</button>
+            <button type="button" className="od-link-button" onClick={() => setRoomError(null)}>닫기</button>
+          </div>}
+          {room === 'memory-walk' && wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
           <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} />
         </>
       )}

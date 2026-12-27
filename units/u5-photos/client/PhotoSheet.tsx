@@ -7,7 +7,7 @@
  * In Memory Garden the sheet is read only: the collection, without the upload part or the
  * paused line (U7 BR2.3, [Q3] A).
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { SheetProps } from '@contracts/guest-app-slots';
 import { COPY } from './copy';
 import type { PhotoSheetStore } from './photo-sheet-store';
@@ -28,6 +28,10 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
   const readOnly = gardenState.mode === 'memory' || collectionOnly;
   const albumView = params?.albumView === true;
   const uploadsOpen = gardenState.photoUploadsOpen && !readOnly;
+  const [adding, setAdding] = useState(!albumView);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const uploadActive = state.panel.kind === 'uploading' || state.panel.kind === 'preview' || state.panel.kind === 'failed';
+  const showUpload = !readOnly && (!albumView || adding || uploadActive);
 
   useEffect(() => {
     store.open(uploadsOpen);
@@ -44,18 +48,17 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
 
   return (
     <div className="u5-sheet" data-testid="photo-sheet">
-      {readOnly ? null : (
-        <UploadPanel
-          state={state.panel}
-          icons={icons}
-          onConsent={(given) => store.consent(given)}
-          onPick={(file) => void store.pick(file)}
-          onRetry={() => void store.retry()}
-        />
+      {!albumView && showUpload && (
+        <div ref={panelRef}>
+          <UploadPanel state={state.panel} preview={state.preview} icons={icons}
+            onConsent={(given) => store.consent(given)} onPick={(file) => void store.pick(file)}
+            onSubmit={() => void store.submit()} onDiscard={() => store.discard()} onRetry={() => void store.retry()} />
+        </div>
       )}
       <header className="u5-album-heading">
         <h3>{readOnly || albumView ? '우리의 추억 앨범' : '하객 사진 모아보기'}</h3>
         {state.loadState === 'ready' && <span>{state.photos.length}장</span>}
+        {albumView && uploadsOpen && !showUpload && <button type="button" className="od-secondary-button u5-album-add" data-testid="album-add" onClick={() => { setAdding(true); requestAnimationFrame(() => panelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' })); }}>사진 추가</button>}
       </header>
       {state.loadState === 'failed' ? (
         <div className="u5-load-failed">
@@ -85,6 +88,25 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
           {COPY.myPending(state.myPendingCount)}
         </p>
       ) : null}
+      {state.mySubmissions.length > 0 && (
+        <section className="u5-own-submissions" aria-label="내가 올린 사진 상태">
+          <h3>내가 올린 사진</h3>
+          <ul>{state.mySubmissions.map((item, index) => (
+            <li key={`${item.uploadedAt}:${index}`}>
+              <time dateTime={item.uploadedAt}>{new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(item.uploadedAt))}</time>
+              <span data-status={item.status}>{item.status === 'pending' ? '확인 중' : item.status === 'approved' ? '앨범에 게시됨' : '게시되지 않음'}</span>
+            </li>
+          ))}</ul>
+        </section>
+      )}
+      {albumView && showUpload && (
+        <div ref={panelRef}>
+          <UploadPanel state={state.panel} preview={state.preview} icons={icons}
+            onConsent={(given) => store.consent(given)} onPick={(file) => void store.pick(file)}
+            onSubmit={() => void store.submit()} onDiscard={() => store.discard()} onRetry={() => void store.retry()} />
+        </div>
+      )}
+      {albumView && !readOnly && !gardenState.photoUploadsOpen && !showUpload && <p className="u5-muted">{COPY.uploadsClosed}</p>}
       {viewing ? (
         <PhotoViewer
           photo={viewing}

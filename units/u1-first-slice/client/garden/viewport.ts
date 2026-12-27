@@ -40,6 +40,7 @@ export interface GardenViewportOptions {
   readonly onMove: (position: Position) => void;
   /** First tap on the garden (hides "눌러서 움직여요", BR7.3). Not called on the venue screen. */
   readonly onFirstTap: () => void;
+  readonly onManualWalk?: () => void;
   /** Open the approved guest gallery from the in-world display. */
   readonly onGallery?: () => void;
   readonly onLetters?: () => void;
@@ -65,6 +66,7 @@ export interface GardenViewport {
   /** Back to the arch (rejoin after OPENED_ELSEWHERE). Does nothing without an own avatar. */
   resetSelf(): void;
   walkTo?(position: Position): void;
+  stopWalk?(): void;
   wish?(): void;
   destroy(): void;
   /**

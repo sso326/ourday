@@ -21,7 +21,7 @@ import {
   type UploadPanelState,
 } from '../domain/upload-panel';
 import type { PhotoPrep } from './image-prep';
-import { newUploadKey, type GuestPhoto, type PhotosApi, type UploadAnswer } from './photos-api';
+import { newUploadKey, type GuestPhoto, type OwnPhotoSubmission, type PhotosApi, type UploadAnswer } from './photos-api';
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -30,6 +30,8 @@ export interface PhotoSheetState {
   readonly photos: readonly GuestPhoto[];
   readonly myPendingCount: number;
   readonly panel: UploadPanelState;
+  readonly preview: Blob | null;
+  readonly mySubmissions: readonly OwnPhotoSubmission[];
   /** The photo shown large, or null. */
   readonly viewing: string | null;
 }
@@ -45,6 +47,8 @@ export interface PhotoSheetStore {
   load(): Promise<void>;
   consent(given: boolean): void;
   pick(file: File): Promise<void>;
+  submit(): Promise<void>;
+  discard(): void;
   retry(): Promise<void>;
   view(photoId: string | null): void;
 }
@@ -112,6 +116,8 @@ export function createPhotoSheetStore(deps: {
     photos: [],
     myPendingCount: 0,
     panel: initialUploadPanel(false),
+    preview: null,
+    mySubmissions: [],
     viewing: null,
   };
   const listeners = new Set<() => void>();
@@ -121,12 +127,26 @@ export function createPhotoSheetStore(deps: {
   /** The prepared picture of the upload in flight or failed, for "다시 시도". */
   let prepared: Blob | null = null;
   let readSeq = 0;
+  let prepareSeq = 0;
+  let sending = false;
+  let writable = false;
 
   const set = (next: Partial<PhotoSheetState>) => {
     state = { ...state, ...next };
     for (const listener of [...listeners]) listener();
   };
   const dispatch = (event: UploadPanelEvent) => set({ panel: nextUploadPanel(state.panel, event) });
+  function clearPreparation() {
+    prepareSeq += 1;
+    prepared = null;
+    set({ preview: null });
+  }
+  function updateSwitch(open: boolean) {
+    writable = open;
+    if (sending) return; // A confirmed in-flight upload finishes; no new upload can start.
+    if (!open) clearPreparation();
+    dispatch({ type: 'switch', open });
+  }
 
   async function load(): Promise<void> {
     const seq = (readSeq += 1);
@@ -142,6 +162,7 @@ export function createPhotoSheetStore(deps: {
       loadState: 'ready',
       photos: mergePhotos(state.photos, result.value.photos, now()),
       myPendingCount: result.value.myPendingCount,
+      mySubmissions: result.value.mySubmissions ?? [],
     });
   }
 
@@ -162,23 +183,31 @@ export function createPhotoSheetStore(deps: {
   };
 
   async function send(uploadKey: string, blob: Blob): Promise<void> {
+    if (sending || !writable) return;
+    sending = true;
     dispatch({ type: 'sending' });
     const result: Result<UploadAnswer> = await deps.api.upload(
       { uploadKey, consent: true, file: blob, filename: 'photo.jpg' },
       (percent) => dispatch({ type: 'progress', percent }),
     );
+    sending = false;
     if (result.ok) {
-      prepared = null;
+      clearPreparation();
+      readSeq += 1; // Do not let an older listing overwrite the new receipt. 
       set({ myPendingCount: result.value.myPendingCount });
       dispatch({ type: 'answered', outcome: { kind: 'saved' } });
       stopDone?.();
       stopDone = timers.setTimeout(() => dispatch({ type: 'doneShown' }), DONE_SHOWN_MS);
+      // Refresh own timestamps and moderation statuses from the authenticated collection.
+      if (isOpen) void load();
+      updateSwitch(writable);
       return;
     }
     const outcome = classifyUploadError(result.error.code, result.error.retryable);
-    if (outcome.kind !== 'retry') prepared = null;
+    if (outcome.kind !== 'retry') clearPreparation();
     dispatch({ type: 'answered', outcome });
     if (outcome.kind === 'modeClosed') deps.onModeClosed?.();
+    if (!writable) updateSwitch(false);
   }
 
   return {
@@ -190,7 +219,7 @@ export function createPhotoSheetStore(deps: {
     open(uploadsOpen) {
       if (isOpen) return;
       isOpen = true;
-      dispatch({ type: 'switch', open: uploadsOpen });
+      updateSwitch(uploadsOpen);
       void load();
       startPolling();
       visibility?.addEventListener('visibilitychange', onVisibility);
@@ -202,32 +231,49 @@ export function createPhotoSheetStore(deps: {
       stopPolling = null;
       visibility?.removeEventListener('visibilitychange', onVisibility);
       // An upload in flight finishes on its own; consent is cleared (BR2.1).
-      if (state.panel.kind !== 'uploading') {
-        prepared = null;
+      if (!sending) {
+        clearPreparation();
         dispatch({ type: 'sheetClosed' });
       }
       set({ viewing: null });
     },
-    setUploadsOpen: (open) => dispatch({ type: 'switch', open }),
+    setUploadsOpen: updateSwitch,
     load,
-    consent: (given) => dispatch({ type: 'consent', given }),
+    consent(given) {
+      if (!given && !sending) clearPreparation();
+      dispatch({ type: 'consent', given });
+    },
     async pick(file) {
-      if (state.panel.kind !== 'consented') return;
+      if (!writable || sending || (state.panel.kind !== 'consented' && state.panel.kind !== 'preview')) return;
+      clearPreparation();
+      const seq = prepareSeq;
       const check = deps.prep.check(file);
       const uploadKey = makeUploadKey();
       dispatch({ type: 'picked', check, uploadKey });
       if (!check.ok) return;
       const ready = await deps.prep.prepare(file);
+      // Closing, replacing, canceling or disabling uploads invalidates this local preparation.
+      if (seq !== prepareSeq || !writable) return;
       if (!ready.ok) {
         dispatch({ type: 'unreadable' });
         return;
       }
       prepared = ready.value.blob;
-      await send(uploadKey, ready.value.blob);
+      set({ preview: prepared });
+      dispatch({ type: 'prepared' });
+    },
+    async submit() {
+      if (state.panel.kind !== 'preview' || !prepared || !writable || sending) return;
+      await send(state.panel.uploadKey, prepared);
+    },
+    discard() {
+      if (sending) return;
+      clearPreparation();
+      dispatch({ type: 'discard' });
     },
     async retry() {
       const panel = state.panel;
-      if (panel.kind !== 'failed' || prepared === null) return;
+      if (!writable || sending || panel.kind !== 'failed' || prepared === null) return;
       dispatch({ type: 'retry' });
       await send(panel.uploadKey, prepared);
     },

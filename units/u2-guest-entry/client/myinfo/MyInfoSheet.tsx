@@ -294,10 +294,20 @@ export function createGardenOverlay(deps: U2ClientDeps) {
       if (gardenState) saveWeddingInfo(gardenState.weddingInfo, deps.localStorage);
     }, [gardenState]);
     const state = useSyncExternalStore(flow.subscribe, flow.get, flow.get);
+    const [showFirstCode, setShowFirstCode] = useState(false);
 
+    if (state.kind === 'shown' && !showFirstCode) {
+      return (
+        <aside className="od-first-code-tip" data-testid="first-code-tip">
+          <p role="status">다른 기기에서도 이어 할 수 있도록 복구 코드를 준비했어요.</p>
+          <button type="button" className="od-link-button" onClick={() => setShowFirstCode(true)}>코드 확인</button>
+          <button type="button" className="od-link-button" aria-label="복구 코드 안내 닫기" onClick={flow.close}>나중에</button>
+        </aside>
+      );
+    }
     if (state.kind === 'shown') {
       return (
-        <SheetFrame title={COPY.myInfoTitle} onClose={flow.close} testId="first-code-sheet">
+        <SheetFrame title={COPY.myInfoTitle} onClose={() => { setShowFirstCode(false); flow.close(); }} testId="first-code-sheet">
           <MyInfoContent
             deps={deps}
             guest={self}

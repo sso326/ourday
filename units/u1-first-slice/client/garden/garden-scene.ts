@@ -204,6 +204,7 @@ export async function createGardenViewport(
     wish: () => scene.wish(),
     resetSelf: () => scene.resetSelf(),
     walkTo: (position) => scene.walkTo(position),
+    stopWalk: () => scene.stopWalk(),
     destroy: () => scene.destroy(),
     layers: {
       createHost: () => scene.createLayerHost(),
@@ -461,6 +462,8 @@ class GardenScene {
     this.options.onWish?.();
   }
 
+  stopWalk(): void { this.path = []; }
+
   walkTo(position: Position): void {
     if (!this.self) return;
     this.path = findPath(this.map, tileOf(this.self.container), tileOf(position)).slice(1);
@@ -588,6 +591,7 @@ class GardenScene {
         this.path = []; this.wish(); return;
       }
     }
+    this.options.onManualWalk?.();
     const from = tileOf({
       x: Math.round(self.container.x),
       y: Math.round(self.container.y),
@@ -625,6 +629,7 @@ class GardenScene {
       focusTile: (tile) => this.focusTile(tile),
       stopAndGetGuestTile: () => {
         if (!this.self) return null;
+        this.options.onManualWalk?.();
         this.path = [];
         return tileOf({
           x: Math.floor(this.self.container.x),

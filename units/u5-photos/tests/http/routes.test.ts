@@ -38,7 +38,7 @@ describe('U5 routes', () => {
   it('answers the Result shape with no-store on reads and uploads', async () => {
     const read = await readPhotos(server, minji);
     expect(read.status).toBe(200);
-    expect(read.json).toEqual({ ok: true, value: { photos: [], myPendingCount: 0 } });
+    expect(read.json).toEqual({ ok: true, value: { photos: [], myPendingCount: 0, mySubmissions: [] } });
     expect(read.headers['cache-control']).toBe('no-store');
     const upload = await uploadPhoto(server, minji, photo);
     expect(upload.json).toEqual({ ok: true, value: { alreadyUploaded: false, myPendingCount: 1 } });

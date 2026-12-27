@@ -139,6 +139,9 @@ export function createFlowerLayer(
     }
     const state = store.getState();
     if (state.phase.kind === 'choosing') {
+      const origin = host?.stopAndGetGuestTile?.();
+      if (origin) store.startChoosing(origin);
+      else { store.cancelChoosing(); return { handled: false, walk: true }; }
       const spot = store.offeredSpots().find((s) => s.tile.x === tile.x && s.tile.y === tile.y);
       if (spot) {
         store.chooseSpot(spot.spotId);
@@ -179,6 +182,16 @@ export function createFlowerLayer(
           return (
             <FlowerOverlay
               store={store}
+              onRecommended={() => {
+                if (store.getState().phase.kind !== 'choosing') return;
+                const origin = host?.stopAndGetGuestTile?.();
+                if (!origin) { store.cancelChoosing(); store.showNotice(COPY.positionUnavailable); return; }
+                store.startChoosing(origin);
+                const spot = store.offeredSpots()[0];
+                if (!spot) { store.cancelChoosing(); store.showNotice(COPY.noNearbySpots); return; }
+                store.chooseSpot(spot.spotId);
+                openSheet(PLANT_SHEET_ID, { spotId: spot.spotId });
+              }}
               onBrowse={() => {
                 store.cancelChoosing();
                 openSheet(BROWSE_SHEET_ID);
@@ -211,9 +224,11 @@ export function createFlowerLayer(
 export function FlowerOverlay({
   store,
   onBrowse,
+  onRecommended,
 }: {
   readonly store: FlowerStore;
   readonly onBrowse?: () => void;
+  readonly onRecommended?: () => void;
 }) {
   const state = useFlowerState(store);
   return (
@@ -221,6 +236,9 @@ export function FlowerOverlay({
       {state.phase.kind === 'choosing' && (
         <div className="u4-choose-banner" role="status" data-testid="flower-choose-banner">
           <span>{store.offeredSpots().length ? COPY.chooseSpot : COPY.noNearbySpots}</span>
+          {onRecommended && store.offeredSpots().length > 0 && (
+            <button type="button" className="od-pill-button u4-recommended-spot" data-testid="flower-recommended-spot" onClick={onRecommended}>가장 가까운 자리에 심기</button>
+          )}
           <button
             type="button"
             className="od-pill-button"

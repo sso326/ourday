@@ -27,7 +27,7 @@ export function lookSummary(parts: Readonly<Record<AvatarSlot, string>>): string
 }
 
 /** Crop the exact front idle frame of the approved layered sprite, without a canvas per choice. */
-function ChoiceAvatar({ parts, approved }: {
+export function ChoiceAvatar({ parts, approved }: {
   parts: Readonly<Record<AvatarSlot, string>>;
   approved: ReadonlySet<string>;
 }) {

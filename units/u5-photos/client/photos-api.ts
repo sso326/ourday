@@ -20,10 +20,16 @@ export interface GuestPhoto {
   readonly urlExpiresAt: string;
 }
 
+export interface OwnPhotoSubmission {
+  readonly uploadedAt: string;
+  readonly status: 'pending' | 'approved' | 'rejected';
+}
+
 export interface GuestPhotos {
   /** Approved photos, latest approval first. */
   readonly photos: GuestPhoto[];
   readonly myPendingCount: number;
+  readonly mySubmissions?: readonly OwnPhotoSubmission[];
 }
 
 export interface UploadAnswer {

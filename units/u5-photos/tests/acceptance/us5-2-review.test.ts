@@ -35,9 +35,9 @@ describe('US5.2 review and approve photos', () => {
   it('AC5.2.1 Given a pending photo, When guests read the collection, Then neither another guest nor the uploader sees it; the uploader sees only the count', async () => {
     await uploadAndFindId(server, minji, cookie, await jpegPhoto());
     const own = valueOf<GuestPhotos>(await readPhotos(server, minji));
-    expect(own).toEqual({ photos: [], myPendingCount: 1 });
+    expect(own).toEqual({ photos: [], myPendingCount: 1, mySubmissions: [{ uploadedAt: expect.any(String), status: 'pending' }] });
     const other = valueOf<GuestPhotos>(await readPhotos(server, junho));
-    expect(other).toEqual({ photos: [], myPendingCount: 0 });
+    expect(other).toEqual({ photos: [], myPendingCount: 0, mySubmissions: [] });
   });
 
   it('AC5.2.2 Given a pending photo, When approved, Then the next read shows it; When rejected, Then it is not shown', async () => {

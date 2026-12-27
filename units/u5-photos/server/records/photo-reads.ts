@@ -2,7 +2,7 @@
  * Reading photos (BR5.1 to BR5.5, BR8.1, BR4.3):
  * - the guest collection: the latest 200 approved photos only (BR5.5; the cap is the
  *   query's LIMIT), latest approval first, each with signed display and thumbnail
- *   URLs, plus the guest's own pending count. A pending or rejected photo's id or
+ *   URLs, plus the guest's own review statuses and pending count. A pending or rejected photo's id or
  *   address is never in it (AC5.2.1, AC5.2.3);
  * - the C9 list: every approved photo in approval order, display URL only (no cap);
  * - the admin list: one status at a time with the counts of all three (no cap).
@@ -32,6 +32,7 @@ export interface GuestPhoto extends ApprovedPhoto {
 export interface GuestPhotos {
   readonly photos: GuestPhoto[];
   readonly myPendingCount: number;
+  readonly mySubmissions: readonly { uploadedAt: string; status: PhotoStatus }[];
 }
 
 export interface AdminPhoto {
@@ -153,9 +154,10 @@ export function createPhotoReads(deps: {
       // The latest 200, latest approval first (rules.md BR5.5, BR8.1).
       const views = await approvedViews(true, GUEST_COLLECTION_MAX);
       if (!views.ok) return views;
-      const pending = await repo.pendingCountOf(guestId);
-      if (!pending.ok) return pending;
-      return ok({ photos: views.value, myPendingCount: pending.value });
+      const own = await repo.listOwnSubmissions(guestId);
+      if (!own.ok) return own;
+      return ok({ photos: views.value, myPendingCount: own.value.filter(record => record.status === 'pending').length,
+        mySubmissions: own.value.map(record => ({ uploadedAt: record.uploadedAt.toISOString(), status: record.status })) });
     },
     async approvedPhotos() {
       const views = await approvedViews(false);

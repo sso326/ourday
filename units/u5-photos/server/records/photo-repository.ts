@@ -74,6 +74,8 @@ export interface PhotoRepository {
   /** Photos per guest in every status; a guest with none counts 0. */
   countByGuest(guestIds: readonly string[]): Promise<Result<Record<string, number>>>;
   pendingCountOf(guestId: string): Promise<Result<number>>;
+  /** Own review receipts only, without photo IDs or image URLs. */
+  listOwnSubmissions(guestId: string): Promise<Result<Array<{ uploadedAt: Date; status: PhotoStatus }>>>;
   /** Every photo id of one guest, any status. */
   photoIdsOfGuest(guestId: string): Promise<Result<string[]>>;
   /** Removes one photo's record. `removed` 0 when it was already gone. */
@@ -206,6 +208,14 @@ export function createPhotoRepository(deps: {
           [limit],
         );
         return ok(r.rows.map(recordOf));
+      }),
+    listOwnSubmissions: (guestId) =>
+      attempt('own-submissions', async () => {
+        const r = await db.query<{ uploaded_at: unknown; status: PhotoStatus }>(
+          'SELECT uploaded_at, status FROM photo WHERE guest_id = $1 ORDER BY uploaded_at DESC, photo_id DESC',
+          [guestId],
+        );
+        return ok(r.rows.map(row => ({ uploadedAt: toDate(row.uploaded_at), status: row.status })));
       }),
     listByStatus: (status) =>
       attempt('list', async () => {

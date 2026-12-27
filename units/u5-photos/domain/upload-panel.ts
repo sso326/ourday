@@ -31,6 +31,7 @@ export type UploadPanelState =
       readonly phase: 'preparing' | 'sending';
       readonly progress: number;
     }
+  | { readonly kind: 'preview'; readonly uploadKey: string }
   | { readonly kind: 'done' }
   | { readonly kind: 'failed'; readonly uploadKey: string; readonly code: string };
 
@@ -41,6 +42,8 @@ export type UploadPanelEvent =
   | { readonly type: 'picked'; readonly check: OriginalCheck; readonly uploadKey: string }
   /** The browser could not read the picked photo (HEIC it cannot decode). */
   | { readonly type: 'unreadable' }
+  | { readonly type: 'prepared' }
+  | { readonly type: 'discard' }
   | { readonly type: 'sending' }
   | { readonly type: 'progress'; readonly percent: number }
   | { readonly type: 'answered'; readonly outcome: UploadOutcome }
@@ -104,11 +107,23 @@ export function nextUploadPanel(
       return state;
     case 'uploading':
       if (event.type === 'unreadable') return { kind: 'consented', notice: 'UNREADABLE' };
+      if (event.type === 'prepared' && state.phase === 'preparing') return { kind: 'preview', uploadKey: state.uploadKey };
+      if (event.type === 'discard' && state.phase === 'preparing') return { kind: 'consented', notice: null };
       if (event.type === 'sending') return { ...state, phase: 'sending' };
       if (event.type === 'progress') return { ...state, progress: clampPercent(event.percent) };
       if (event.type === 'answered') return afterAnswer(state.uploadKey, event.outcome);
       return state;
+    case 'preview':
+      if (event.type === 'consent' && !event.given) return { kind: 'ready' };
+      if (event.type === 'discard') return { kind: 'consented', notice: null };
+      if (event.type === 'sending') return { kind: 'uploading', uploadKey: state.uploadKey, phase: 'sending', progress: 0 };
+      if (event.type === 'picked') {
+        if (!event.check.ok) return { kind: 'consented', notice: event.check.reason };
+        return { kind: 'uploading', uploadKey: event.uploadKey, phase: 'preparing', progress: 0 };
+      }
+      return state;
     case 'failed':
+      if (event.type === 'discard') return { kind: 'ready' };
       if (event.type === 'retry')
         return { kind: 'uploading', uploadKey: state.uploadKey, phase: 'sending', progress: 0 };
       return state;
@@ -134,5 +149,5 @@ function afterAnswer(uploadKey: string, outcome: UploadOutcome): UploadPanelStat
 
 /** The picker can be pressed only after consent and while nothing is in flight (BR2.1). */
 export function canPick(state: UploadPanelState): boolean {
-  return state.kind === 'consented';
+  return state.kind === 'consented' || state.kind === 'preview';
 }

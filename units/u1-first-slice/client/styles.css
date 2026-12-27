@@ -914,3 +914,42 @@ body {
 .od-bubble-reactions button img { display: block; margin: auto; }
 .od-tap-hint, .od-garden-notice { background: #435b43; color: #fff3db; border: 1px solid #a4b68f; box-shadow: 0 2px 0 #4e5c4340; font-size: 13px; }
 .od-wish-notice { position: absolute; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #f4dfdb; color: #654950; border: 1px solid #a27677; border-radius: 14px; padding: 8px 12px; white-space: nowrap; z-index: 12; font-size: 13px; }
+
+/* A shorter welcome, with the action before optional appearance choices. */
+.od-entry { min-height: 100dvh; gap: 5px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.od-entry .od-welcome, .od-entry .od-entry-sheet, .od-entry .od-entry-locked { max-width: 376px; }
+.od-entry .od-welcome { text-align: center; }
+.od-entry .od-welcome-title { font-size: 24px; letter-spacing: -.025em; }
+.od-entry .od-privacy { text-align: left; padding: 8px 11px; margin-top: 8px; background: transparent; border: 1px solid var(--od-line); border-radius: 10px; }
+.od-entry .od-privacy-title { font-size: 12px; margin: 0 0 2px; }
+.od-entry .od-privacy-lines { font-size: 12px; line-height: 1.45; }
+.od-entry .od-arch-scene { padding: 0; }
+.od-entry .od-entry-sheet { margin-top: 0; padding: 12px; }
+.od-entry .od-field { margin-top: 0; }
+.od-entry .od-entry-look-heading { display: flex; align-items: baseline; justify-content: space-between; margin-top: 12px; font-weight: 600; font-size: 14px; }
+.od-entry .od-entry-look-heading span:last-child { color: var(--od-muted); font-size: 12px; font-weight: 400; }
+.od-entry .od-preset-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+.od-entry .od-preset { display: grid; justify-items: center; align-content: center; min-height: 90px; padding: 5px 2px; font-size: 11px; background: var(--od-ivory); }
+.od-entry .od-preset--selected { background: #e5ebdc; }
+.od-preset-art { display: grid; place-items: center; min-height: 48px; }
+.od-entry .od-preset-mark { font-size: 10px; }
+.od-entry .od-entry-sheet > .od-link-button { min-height: 44px; width: 100%; }
+.od-first-code-tip { position: absolute; z-index: 12; right: 12px; top: calc(58px + env(safe-area-inset-top)); width: min(190px, 48vw); padding: 9px 10px; color: var(--od-forest-deep); background: var(--od-paper); border: 1px solid var(--od-border); border-radius: 12px; font-size: 13px; line-height: 1.4; }
+.od-first-code-tip p { margin: 0; }
+.od-first-code-tip button { font-size: 13px; min-height: 44px; padding: 0 4px; }
+.od-bubble-explanation { font-size: 13px; color: var(--od-ink); margin: 3px 0 8px; line-height: 1.5; }
+.od-minimap-toggle, .od-map-portal-button { font-size: 13px; min-height: 44px; }
+.od-map-help { font-size: 12px; line-height: 1.45; margin: 6px 1px 0; }
+.od-map-destinations { display: flex; flex-direction: column; }
+.od-map-destinations .od-map-portal-button { background: var(--od-paper); border-color: var(--od-line); }
+.od-map-journey { background: var(--od-paper); border-radius: 7px; padding: 5px; margin-top: 6px; font-size: 12px; line-height: 1.5; }
+.od-map-journey p { margin: 0; font-weight: 600; }
+.od-map-journey button { min-height: 36px; font-size: 12px; }
+.od-room-feedback { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); background: var(--od-paper); border: 1px solid var(--od-border); border-radius: 12px; padding: 12px 16px; max-width: 85%; min-width: min(240px, 85%); text-align: center; font-size: 14px; color: var(--od-forest-deep); }
+.od-room-feedback p { margin: 0 0 8px; }
+.od-room-feedback-error { color: var(--od-error); }
+.od-map-manual-toggle { min-height: 44px; width: 100%; color: var(--od-forest-deep); background: transparent; border: 0; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.od-map-directions { display: grid; grid-template-columns: repeat(2,minmax(44px,1fr)); gap: 3px; }
+.od-map-directions button { min-height: 44px; border: 1px solid var(--od-border); background: var(--od-paper); color: var(--od-forest-deep); border-radius: 6px; font-size: 18px; }
+.od-map-directions p { grid-column: 1 / -1; margin: 3px 0; font-size: 12px; }
+.od-garden-viewport:focus-visible { outline: 3px solid #af845b; outline-offset: -4px; }
