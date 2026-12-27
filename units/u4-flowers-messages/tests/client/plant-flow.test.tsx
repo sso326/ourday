@@ -138,6 +138,15 @@ describe('flower dock button (BR7.1)', () => {
 });
 
 describe('choosing a spot and planting (G9)', () => {
+  it('opens the closest offered empty spot without using the canvas', async () => {
+    const harness = await renderGuestPieces();
+    await userEvent.click(dock());
+    const nearest = harness.store.offeredSpots()[0];
+    expect(nearest).toBeDefined();
+    await userEvent.click(screen.getByTestId('flower-recommended-spot'));
+    expect(harness.slots.openedSheet).toEqual({ id: 'flower-plant', params: { spotId: nearest?.spotId } });
+  });
+
   it('marks only nearby empty spots, keeps the camera on the guest, and opens a marked spot', async () => {
     const taken = flowerAt(spot(0).spotId, { flowerId: 'flower-other' });
     const harness = await renderGuestPieces({ api: createFakeFlowersApi({ flowers: [taken] }) });
@@ -327,6 +336,8 @@ describe('flower choice', () => {
       approved: { 'INT-001': '/flowers.png', 'INT-007': '/flower-selection.png' },
     });
     const first = await chooseFirstSpot(harness);
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    await userEvent.click(screen.getByRole('button', { name: '다른 꽃 보기' }));
     expect(screen.getAllByRole('radio')).toHaveLength(12);
     await userEvent.click(screen.getByRole('radio', { name: '하늘 수국' }));
     await userEvent.click(screen.getByTestId('plant-flower-submit'));

@@ -9,7 +9,7 @@ export const COPY = {
   positionUnavailable: '아바타를 불러온 뒤 다시 시도해 주세요',
   cancel: '취소',
   plantQuestion: '이 자리에 심을까요?',
-  messageLabel: '메시지 (선택, 60자까지)',
+  messageLabel: '추억에 남길 축하 메시지 (선택, 60자까지)',
   messageLabelEdit: '메시지',
   plant: '심기',
   planting: '심는 중',

@@ -102,6 +102,8 @@ const pickFile = (file: File) =>
 describe('PhotoSheet (G11)', () => {
   it('the memory walk album also enables uploads while the switch is open', async () => {
     setUp({ albumView: true });
+    expect(screen.queryByTestId('upload-pick')).toBeNull();
+    fireEvent.click(screen.getByTestId('album-add'));
     expect(screen.getByTestId('upload-pick')).toBeTruthy();
     consent();
     expect(isDisabled('upload-pick')).toBe(false);
@@ -154,6 +156,9 @@ describe('PhotoSheet (G11)', () => {
     fake.upload = () => first.promise;
     consent();
     pickFile(fileOf('a.jpg', 'image/jpeg'));
+    await screen.findByTestId('upload-preview');
+    expect(fake.uploads).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('upload-submit'));
     await waitFor(() => expect(fake.uploads).toHaveLength(1));
     act(() => fake.progress?.(42));
     expect(screen.getByText('42%')).toBeTruthy();
@@ -171,9 +176,13 @@ describe('PhotoSheet (G11)', () => {
 
   it('success shows the done line and the pending count, then clears consent for the next photo (BR2.1)', async () => {
     const { fake, clock } = setUp();
-    fake.upload = () => ok({ alreadyUploaded: false, myPendingCount: 2 });
+    fake.upload = () => {
+      fake.list = () => ok({ photos: [], myPendingCount: 2, mySubmissions: [{ uploadedAt: '2026-12-27T00:00:00Z', status: 'pending' }] });
+      return ok({ alreadyUploaded: false, myPendingCount: 2 });
+    };
     consent();
     pickFile(fileOf('a.png', 'image/png'));
+    fireEvent.click(await screen.findByTestId('upload-submit'));
     await screen.findByText('올렸어요. 두 사람이 확인한 뒤 정원에 보여요');
     expect(textOf('photos-pending')).toBe('확인을 기다리는 사진 2장');
     act(() => clock.tick(4_000));
@@ -182,8 +191,23 @@ describe('PhotoSheet (G11)', () => {
     // Each picked photo gets its own key.
     consent();
     pickFile(fileOf('b.png', 'image/png'));
+    fireEvent.click(await screen.findByTestId('upload-submit'));
     await waitFor(() => expect(fake.uploads).toHaveLength(2));
     expect(fake.uploads[1]?.uploadKey).not.toBe(fake.uploads[0]?.uploadKey);
+  });
+
+  it('does not send a preview discarded or closed before confirmation', async () => {
+    const { fake, unmount } = setUp();
+    consent();
+    pickFile(fileOf('a.jpg', 'image/jpeg'));
+    await screen.findByTestId('upload-preview');
+    expect(fake.uploads).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '선택 취소' }));
+    expect(screen.queryByTestId('upload-preview')).toBeNull();
+    pickFile(fileOf('b.jpg', 'image/jpeg'));
+    await screen.findByTestId('upload-preview');
+    unmount();
+    expect(fake.uploads).toHaveLength(0);
   });
 
   it('RATE_LIMITED says "잠시 뒤 다시 올려 주세요" without a retry button', async () => {
@@ -191,6 +215,7 @@ describe('PhotoSheet (G11)', () => {
     fake.upload = () => fail('RATE_LIMITED', true);
     consent();
     pickFile(fileOf('a.jpg', 'image/jpeg'));
+    fireEvent.click(await screen.findByTestId('upload-submit'));
     await screen.findByText('잠시 뒤 다시 올려 주세요');
     expect(screen.queryByTestId('upload-retry')).toBeNull();
   });

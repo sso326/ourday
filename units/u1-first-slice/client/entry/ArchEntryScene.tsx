@@ -7,7 +7,7 @@ import { assetUrl, type Boot } from '../boot';
 import { AvatarPreview } from '../avatar/AvatarPreview';
 
 const ARCH_SIZE = 96;
-export const ARCH_SCALE = 3;
+export const ARCH_SCALE = 2;
 
 export interface ArchEntrySceneProps {
   readonly boot: Boot;

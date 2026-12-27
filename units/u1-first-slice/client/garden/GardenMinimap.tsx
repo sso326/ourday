@@ -23,15 +23,21 @@ const MAP_TILES = Object.fromEntries(GARDEN_ROOMS.map((room) => [
 ]));
 
 /** Read-only overview from the same collision map used by the garden. */
-export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel, hasGallery, hasLetters }: {
+export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel, hasGallery, hasLetters, destinations = [], journeyLabel, onCancelJourney, onDirection, directionNotice }: {
   position: Position;
   room?: GardenRoom;
   onPortal?: (() => void) | undefined;
   portalLabel?: string;
   hasGallery?: boolean;
   hasLetters?: boolean;
+  destinations?: readonly { label: string; action?: (() => void) | undefined }[];
+  journeyLabel?: string | undefined;
+  onCancelJourney?: () => void;
+  onDirection?: ((dx: number, dy: number) => void) | undefined;
+  directionNotice?: string;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const [manual, setManual] = useState(false);
   const portal = roomPortal(room);
   const left = (position.x / WORLD_WIDTH) * 100;
   const top = (position.y / WORLD_HEIGHT) * 100;
@@ -72,8 +78,18 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
           <div className="od-minimap-legend">
             <span className="od-minimap-key" /> 내 위치 {onPortal && <><span className="od-minimap-portal-key" /> 출입구</>}{hasGallery && <><span className="od-minimap-gallery-key" /> 앨범</>}{hasLetters && <><span className="od-minimap-gallery-key od-minimap-letter" /> 편지</>}{room === 'memory-walk' && <><span className="od-minimap-gallery-key od-minimap-fountain" /> 분수</>}
           </div>
+          <p className="od-map-help">가고 싶은 곳을 눌러 이동해요.</p>
+          <button className="od-map-manual-toggle" type="button" aria-expanded={manual} onClick={() => setManual(!manual)}>직접 이동하기 {manual ? "−" : "+"}</button>
+          {manual && <div className="od-map-directions" role="group" aria-label="캐릭터 이동">
+            {[[0,-1,"위로","↑"],[-1,0,"왼쪽으로","←"],[1,0,"오른쪽으로","→"],[0,1,"아래로","↓"]].map(([dx,dy,label,arrow]) => <button key={String(label)} type="button" aria-label={String(label) + " 이동"} disabled={!onDirection} onClick={() => onDirection?.(Number(dx), Number(dy))}>{arrow}</button>)}
+            {directionNotice && <p role="status">{directionNotice}</p>}
+          </div>}
+          {destinations.length > 0 && <nav className="od-map-destinations" aria-label="산책로 목적지">
+            {destinations.map(({label, action}) => <button key={label} type="button" className="od-map-portal-button" onClick={action} disabled={!action}>{label}</button>)}
+          </nav>}
         </div>
       )}
+      {journeyLabel && <div className="od-map-journey"><p role="status">{journeyLabel}</p><button type="button" className="od-link-button" onClick={onCancelJourney}>이동 취소</button></div>}
       {portalLabel && <button type="button" className="od-map-portal-button" disabled={!onPortal} onClick={onPortal}>{portalLabel}</button>}
     </aside>
   );

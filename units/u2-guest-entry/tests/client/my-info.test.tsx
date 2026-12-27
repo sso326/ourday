@@ -124,10 +124,13 @@ describe('내 정보 (G14)', () => {
 });
 
 describe('first entry into the garden (BR3.4)', () => {
-  it('issues once and opens the sheet with the code when the server has no live code', async () => {
+  it('issues once and opens the sheet only on request when the server has no live code', async () => {
     const deps = makeDeps();
     const Overlay = createGardenOverlay(deps);
     const view = render(<Overlay self={MINJI} firstVisit gardenState={GARDEN_STATE} />);
+    await screen.findByTestId('first-code-tip');
+    expect(screen.queryByTestId('first-code-sheet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '코드 확인' }));
     const sheet = await screen.findByTestId('first-code-sheet');
     expect(sheet.textContent).toContain('다른 기기에서 이어 하려면 이 코드가 필요해요');
     expect(screen.getByTestId('my-info-code').textContent).toBe('ABCD-2345');

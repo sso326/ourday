@@ -51,11 +51,12 @@ export function BubbleComposer({
       {open && connected && (
         <section className="od-bubble-panel" aria-label="말풍선 보내기">
           <div className="od-bubble-heading">
-            <strong>한마디 남기기</strong>
+            <strong>잠깐 인사하기</strong>
             <button type="button" aria-label="말풍선 닫기" onClick={() => setOpen(false)}>
               ×
             </button>
           </div>
+          <p className="od-bubble-explanation">말풍선은 잠시 보이고 사라져요. 오래 남길 축하는 꽃에 적어 주세요.</p>
           <div className="od-bubble-reactions">
             {GARDEN_REACTIONS.map(([emoji, file]) => (
               <button
@@ -98,7 +99,7 @@ export function BubbleComposer({
             </button>
           </form>
           <div className="od-bubble-footer">
-            <small>잠시 보이고 사라져요</small>
+            <small>저장되지 않아요</small>
             <small aria-label="글자 수">
               {[...draft.normalize('NFC')].length}/{BUBBLE_MAX_LENGTH}
             </small>

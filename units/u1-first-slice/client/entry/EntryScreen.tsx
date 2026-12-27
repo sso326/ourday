@@ -12,7 +12,7 @@ import type { AvatarPreset } from '../../domain/avatar-options';
 import type { Boot } from '../boot';
 import { COPY, weddingDateLabel } from '../copy';
 import { ArchEntryScene } from './ArchEntryScene';
-import { AvatarCustomizeSheet, lookSummary } from './AvatarCustomizeSheet';
+import { AvatarCustomizeSheet, ChoiceAvatar, lookSummary } from './AvatarCustomizeSheet';
 import { entryReducer, initialEntryState, isReady } from './entry-state';
 import { newRegistrationKey, registerGuest, type RegisterResult } from './registration';
 
@@ -131,49 +131,6 @@ export function EntryScreen({
       )}
 
       <section className="od-entry-sheet" data-testid="entry-sheet" aria-label={COPY.enter}>
-        <div
-          ref={presetRow}
-          role="radiogroup"
-          aria-label={COPY.presetGroup}
-          className="od-preset-row"
-          tabIndex={-1}
-          data-testid="preset-row"
-        >
-          {presets.map((p: AvatarPreset) => {
-            const selected = p.id === state.presetId;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={p.labelKo}
-                className={`od-preset${selected ? ' od-preset--selected' : ''}`}
-                data-testid={`preset-${p.id}`}
-                disabled={submitting || passing}
-                onClick={() => dispatch({ type: 'choosePreset', preset: p })}
-              >
-                <span className="od-preset-label">
-                  {p.labelKo.split(' · ').map((part) => (
-                    <span key={part}>{part}</span>
-                  ))}
-                </span>
-                {selected && <span className="od-preset-mark">{COPY.selectedMark}</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          className="od-link-button"
-          data-testid="customize-button"
-          disabled={submitting || passing}
-          onClick={() => setCustomizing(true)}
-        >
-          {COPY.customize}
-        </button>
-
         <label className="od-field" htmlFor="od-nickname">
           <span className="od-field-label">{COPY.nameLabel}</span>
           <input
@@ -238,6 +195,51 @@ export function EntryScreen({
         >
           {submitting ? COPY.entering : COPY.enter}
         </button>
+        <div className="od-entry-look-heading"><span>내 모습 고르기</span><span>선택</span></div>
+        <div
+          ref={presetRow}
+          role="radiogroup"
+          aria-label={COPY.presetGroup}
+          className="od-preset-row"
+          tabIndex={-1}
+          data-testid="preset-row"
+        >
+          {presets.map((p: AvatarPreset) => {
+            const selected = p.id === state.presetId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={p.labelKo}
+                className={`od-preset${selected ? ' od-preset--selected' : ''}`}
+                data-testid={`preset-${p.id}`}
+                disabled={submitting || passing}
+                onClick={() => dispatch({ type: 'choosePreset', preset: p })}
+              >
+                <span className="od-preset-art"><ChoiceAvatar parts={p.parts} approved={new Set(boot.avatars.approvedAssetIds)} /></span>
+                <span className="od-preset-label">
+                  {p.labelKo.split(' · ').slice(0, 1).map((part) => (
+                    <span key={part}>{part}</span>
+                  ))}
+                </span>
+                {selected && <span className="od-preset-mark">{COPY.selectedMark}</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          className="od-link-button"
+          data-testid="customize-button"
+          disabled={submitting || passing}
+          onClick={() => setCustomizing(true)}
+        >
+          {COPY.customize}
+        </button>
+
         {!passing && recoveryEntry}
       </section>
 
