@@ -1,0 +1,88 @@
+// Original pixel props drawn for OUR DAY using its established garden palette.
+import { Canvas, P, ellipse, save } from './lib/garden-concept.mjs';
+const root = 'assets/pixel/garden/memory-walk';
+const C = { ...P, water: '#8EB8BE', waterLight: '#C2DBD8', waterDark: '#537B83', stone: '#D6D0BD', stoneDark: '#A59F8B' };
+function flower(c, x, y, color) {
+  c.rect(x-1,y-3,x+1,y+3,C.petalLine);
+  c.rect(x-3,y-1,x+3,y+1,C.petalLine);
+  c.rect(x-1,y-2,x+1,y+2,color);
+  c.rect(x-2,y-1,x+2,y+1,color); c.set(x,y,C.butterLight);
+}
+function vine(c, x, y, n=3) {
+  for(let i=0;i<n;i++) { ellipse(c,x+i*4,y-(i%2)*3,3,3,C.leafLine); ellipse(c,x+i*4,y-(i%2)*3,2,2,C.leafLight); }
+}
+function heart(c,x,y,color) {
+  c.rect(x-4,y-2,x-1,y+1,color);c.rect(x+1,y-2,x+4,y+1,color);
+  c.rect(x-3,y+1,x+3,y+2,color);c.rect(x-2,y+3,x+2,y+3,color);
+  c.rect(x-1,y+4,x+1,y+4,color);
+}
+function post(c,x,y,bottom) {
+  c.rect(x,y,x+6,bottom,C.woodLine);c.rect(x+1,y+1,x+5,bottom-1,C.wood);
+  c.rect(x+1,y+1,x+2,bottom-3,C.woodLight);
+}
+// Album board with framed miniature landscapes, bunting and flower box.
+{
+ const c=new Canvas(80,64);
+ ellipse(c,40,60,34,3,C.groundShadow);
+ post(c,10,27,60);post(c,63,27,60);
+ c.rect(4,12,75,47,C.woodLine);c.rect(6,14,73,45,C.wood);
+ c.rect(8,16,71,43,C.woodLight);c.rect(11,19,68,40,C.ivory);
+ for(let i=0;i<3;i++){
+  const x=14+i*17;
+  c.rect(x,21,x+14,37,C.woodShade);c.rect(x+1,22,x+13,36,C.paper);
+  c.rect(x+3,24,x+11,32,C.waterLight);c.rect(x+3,30,x+11,32,C.leafLight);
+  c.rect(x+4,28,x+6,31,C.leafDark);c.rect(x+10,25,x+11,26,C.butter);
+ }
+ c.rect(3,9,76,12,C.woodLine);c.rect(6,7,73,9,C.woodLight);
+ vine(c,9,8,4);vine(c,58,8,4);flower(c,14,7,C.petal);flower(c,65,7,C.petalLight);
+ c.rect(20,48,59,56,C.woodLine);c.rect(21,49,58,54,C.wood);
+ for(let i=0;i<6;i++){c.rect(24+i*6,43,25+i*6,50,C.leafDark);flower(c,25+i*6,43,i%2?C.butter:C.petal);}
+ save(root+'/album-stand.png',c);
+}
+// A rose mailbox and little hanging envelope.
+{
+ const c=new Canvas(48,56);
+ ellipse(c,24,52,21,3,C.groundShadow);
+ post(c,20,25,51);
+ c.rect(9,15,39,30,C.petalLine);ellipse(c,24,15,15,11,C.petalLine);
+ ellipse(c,24,15,13,9,C.petal);c.rect(11,15,37,28,C.petal);c.rect(12,15,15,27,C.petalLight);
+ c.rect(12,28,35,30,C.petalShade);c.rect(16,17,31,19,C.petalLine);
+ c.rect(15,11,32,15,C.ivory);c.rect(15,11,32,11,C.woodShade);
+ heart(c,24,22,C.petalLine);
+ c.rect(35,10,37,23,C.woodLine);c.rect(37,10,44,13,C.butter);
+ vine(c,8,46,4);flower(c,8,44,C.petal);flower(c,36,47,C.butter);
+ save(root+'/letter-box.png',c);
+}
+// Stone wishing fountain with tiled basin and gleaming water.
+{
+ const c=new Canvas(80,60);
+ ellipse(c,40,55,36,4,C.groundShadow);
+ ellipse(c,40,46,32,12,C.woodLine);ellipse(c,40,44,30,11,C.stoneDark);
+ ellipse(c,40,39,31,12,C.ivoryLine);ellipse(c,40,38,29,10,C.stone);
+ ellipse(c,40,38,24,7,C.waterDark);ellipse(c,40,37,22,6,C.water);
+ c.rect(35,18,44,39,C.ivoryLine);c.rect(37,18,42,38,C.stone);
+ ellipse(c,40,21,15,7,C.ivoryLine);ellipse(c,40,19,13,5,C.stone);
+ ellipse(c,40,19,10,3,C.water);
+ c.rect(38,7,41,19,C.waterDark);c.rect(39,6,40,18,C.waterLight);
+ for(const [x,y] of [[32,8],[48,8],[26,14],[54,14],[30,25],[50,25],[32,31],[48,31],[23,37],[56,37]]){c.rect(x,y,x+1,y+3,C.waterLight);}
+ c.rect(39,3,40,5,C.butterLight);
+ for(let i=0;i<5;i++){ c.rect(20+i*9,48,22+i*9,50,C.stone); }
+ save(root+'/wishing-fountain.png',c);
+}
+// Pixel rose pergola for the east path; open center remains walkable.
+{
+ const c=new Canvas(96,84);
+ ellipse(c,48,80,44,3,C.groundShadow);
+ post(c,8,26,79);post(c,81,26,79);
+ // Stepped lintel and twined greenery.
+ c.rect(6,22,89,29,C.woodLine);c.rect(8,23,87,26,C.woodLight);
+ c.rect(14,15,81,22,C.woodLine);c.rect(16,16,79,19,C.woodLight);
+ c.rect(24,9,71,15,C.woodLine);c.rect(26,10,69,12,C.woodLight);
+ for(let i=0;i<19;i++){
+  const x=7+i*4,y=i<4||i>14?23:i<7||i>11?15:10;
+  ellipse(c,x,y,6,5,C.leafLine);ellipse(c,x,y-1,5,4,i%2?C.leafLight:C.leafDark);
+  if(i%3===0)flower(c,x,y-2,i%2?C.butter:C.petal);
+ }
+ for(const x of [12,84]){for(let y=31;y<58;y+=8){ellipse(c,x,y,4,5,C.leafDark);ellipse(c,x+1,y-1,3,3,C.leafLight); if(y%3===1)flower(c,x,y,C.petal);}}
+ save(root+'/walk-gate.png',c);
+}

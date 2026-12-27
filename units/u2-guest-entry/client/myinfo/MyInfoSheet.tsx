@@ -54,6 +54,8 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
     justIssued ? { kind: 'visible', code: justIssued.code } : null,
   );
   const [confirming, setConfirming] = useState(false);
+  const [editingAvatar, setEditingAvatar] = useState(false);
+  const [avatarSaved, setAvatarSaved] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const [issueFailed, setIssueFailed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -120,9 +122,17 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
 
   const shownCode = view?.kind === 'visible' || view?.kind === 'unverified' ? view.code : null;
 
+  const AvatarEditor = deps.AvatarEditor;
+  if (editingAvatar && AvatarEditor) return <AvatarEditor guest={guest} onCancel={() => setEditingAvatar(false)}
+    onSaved={(updated) => { deps.guests.set(updated); setEditingAvatar(false); setAvatarSaved(true); }} />;
+
   return (
     <div className="od-my-info" data-testid="my-info">
-      <p className="od-my-info-name">{guest.nickname}</p>
+      <div className="od-my-info-profile">
+        <p className="od-my-info-name">{guest.nickname}</p>
+        {AvatarEditor && <button type="button" className="od-secondary-button" onClick={() => { setAvatarSaved(false); setEditingAvatar(true); }}>모습 다시 꾸미기</button>}
+      </div>
+      {avatarSaved && <p role="status" className="od-field-hint">새로운 모습으로 바꿨어요!</p>}
       {justIssued && (
         <p className="od-field-hint" data-testid="my-info-first">
           {COPY.codeFirstShown}

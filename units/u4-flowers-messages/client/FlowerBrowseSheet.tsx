@@ -5,13 +5,15 @@ import { useFlowerState, type FlowerStore } from './flower-store';
 export function FlowerBrowseSheet({
   store,
   onOpen,
+  messagesOnly = false,
 }: {
   store: FlowerStore;
   onOpen: (flower: VisibleFlower) => void;
+  messagesOnly?: boolean;
 }) {
   const state = useFlowerState(store);
   const [query, setQuery] = useState('');
-  const [onlyMessages, setOnlyMessages] = useState(false);
+  const [onlyMessages, setOnlyMessages] = useState(messagesOnly);
   const flowers = [...state.flowers.values()].sort((a, b) =>
     b.plantedAt.localeCompare(a.plantedAt),
   );

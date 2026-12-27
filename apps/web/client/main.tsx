@@ -16,6 +16,7 @@ import {
   registerU2,
   type RegisterU2Options,
 } from '../../../units/u2-guest-entry/client/register-u2';
+import { GuestAvatarEditor } from '../../../units/u1-first-slice/client/entry/GuestAvatarEditor';
 import { registerU4GuestPieces } from '../../../units/u4-flowers-messages/client/register-guest-pieces';
 import { registerU5GuestPieces } from '../../../units/u5-photos/client/register-guest-pieces';
 import { registerU6GuestPieces } from '../../../units/u6-festival/client/register-guest-pieces';
@@ -30,7 +31,7 @@ export interface GuestAppSeams {
 /** Puts the Units together and mounts the guest app; returns an unmount function. */
 export function startGuestApp(root: HTMLElement, seams: GuestAppSeams = {}): () => void {
   const slots = createSlotRegistry();
-  const u2 = registerU2(slots, seams.u2);
+  const u2 = registerU2(slots, { AvatarEditor: GuestAvatarEditor, ...seams.u2 });
   const u4 = registerU4GuestPieces(slots);
   // A duplicate id is a composition mistake: the app does not start half-registered.
   if (!u4.ok) throw new Error(`U4 could not register its guest pieces: ${u4.error.code}`);

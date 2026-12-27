@@ -146,9 +146,10 @@ export function registerU4GuestPieces(
       slots.registerSheet({
         id: BROWSE_SHEET_ID,
         title: '꽃과 축하 메시지',
-        component: () =>
+        component: (props: SheetProps) =>
           createElement(FlowerBrowseSheet, {
             store,
+            messagesOnly: props.params?.messagesOnly === true,
             onOpen: (flower) => {
               layer.focus({ x: flower.tileX, y: flower.tileY });
               openSheet(CARD_SHEET_ID, { flowerId: flower.flowerId });

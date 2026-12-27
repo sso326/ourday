@@ -26,7 +26,7 @@ import {
 import type { GardenMarkKind } from '@contracts/guest-app-slots';
 import type { AvatarConfig } from '@contracts/guest-identity';
 import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
-import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage } from '../avatar/compose';
 import {
@@ -51,6 +51,8 @@ import {
   type LayerSheet,
 } from './layer-host';
 import { createMoveSender } from './move-sender';
+import { GARDEN_REACTIONS } from './reaction-art';
+import { approvedAssetUrl } from '../asset-files';
 import type { RemoteGuest } from './remote-guests';
 import {
   cameraFor,
@@ -72,6 +74,10 @@ const NAME_FONT =
 interface Actor {
   container: Phaser.GameObjects.Container;
   target: Position;
+  avatarKey?: string;
+  avatarSprite?: Phaser.GameObjects.Image;
+  avatarRevision?: number;
+  avatarSignature?: string;
   /** Set once the avatar is drawn and CHR-007 is approved. */
   shadow?: Phaser.GameObjects.Image;
   ground?: ShadowGround;
@@ -88,6 +94,10 @@ const SHEETS = {
   bench: 'GAR-006',
   arch: 'GAR-007',
   plum: 'GAR-008',
+  album: 'GAR-011',
+  letters: 'GAR-012',
+  fountain: 'GAR-013',
+  gate: 'GAR-014',
   shadows: 'CHR-007',
 } as const;
 
@@ -145,6 +155,14 @@ export async function createGardenViewport(
         image('bench', SHEETS.bench);
         image('arch', SHEETS.arch);
         image('plum', SHEETS.plum);
+        image('album', SHEETS.album);
+        image('letters', SHEETS.letters);
+        image('fountain', SHEETS.fountain);
+        image('gate', SHEETS.gate);
+        for (const [, file] of GARDEN_REACTIONS) {
+          const url = approvedAssetUrl(options.assets, 'INT-006', file);
+          if (url && approved.has('INT-006')) this.load.image(file, url);
+        }
         // CHR-007 is a folder entry: one mask file per ground.
         const shadows = urlOf(SHEETS.shadows);
         if (shadows)
@@ -182,6 +200,8 @@ export async function createGardenViewport(
     moveGuest: (guestId, position) => scene.moveGuest(guestId, position),
     removeGuest: (guestId) => scene.removeGuest(guestId),
     showBubble: (guestId, text) => scene.showBubble(guestId, text),
+    updateAvatar: (guestId, avatar) => scene.updateAvatar(guestId, avatar),
+    wish: () => scene.wish(),
     resetSelf: () => scene.resetSelf(),
     walkTo: (position) => scene.walkTo(position),
     destroy: () => scene.destroy(),
@@ -233,7 +253,7 @@ class GardenScene {
     if (this.variant === 'guest') this.drawRoomSigns();
     this.self =
       behaviour.drawsSelf && options.self
-        ? this.makeActor(options.self.nickname, options.self.avatar, options.initialPosition ?? this.map.entryPosition)
+        ? this.makeActor(options.self.nickname, options.self.avatar, options.initialPosition ?? this.map.entryPosition, true)
         : null;
     const camera = phaser.cameras.main;
     camera.setZoom(this.zoom);
@@ -382,47 +402,63 @@ class GardenScene {
     });
   }
 
+  /** Dynamic pixel-style framed labels: wood signs, sage name badges and rose flower tags. */
+  private plate(x: number, y: number, text: string, kind: 'sign' | 'own' | 'guest' | 'flower'): Phaser.GameObjects.Container {
+    const sign = kind === 'sign';
+    const theme = {
+      sign: { fill: 0x705440, line: 0x4e423b, trim: 0xc9a57e, ink: '#fff3d5' },
+      own: { fill: 0x405b43, line: 0x2d4232, trim: 0xadc29a, ink: '#fff5dd' },
+      guest: { fill: 0xdde8cc, line: 0x657d5d, trim: 0xf4edd2, ink: '#324b36' },
+      flower: { fill: 0xf4dfdb, line: 0xa27677, trim: 0xffeddb, ink: '#69494c' },
+    }[kind];
+    const label = this.phaser.add.text(0, -3, text, {
+      fontFamily: NAME_FONT, fontSize: sign ? '10px' : '8px',
+      fontStyle: sign ? 'bold' : 'normal', color: theme.ink, resolution: this.textResolution(),
+    }).setOrigin(0.5, 1);
+    const w = Math.ceil(label.width) + (sign ? 18 : 10);
+    const h = Math.ceil(label.height) + 7;
+    const g = this.phaser.add.graphics();
+    g.fillStyle(0x3e5440, 0.22).fillRoundedRect(-w / 2 + 1, -h + 2, w, h, 4);
+    g.fillStyle(theme.line).fillRoundedRect(-w / 2, -h, w, h, 4);
+    g.fillStyle(theme.fill).fillRoundedRect(-w / 2 + 1, -h + 1, w - 2, h - 2, 3);
+    g.fillStyle(theme.trim).fillRect(-w / 2 + 4, -h + 2, w - 8, 1);
+    if (sign) {
+      g.fillStyle(0xe8d49b).fillRect(-w / 2 + 4, -h / 2, 2, 2).fillRect(w / 2 - 6, -h / 2, 2, 2);
+    }
+    return this.phaser.add.container(x, y, [g, label]);
+  }
+
   private drawRoomSigns(): void {
     const { x, y } = roomPortal(this.room);
     if (this.room === 'garden') {
       const entry = this.map.entryPosition;
-      this.phaser.add.text(entry.x, entry.y - 78, ROOM_LABELS.garden, {
-        fontFamily: NAME_FONT, fontSize: '10px', color: '#3e5440', backgroundColor: '#fffcf6',
-        padding: { x: 5, y: 2 }, resolution: this.textResolution(),
-      }).setOrigin(0.5, 0).setDepth(LAYER_LABEL_DEPTH);
-      // A separate rose-trimmed gate spans only the existing east path.
-      const gate = this.phaser.add.graphics().setDepth(y + 12);
-      gate.fillStyle(0x89694f).fillRect(x - 37, y - 45, 7, 54).fillRect(x + 30, y - 45, 7, 54);
-      gate.fillStyle(0xd8c2a2).fillRect(x - 35, y - 44, 3, 49).fillRect(x + 31, y - 44, 3, 49);
-      gate.lineStyle(7, 0x89694f).strokeEllipse(x, y - 45, 68, 24);
-      gate.lineStyle(3, 0xd8c2a2).strokeEllipse(x, y - 46, 68, 24);
-      for (const dx of [-32, -20, 20, 32]) {
-        gate.fillStyle(0x718f61).fillCircle(x + dx, y - 49, 5);
-        gate.fillStyle(0xd69aa6).fillCircle(x + dx, y - 52, 4);
-      }
+      this.plate(entry.x, entry.y - 65, ROOM_LABELS.garden, 'sign').setDepth(LAYER_LABEL_DEPTH);
+      if (this.hasTexture('gate')) this.phaser.add.image(x, y + 12, 'gate').setOrigin(0.5, 1).setDepth(y + 12);
     }
-    this.phaser.add.text(x, y - (this.room === 'garden' ? 70 : 78), ROOM_LABELS[otherRoom(this.room)] + ' ↔', {
-      fontFamily: NAME_FONT, fontSize: '9px', color: '#3e5440', backgroundColor: '#fffcf6',
-      padding: { x: 4, y: 2 }, resolution: this.textResolution(),
-    }).setOrigin(0.5, 0).setDepth(LAYER_LABEL_DEPTH);
+    this.plate(x, y - (this.room === 'garden' ? 72 : 66), ROOM_LABELS[otherRoom(this.room)] + '  ↔', 'sign').setDepth(LAYER_LABEL_DEPTH);
     if (this.room === 'memory-walk') {
-      const { x: gx, y: gy } = MEMORY_GALLERY_POINT;
-      const frame = this.phaser.add.graphics().setDepth(gy - 16);
-      // An original, small wooden display board with three empty cream frames.
-      frame.fillStyle(0x97765e).fillRect(gx - 30, gy - 46, 60, 34);
-      frame.fillStyle(0xefdfc2).fillRect(gx - 27, gy - 43, 54, 28);
-      for (let i = -1; i <= 1; i++) {
-        const fx = gx + i * 17 - 7;
-        frame.fillStyle(0x9d7a68).fillRect(fx, gy - 40, 14, 19);
-        frame.fillStyle(0xfef9ef).fillRect(fx + 2, gy - 38, 10, 15);
-        frame.fillStyle(0xb2c4a2).fillRect(fx + 3, gy - 29, 8, 5);
+      const props = [
+        { key: 'album', point: MEMORY_GALLERY_POINT, label: '추억 앨범', height: 64 },
+        { key: 'letters', point: MEMORY_LETTERS_POINT, label: '축하 우체통', height: 56 },
+        { key: 'fountain', point: MEMORY_FOUNTAIN_POINT, label: '소원 분수', height: 60 },
+      ];
+      for (const prop of props) {
+        const { x: px, y: py } = prop.point;
+        if (this.hasTexture(prop.key)) this.phaser.add.image(px, py - 8, prop.key).setOrigin(0.5, 1).setDepth(py - 8);
+        this.plate(px, py - prop.height - 12, prop.label, 'sign').setDepth(LAYER_LABEL_DEPTH);
       }
-      frame.fillStyle(0x97765e).fillRect(gx - 25, gy - 12, 3, 8).fillRect(gx + 22, gy - 12, 3, 8);
-      this.phaser.add.text(gx, gy - 47, '추억 앨범 · 눌러서 보기', {
-        fontFamily: NAME_FONT, fontSize: '9px', color: '#3e5440', backgroundColor: '#fffcf6',
-        padding: { x: 4, y: 2 }, resolution: this.textResolution(),
-      }).setOrigin(0.5, 1).setDepth(LAYER_LABEL_DEPTH);
     }
+  }
+
+  wish(): void {
+    if (this.room !== 'memory-walk') return;
+    const { x, y } = MEMORY_FOUNTAIN_POINT;
+    const heart = this.phaser.add.graphics().setDepth(LAYER_LABEL_DEPTH + 1).setPosition(x, y - 38);
+    heart.fillStyle(0x8a5a61).fillRect(-7, -5, 14, 8).fillRect(-4, 3, 8, 3).fillRect(-2, 6, 4, 2);
+    heart.fillStyle(0xddaFAF).fillRect(-6,-6,5,7).fillRect(1,-6,5,7).fillRect(-5,0,10,3).fillRect(-3,3,6,3);
+    heart.fillStyle(0xffe9d5).fillRect(-5,-5,2,2);
+    this.phaser.tweens.add({ targets: heart, y: y - 87, alpha: 0, duration: 1400, ease: 'Sine.easeOut', onComplete: () => heart.destroy() });
+    this.options.onWish?.();
   }
 
   walkTo(position: Position): void {
@@ -430,17 +466,8 @@ class GardenScene {
     this.path = findPath(this.map, tileOf(this.self.container), tileOf(position)).slice(1);
   }
 
-  private makeActor(nickname: string, avatar: AvatarConfig, position: Position): Actor {
-    const label = this.phaser.add
-      .text(0, -FRAME_HEIGHT + 6, nickname, {
-        fontFamily: NAME_FONT,
-        fontSize: '8px',
-        color: '#594F48',
-        backgroundColor: '#FFFCF6',
-        padding: { x: 2, y: 1 },
-        resolution: this.textResolution(),
-      })
-      .setOrigin(0.5, 1);
+  private makeActor(nickname: string, avatar: AvatarConfig, position: Position, own = false): Actor {
+    const label = this.plate(0, -FRAME_HEIGHT + 6, nickname, own ? 'own' : 'guest');
     const container = this.phaser.add.container(position.x, position.y, [label]);
     container.setDepth(position.y);
     const actor: Actor = { container, target: position };
@@ -453,23 +480,25 @@ class GardenScene {
     if (!actor) return;
     actor.bubbleTimer?.remove(false);
     actor.bubble?.destroy();
-    const label = this.phaser.add
-      .text(0, -8, text, {
+    const sticker = GARDEN_REACTIONS.find(([emoji]) => emoji === text)?.[1];
+    const label = sticker && this.hasTexture(sticker)
+      ? this.phaser.add.image(0, -8, sticker).setDisplaySize(24, 24).setOrigin(0.5, 1)
+      : this.phaser.add.text(0, -8, text, {
         fontFamily: NAME_FONT,
         fontSize: '10px',
-        color: '#3e5440',
+        color: '#654950',
         align: 'center',
         wordWrap: { width: 104, useAdvancedWrap: true },
         resolution: this.textResolution(),
       })
       .setOrigin(0.5, 1);
-    const width = Math.max(30, label.width + 12);
-    const height = label.height + 10;
+    const width = Math.max(30, label.displayWidth + 12);
+    const height = label.displayHeight + 10;
     const frame = this.phaser.add.graphics();
     frame.fillStyle(0x3e5440, 0.18);
     frame.fillRoundedRect(-width / 2 + 1, -height - 2, width, height, 5);
-    frame.fillStyle(0xfffcf6, 1);
-    frame.lineStyle(1, 0x526b50, 1);
+    frame.fillStyle(0xf9e6dd, 1);
+    frame.lineStyle(1, 0x956a6e, 1);
     frame.fillRoundedRect(-width / 2, -height - 4, width, height, 5);
     frame.strokeRoundedRect(-width / 2, -height - 4, width, height, 5);
     frame.fillTriangle(-4, -5, 4, -5, 0, 1);
@@ -485,22 +514,37 @@ class GardenScene {
     });
   }
 
+  updateAvatar(guestId: string, avatar: AvatarConfig): void {
+    const actor = this.options.self?.guestId === guestId ? this.self : this.others.get(guestId);
+    if (actor) void this.attachAvatar(actor, avatar);
+  }
+
   private async attachAvatar(actor: Actor, avatar: AvatarConfig): Promise<void> {
+    const signature = JSON.stringify(avatar);
+    if (actor.avatarSignature === signature) return;
+    actor.avatarSignature = signature;
+    const revision = (actor.avatarRevision ?? 0) + 1;
+    actor.avatarRevision = revision;
     const { container } = actor;
     const sheet = await composeAvatar(avatar.parts, {
       approvedAssetIds: new Set(this.options.approvedAssetIds),
       loadLayer: loadImage,
       createCanvas: () => document.createElement('canvas'),
     });
-    if (!sheet || !container.active) return;
+    if (!container.active || actor.avatarRevision !== revision) return;
+    if (!sheet) { delete actor.avatarSignature; return; }
     const key = `avatar-${(this.avatarCounter += 1)}`;
     const texture = this.phaser.textures.addCanvas(key, sheet);
     if (!texture) return;
     texture.add('front-idle', 0, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
     const sprite = this.phaser.add.image(0, 0, key, 'front-idle').setOrigin(0.5, AVATAR_ORIGIN_Y);
-    container.addAt(sprite, 0);
+    actor.avatarSprite?.destroy();
+    if (actor.avatarKey) this.phaser.textures.remove(actor.avatarKey);
+    actor.avatarKey = key;
+    actor.avatarSprite = sprite;
+    container.addAt(sprite, actor.shadow ? 1 : 0);
     const ground = shadowGround(this.map, container);
-    if (this.hasTexture(`shadow-${ground}`)) {
+    if (!actor.shadow && this.hasTexture(`shadow-${ground}`)) {
       actor.ground = ground;
       actor.shadow = this.phaser.add
         .image(0, 0, `shadow-${ground}`)
@@ -531,12 +575,18 @@ class GardenScene {
       this.options.onPortal();
       return;
     }
-    if (this.room === 'memory-walk' && this.options.onGallery &&
-      Math.abs(worldX - MEMORY_GALLERY_POINT.x) <= 32 &&
-      worldY >= MEMORY_GALLERY_POINT.y - 60 && worldY <= MEMORY_GALLERY_POINT.y) {
-      this.path = [];
-      this.options.onGallery();
-      return;
+    if (this.room === 'memory-walk') {
+      const tapped = (p: Position, halfWidth: number, height: number) =>
+        Math.abs(worldX - p.x) <= halfWidth && worldY >= p.y - height - 23 && worldY <= p.y;
+      if (this.options.onGallery && tapped(MEMORY_GALLERY_POINT, 40, 64)) {
+        this.path = []; this.options.onGallery(); return;
+      }
+      if (this.options.onLetters && tapped(MEMORY_LETTERS_POINT, 30, 56)) {
+        this.path = []; this.options.onLetters(); return;
+      }
+      if (tapped(MEMORY_FOUNTAIN_POINT, 40, 60)) {
+        this.path = []; this.wish(); return;
+      }
     }
     const from = tileOf({
       x: Math.round(self.container.x),
@@ -646,19 +696,9 @@ class GardenScene {
     return g;
   }
 
-  private drawLabel(tile: Tile, text: string): Phaser.GameObjects.Text {
+  private drawLabel(tile: Tile, text: string): Phaser.GameObjects.Container {
     const { x } = tileCenter(tile);
-    return this.phaser.add
-      .text(x, tile.y * TILE_SIZE - 2, text, {
-        fontFamily: NAME_FONT,
-        fontSize: '8px',
-        color: '#594F48',
-        backgroundColor: '#FFFCF6',
-        padding: { x: 2, y: 1 },
-        resolution: this.textResolution(),
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(LAYER_LABEL_DEPTH);
+    return this.plate(x, tile.y * TILE_SIZE - 2, text, 'flower').setDepth(LAYER_LABEL_DEPTH);
   }
 
   /**
@@ -717,6 +757,7 @@ class GardenScene {
     for (const actor of this.others.values()) {
       actor.bubbleTimer?.remove(false);
       actor.container.destroy();
+      if (actor.avatarKey) this.phaser.textures.remove(actor.avatarKey);
     }
     this.others.clear();
     for (const guest of guests) this.addGuest(guest);
@@ -736,6 +777,7 @@ class GardenScene {
     const actor = this.others.get(guestId);
     actor?.bubbleTimer?.remove(false);
     actor?.container.destroy();
+    if (actor?.avatarKey) this.phaser.textures.remove(actor.avatarKey);
     this.others.delete(guestId);
   }
 

@@ -5,6 +5,8 @@
 import { z } from 'zod';
 import type { AdminId, GuestId, Result } from './common';
 
+export const AVATAR_UPDATE_PATH = '/api/guests/me/avatar';
+
 /** The six avatar slots (garden-avatar.md §2, entities.md AvatarConfig). */
 export const AVATAR_SLOTS = [
   'skinTone',

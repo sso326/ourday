@@ -64,6 +64,7 @@ function setUp(
   options: {
     state?: GardenState;
     collectionOnly?: boolean;
+    albumView?: boolean;
     prepare?: (file: File) => Result<PreparedPhoto> | Promise<Result<PreparedPhoto>>;
     firstList?: () => Result<GuestPhotos>;
   } = {},
@@ -81,7 +82,7 @@ function setUp(
     makeUploadKey: () => `upload-key-${(keys += 1)}-abcdefghij`,
   });
   const view = (state: GardenState) => (
-    <PhotoSheet store={store} icons={ICONS} gardenState={state} close={() => undefined} params={{ collectionOnly: options.collectionOnly === true }} />
+    <PhotoSheet store={store} icons={ICONS} gardenState={state} close={() => undefined} params={{ collectionOnly: options.collectionOnly === true, albumView: options.albumView === true }} />
   );
   const utils = render(view(options.state ?? OPEN));
   return {
@@ -99,9 +100,11 @@ const pickFile = (file: File) =>
   fireEvent.change(screen.getByTestId('upload-file'), { target: { files: [file] } });
 
 describe('PhotoSheet (G11)', () => {
-  it('the memory walk opens the approved collection without upload controls in normal mode', async () => {
-    setUp({ collectionOnly: true });
-    expect(screen.queryByTestId('upload-pick')).toBeNull();
+  it('the memory walk album also enables uploads while the switch is open', async () => {
+    setUp({ albumView: true });
+    expect(screen.getByTestId('upload-pick')).toBeTruthy();
+    consent();
+    expect(isDisabled('upload-pick')).toBe(false);
     expect(screen.getByText('우리의 추억 앨범')).toBeTruthy();
     await screen.findByTestId('photos-empty');
   });
@@ -135,9 +138,9 @@ describe('PhotoSheet (G11)', () => {
     expect(fake.uploads).toEqual([]);
   });
 
-  it('shows "지금은 사진을 받지 않습니다" while paused and the upload part again when opened (AC5.3.1, AC5.3.3)', () => {
+  it('shows "지금은 사진 올리기가 잠시 닫혀 있어요" while paused and the upload part again when opened (AC5.3.1, AC5.3.3)', () => {
     const { rerender } = setUp({ state: PAUSED });
-    expect(textOf('uploads-closed')).toContain('지금은 사진을 받지 않습니다');
+    expect(textOf('uploads-closed')).toContain('지금은 사진 올리기가 잠시 닫혀 있어요');
     expect(screen.queryByTestId('upload-pick')).toBeNull();
     rerender(OPEN);
     expect(screen.getByTestId('upload-pick')).toBeTruthy();

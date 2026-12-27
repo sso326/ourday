@@ -48,6 +48,7 @@ export function registerU5GuestPieces(
     error: slots.assetUrl(STATUS_ICON_ASSET, 'status-error.svg'),
     restart: slots.assetUrl(STATUS_ICON_ASSET, 'restart.svg'),
   };
+  const emptyArt = slots.assetUrl('UI-004');
   let closeSheet: (() => void) | null = null;
   const store = createPhotoSheetStore({
     api: options.api ?? createPhotosApi(),
@@ -58,7 +59,7 @@ export function registerU5GuestPieces(
 
   function PhotoSheetPiece(props: SheetProps) {
     closeSheet = props.close;
-    return createElement(PhotoSheet, { ...props, store, icons });
+    return createElement(PhotoSheet, { ...props, store, icons, ...(emptyArt ? { emptyArt } : {}) });
   }
 
   const steps: Array<() => Result<void>> = [
@@ -68,7 +69,7 @@ export function registerU5GuestPieces(
         order: DOCK_BUTTON_ORDER,
         label: COPY.dockLabel,
         labelWhen: (gardenState) =>
-          gardenState.mode === 'memory' ? COPY.dockLabelMemory : COPY.dockLabel,
+          gardenState.mode === 'memory' || !gardenState.photoUploadsOpen ? COPY.dockLabelMemory : COPY.dockLabel,
         opensSheet: SHEET_ID,
         rooms: ['garden'],
         visibleWhen: () => true,

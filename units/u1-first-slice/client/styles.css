@@ -894,3 +894,23 @@ body {
 .od-garden[data-room='memory-walk'] .od-minimap {
   top: calc(58px + env(safe-area-inset-top));
 }
+
+/* Garden stationery: a sage and rose palette, rather than plain white labels. */
+.od-my-info-profile { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.od-my-info-profile .od-my-info-name { margin: 0; }
+.od-avatar-edit-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.od-avatar-edit-heading h3 { margin: 8px 0; font-size: 16px; }
+.od-avatar-edit-fields { padding: 0; border: 0; margin: 0; min-width: 0; }
+.od-avatar-edit-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.od-minimap { background: #f5efdf; border: 2px solid #6e795a; box-shadow: 0 3px 0 #4e5c4340; }
+.od-minimap-toggle { color: #38523b; }
+.od-minimap-legend { flex-wrap: wrap; gap: 4px; }
+.od-minimap-portal-key { margin-left: 0; }
+.od-minimap-letter { background: #d39a9d; border-radius: 2px; }
+.od-minimap-fountain { background: #8eb8be; border-radius: 50%; }
+.od-map-portal-button { background: #dfe9d2; border-color: #80916e; color: #344d36; }
+.od-bubble-panel { background: #f8ecdd; border: 2px solid #a38075; box-shadow: 0 4px 0 #74584e25; }
+.od-bubble-reactions button { background: #fff0df; border-color: #cfb1a2; }
+.od-bubble-reactions button img { display: block; margin: auto; }
+.od-tap-hint, .od-garden-notice { background: #435b43; color: #fff3db; border: 1px solid #a4b68f; box-shadow: 0 2px 0 #4e5c4340; font-size: 13px; }
+.od-wish-notice { position: absolute; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #f4dfdb; color: #654950; border: 1px solid #a27677; border-radius: 14px; padding: 8px 12px; white-space: nowrap; z-index: 12; font-size: 13px; }

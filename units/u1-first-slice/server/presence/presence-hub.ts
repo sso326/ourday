@@ -224,6 +224,14 @@ export class PresenceHub {
     );
   }
 
+  /** A saved look changes the avatar in place; it does not reset the guest's room or position. */
+  updateAvatar(profile: GuestProfile): void {
+    const presence = this.guests.get(profile.guestId);
+    if (!presence) return;
+    presence.profile = profile;
+    this.broadcast('presenceAvatarChanged', { guestId: profile.guestId, avatar: profile.avatar }, null, presence.session.room);
+  }
+
   /** A presenceMove from the browser (W3). Anything that fails a check is silently dropped. */
   move(session: Session, position: unknown): void {
     if (

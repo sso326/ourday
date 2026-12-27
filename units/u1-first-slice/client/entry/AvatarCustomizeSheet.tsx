@@ -50,27 +50,11 @@ export interface AvatarCustomizeSheetProps {
   readonly onClose: () => void;
 }
 
-export function AvatarCustomizeSheet({
-  availability,
-  parts,
-  onChange,
-  onReset,
-  onClose,
-}: AvatarCustomizeSheetProps) {
+export function AvatarChoices({ availability, parts, onChange }: Pick<AvatarCustomizeSheetProps, 'availability' | 'parts' | 'onChange'>) {
   const [tab, setTab] = useState<Tab>('skin');
   const approved = new Set(availability.approvedAssetIds);
-
   return (
-    <Sheet
-      title={COPY.customizeTitle}
-      onClose={onClose}
-      testId="customize-sheet"
-      headerAction={
-        <button type="button" className="od-link-button" data-testid="reset-look" onClick={onReset}>
-          {COPY.resetLook}
-        </button>
-      }
-    >
+    <>
       <div className="od-look-current">
         <div className="od-look-current-avatar"><ChoiceAvatar parts={parts} approved={approved} /></div>
         <div><strong>내 모습</strong><p className="od-look-summary" aria-live="polite" data-testid="look-summary">{lookSummary(parts)}</p></div>
@@ -113,6 +97,15 @@ export function AvatarCustomizeSheet({
         </fieldset>
       ))}
 
+    </>
+  );
+}
+
+export function AvatarCustomizeSheet({ availability, parts, onChange, onReset, onClose }: AvatarCustomizeSheetProps) {
+  return (
+    <Sheet title={COPY.customizeTitle} onClose={onClose} testId="customize-sheet"
+      headerAction={<button type="button" className="od-link-button" data-testid="reset-look" onClick={onReset}>{COPY.resetLook}</button>}>
+      <AvatarChoices availability={availability} parts={parts} onChange={onChange} />
       <button type="button" className="od-primary-button" data-testid="use-look" onClick={onClose}>
         {COPY.useLook}
       </button>

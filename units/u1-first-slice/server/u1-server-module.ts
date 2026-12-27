@@ -180,6 +180,9 @@ export function createU1ServerModule(options: U1ServerModuleOptions): U1ServerMo
       await registerGuestRoutes(app, {
         identity,
         registration,
+        guests: createGuestRepository(options.db),
+        isAllowedOrigin,
+        onAvatarUpdated: (guest) => hub.updateAvatar(guest),
         gardenState: options.gardenState,
         weddingInfo: options.weddingInfo,
         availability,
