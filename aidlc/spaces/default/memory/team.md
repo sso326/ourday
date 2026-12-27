@@ -1,5 +1,7 @@
 # Team-Level Rules
 
+> **2026-12-27 — D-015 (소정 승인).** 현재 단독 개발 체계로 변경되었다. 아래 기존 2인 공동 검수, 다른 담당자의 PR 승인, AI-DLC 승인 및 land 절차는 역사적 배경이며 적용하지 않는다. 기능 검증 후 main 병합·Preview 배포를 우선한다. 운영 배포, 개인정보, 인증, 비밀값 보호는 별도 안전 제약을 유지한다.
+
 > This team's affirmed practices and corrections. Loaded after `org.md` as
 > strict-additive guidance.
 > Populated by the practices-discovery affirmation gate. Edit at the gate,

@@ -1,17 +1,15 @@
 # Project-Level Rules
 
 ## Way of Working
-- Product Owner: 신부
-- Technical Lead: 신랑 진용
-- 주요 제품·기술 결정은 두 사람이 함께 검토하고 승인한다.
-- 공식 AWS AI-DLC Workflow를 프로젝트 진행 기준으로 사용한다.
-- AI-DLC의 단계별 산출물과 승인 게이트를 준수한다.
+- Product Owner 및 단독 의사결정자: 소정 (D-015, 2026-12-27)
+- AI 보조 개발. 별도 공동 승인 및 AI-DLC 단계별 승인·land 절차를 병합 조건으로 사용하지 않는다.
+- 기능 검증 후 main 병합 및 Preview 배포; 운영 배포는 별도 결정.
 - 요구사항과 결정의 출처를 구분한다.
   - Source-derived: 제공된 자료에서 확인된 내용
   - Inferred: 자료를 바탕으로 추론한 내용
   - Proposed: 검토를 위해 제안한 내용
   - Unresolved: 아직 결정되지 않은 내용
-- 승인된 Inception 산출물 없이 애플리케이션 구현을 시작하지 않는다.
+- 기능 단위로 개발과 검증을 반복하며 실제 결혼식의 안정성을 유지한다.
 - 1차 목표는 상용 SaaS가 아닌 실제 결혼식에서 안정적으로 사용할 수 있는 MVP다.
 
 ## Walking Skeleton

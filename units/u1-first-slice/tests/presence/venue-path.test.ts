@@ -43,6 +43,7 @@ describe('garden channel paths', () => {
     expect(VENUE_SOCKET_PATH).toBe('/admin/ws/garden');
     expect(GARDEN_SOCKET_ROUTES).toEqual([
       { path: '/ws/garden', roles: ['guest'] },
+      { path: '/ws/garden/memory-walk', roles: ['guest'], room: 'memory-walk' },
       { path: '/admin/ws/garden', roles: ['venue'] },
     ]);
   });
@@ -58,6 +59,22 @@ describe('garden channel roles per path', () => {
   });
   afterEach(async () => {
     await server.close();
+  });
+
+  it('the second room requires guest credentials and keeps the venue and garden separate', async () => {
+    registerVenue(server);
+    const path = '/ws/garden/memory-walk';
+    await expectRefused(connectGarden(server, { path, cookie: null, headers: VENUE_HEADER }));
+    const venue = connectGarden(server, { path: VENUE_SOCKET_PATH, headers: VENUE_HEADER });
+    await venue.waitFor(isType('sessionReady'));
+    const walk = connectGarden(server, { path, cookie });
+    const ready = await walk.waitFor(isType('sessionReady'));
+    expect(ready.payload).toMatchObject({ self: { role: 'guest' }, snapshot: { count: 1 } });
+    expect(await venue.collect(isType('presenceJoined'), 80)).toEqual([]);
+    walk.send({ type: 'presenceSpeak', payload: { text: '산책 중이에요' } });
+    await walk.waitFor(isType('presenceBubble'));
+    expect(await venue.collect(isType('presenceBubble'), 80)).toEqual([]);
+    await Promise.all([venue.close(), walk.close()]);
   });
 
   it('lets a venue screen in on /admin/ws/garden as role venue', async () => {

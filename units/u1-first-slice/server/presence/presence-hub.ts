@@ -24,6 +24,7 @@ import {
   type ServerMessageType,
   type SessionClosedReason,
 } from '@contracts/garden-realtime';
+import { roomMap, type GardenRoom } from '@contracts/garden-rooms';
 import type { GardenState } from '@contracts/garden-state';
 import type { GuestProfile } from '@contracts/guest-identity';
 import type { PresenceSnapshot } from '@contracts/presence-read';
@@ -64,6 +65,7 @@ type SessionState = 'authorizing' | 'active' | 'closed';
 
 export interface Session {
   readonly id: number;
+  readonly room: GardenRoom;
   readonly connection: HubConnection;
   state: SessionState;
   role: ChannelRole | null;
@@ -118,9 +120,10 @@ export class PresenceHub {
   }
 
   /** A transport connection opened: it is authorizing and receives nothing yet (BR5.1). */
-  open(connection: HubConnection): Session {
+  open(connection: HubConnection, room: GardenRoom = 'garden'): Session {
     const session: Session = {
       id: this.nextSessionId++,
+      room,
       connection,
       state: 'authorizing',
       role: null,
@@ -177,7 +180,7 @@ export class PresenceHub {
       session.role = input.role;
       session.state = 'active';
     }
-    const snapshot = this.snapshot();
+    const snapshot = this.snapshot(session.room);
     this.send(session, 'sessionReady', {
       self: { role: session.role, guestId: session.guestId },
       snapshot,
@@ -186,7 +189,7 @@ export class PresenceHub {
   }
 
   private placeGuest(session: Session, profile: GuestProfile): void {
-    const entry = this.deps.map.entryPosition;
+    const entry = this.mapFor(session.room).entryPosition;
     const now = this.deps.clock.monotonicMs();
     const previous = this.guests.get(profile.guestId);
     this.guests.set(profile.guestId, {
@@ -199,8 +202,12 @@ export class PresenceHub {
       // BR5.3: close the older tab, one avatar stays, others see it move back to the arch.
       this.send(previous.session, 'sessionClosed', { reason: 'OPENED_ELSEWHERE' });
       this.end(previous.session, CLOSE_CODES.OPENED_ELSEWHERE, 'OPENED_ELSEWHERE');
-      this.broadcast('presenceMoved', { guestId: profile.guestId, position: entry }, session);
-      return;
+      if (previous.session.room === session.room) {
+        this.broadcast('presenceMoved', { guestId: profile.guestId, position: entry }, session, session.room);
+        return;
+      }
+      // Replacing a tab in a different room removes the old avatar locally.
+      this.broadcast('presenceLeft', { guestId: profile.guestId }, null, previous.session.room);
     }
     this.broadcast(
       'presenceJoined',
@@ -211,6 +218,7 @@ export class PresenceHub {
         position: entry,
       },
       session,
+      session.room,
     );
   }
 
@@ -229,7 +237,7 @@ export class PresenceHub {
       presence.mover,
       position,
       this.deps.clock.monotonicMs(),
-      this.deps.map,
+      this.mapFor(session.room),
       this.moveGuard,
     );
     if (!check.accepted) return;
@@ -239,6 +247,7 @@ export class PresenceHub {
       'presenceMoved',
       { guestId: presence.profile.guestId, position: check.position },
       session,
+      session.room,
     );
   }
 
@@ -256,7 +265,8 @@ export class PresenceHub {
     const packet = this.encode('presenceBubble', { guestId: session.guestId, text: parsed.data });
     if (!packet) return;
     for (const recipient of this.sessions) {
-      if (recipient.state === 'active' && recipient.role === 'guest') this.write(recipient, packet);
+      if (recipient.state === 'active' && recipient.role === 'guest' && recipient.room === session.room)
+        this.write(recipient, packet);
     }
   }
 
@@ -345,8 +355,12 @@ export class PresenceHub {
     for (const session of [...this.sessions]) this.end(session, 1001, 'SERVER_SHUTDOWN');
   }
 
-  private snapshot(): PresenceSnapshot {
-    const guests = [...this.guests.values()].map((g) => ({
+  private mapFor(room: GardenRoom): GardenMap {
+    return room === 'garden' ? this.deps.map : roomMap(room);
+  }
+
+  private snapshot(room?: GardenRoom): PresenceSnapshot {
+    const guests = [...this.guests.values()].filter((g) => !room || g.session.room === room).map((g) => ({
       guestId: g.profile.guestId,
       nickname: g.profile.nickname,
       avatar: g.profile.avatar,
@@ -384,16 +398,16 @@ export class PresenceHub {
     const presence = this.guests.get(session.guestId);
     if (!presence || presence.session !== session) return;
     this.guests.delete(session.guestId);
-    this.broadcast('presenceLeft', { guestId: session.guestId }, null);
+    this.broadcast('presenceLeft', { guestId: session.guestId }, null, session.room);
   }
 
   /** Writes to every active session except `except`; returns how many were written to. */
-  private broadcast(type: ServerMessageType, payload: unknown, except: Session | null): number {
+  private broadcast(type: ServerMessageType, payload: unknown, except: Session | null, room?: GardenRoom): number {
     const text = this.encode(type, payload);
     if (text === null) return 0;
     let sent = 0;
     for (const session of this.sessions) {
-      if (session === except || session.state !== 'active') continue;
+      if (session === except || session.state !== 'active' || (room && session.room !== room)) continue;
       this.write(session, text);
       sent += 1;
     }

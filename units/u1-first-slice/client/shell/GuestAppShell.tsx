@@ -37,7 +37,7 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
     ? snapshot.modeScreens.find((m) => m.mode === gardenState.mode)
     : undefined;
   const dockButtons = gardenState
-    ? snapshot.actionDockButtons.filter((b) => safeVisible(b.visibleWhen, gardenState))
+    ? snapshot.actionDockButtons.filter((b) => (!b.rooms || b.rooms.includes(snapshot.room)) && safeVisible(b.visibleWhen, gardenState))
     : [];
   const openSheetState = snapshot.openSheet;
   const openSheet = openSheetState

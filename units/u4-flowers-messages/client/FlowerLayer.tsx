@@ -165,6 +165,7 @@ export function createFlowerLayer(
       return venue ? () => NO_TAP : onTap;
     },
     detach() {
+      store.cancelChoosing();
       unsubscribe?.();
       unsubscribe = null;
       host = null;

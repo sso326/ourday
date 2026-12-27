@@ -745,3 +745,47 @@ body {
   max-height: min(280px, 43vh);
   overflow-y: auto;
 }
+
+/* The map doubles as a compact room navigator. The entry arch is also drawn in the world. */
+.od-minimap-portal {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid #fff9e7;
+  outline: 1px solid #795e44;
+  background: #c7a06e;
+}
+.od-minimap-portal-key {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #c7a06e;
+  margin-left: auto;
+}
+.od-map-portal-button,
+.od-map-gallery-button {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  min-height: 40px;
+  border-radius: 7px;
+  padding: 4px 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--od-forest-deep);
+  border: 1px solid var(--od-border);
+  background: var(--od-ivory);
+}
+.od-map-portal-button:not(:disabled):active,
+.od-map-gallery-button:active {
+  background: var(--od-paper);
+}
+.od-map-portal-button:disabled { opacity: .55; }
+.od-map-gallery-button {
+  background: var(--od-paper);
+  border-color: var(--od-forest-deep);
+}
+.od-garden[data-room='memory-walk'] .od-minimap {
+  top: calc(58px + env(safe-area-inset-top));
+}

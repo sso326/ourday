@@ -28,6 +28,13 @@
 - Consequences: the invitation landing, wedding information and garden introduction steps leave OUR DAY's screen flow; invitation content management leaves the admin journey; editorial invitation assets leave the asset plan; critique finding F1 is out of scope and F2 narrows to the moment the invitation link opens the garden.
 - Validation required: which invitation service, and whether its button text and share preview (for example the KakaoTalk thumbnail) can be customised.
 
+### D-015 — Solo development and rapid Preview delivery
+- Date: 2026-12-27
+- Status: Accepted by the Product Owner (소정)
+- Decision: 소정이 단독으로 제품·기술·에셋을 결정한다. 기존 PO/TL 공동 승인, 다른 담당자의 코드 리뷰, AI-DLC 승인/land 절차는 더 이상 병합·Preview 배포의 전제 조건이 아니다. 변경은 필요한 검증을 거쳐 main에 병합하고 Fly.io의 ourday-preview에 배포할 수 있다.
+- Guardrails: 실패한 검증은 수정하거나 명시한다. 운영 배포는 별도 결정이며 Preview 배포 권한과 분리한다. 하객 정보, 사진 비공개 접근, 관리자 인증, 시크릿 보호 및 데이터 호환성을 유지한다.
+- Supersedes: 이전 팀 협업 및 공동 승인 규칙. 과거 결정 기록은 당시 이력으로 남긴다.
+
 ## Decision record template
 ### D-XXX — Title
 - Date:

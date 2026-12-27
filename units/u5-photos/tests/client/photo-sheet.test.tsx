@@ -63,6 +63,7 @@ function createTimers() {
 function setUp(
   options: {
     state?: GardenState;
+    collectionOnly?: boolean;
     prepare?: (file: File) => Result<PreparedPhoto> | Promise<Result<PreparedPhoto>>;
     firstList?: () => Result<GuestPhotos>;
   } = {},
@@ -80,7 +81,7 @@ function setUp(
     makeUploadKey: () => `upload-key-${(keys += 1)}-abcdefghij`,
   });
   const view = (state: GardenState) => (
-    <PhotoSheet store={store} icons={ICONS} gardenState={state} close={() => undefined} />
+    <PhotoSheet store={store} icons={ICONS} gardenState={state} close={() => undefined} params={{ collectionOnly: options.collectionOnly === true }} />
   );
   const utils = render(view(options.state ?? OPEN));
   return {
@@ -98,6 +99,13 @@ const pickFile = (file: File) =>
   fireEvent.change(screen.getByTestId('upload-file'), { target: { files: [file] } });
 
 describe('PhotoSheet (G11)', () => {
+  it('the memory walk opens the approved collection without upload controls in normal mode', async () => {
+    setUp({ collectionOnly: true });
+    expect(screen.queryByTestId('upload-pick')).toBeNull();
+    expect(screen.getByText('하객 사진 모아보기')).toBeTruthy();
+    await screen.findByTestId('photos-empty');
+  });
+
   it('"사진 고르기" cannot be pressed before consent, and can after (AC5.1.1)', () => {
     setUp();
     expect(isDisabled('upload-pick')).toBe(true);

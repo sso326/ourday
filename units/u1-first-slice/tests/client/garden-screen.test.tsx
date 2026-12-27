@@ -80,6 +80,7 @@ const closed = (reason: string) => ({
 
 function setup(firstVisit = true) {
   const sockets: FakeSocket[] = [];
+  const urls: string[] = [];
   const reload = vi.fn();
   const slots = createSlotRegistry();
   const viewport = fakeViewport();
@@ -93,8 +94,8 @@ function setup(firstVisit = true) {
       onGardenState={vi.fn()}
       viewportFactory={viewport.factory}
       connectionOptions={{
-        url: 'ws://127.0.0.1/ws/garden',
-        createSocket: () => {
+        createSocket: (url) => {
+          urls.push(url);
           const s = new FakeSocket();
           sockets.push(s);
           return s;
@@ -107,6 +108,7 @@ function setup(firstVisit = true) {
   );
   return {
     sockets,
+    urls,
     reload,
     slots,
     viewport,
@@ -115,6 +117,23 @@ function setup(firstVisit = true) {
 }
 
 describe('GardenScreen (G4)', () => {
+  it('travels through the arch to the second map and back with one guest session', async () => {
+    const { socket, urls, slots } = setup();
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => { socket().open(); socket().receive(ready(1)); });
+    const enter = await screen.findByRole('button', { name: '추억 산책로 입장' });
+    await waitFor(() => expect((enter as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(enter);
+    await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden\/memory-walk$/));
+    expect(slots.getSnapshot().room).toBe('memory-walk');
+    act(() => { socket().open(); socket().receive(ready(2)); });
+    const back = await screen.findByRole('button', { name: '축하의 정원 입장' });
+    await waitFor(() => expect((back as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(back);
+    await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden$/));
+    expect(slots.getSnapshot().room).toBe('garden');
+  });
+
   it('redraws others from sessionReady (without me) and drops older moves (BR5.8)', async () => {
     const { socket, viewport } = setup();
     await waitFor(() => expect(socket()).toBeDefined());
