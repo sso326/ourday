@@ -220,9 +220,7 @@ export function EntryScreen({
               >
                 <span className="od-preset-art"><ChoiceAvatar parts={p.parts} approved={new Set(boot.avatars.approvedAssetIds)} /></span>
                 <span className="od-preset-label">
-                  {p.labelKo.split(' · ').slice(0, 1).map((part) => (
-                    <span key={part}>{part}</span>
-                  ))}
+                  {p.labelKo.includes('은발') ? '은발 커트' : p.labelKo.split(' · ')[0]}
                 </span>
                 {selected && <span className="od-preset-mark">{COPY.selectedMark}</span>}
               </button>
