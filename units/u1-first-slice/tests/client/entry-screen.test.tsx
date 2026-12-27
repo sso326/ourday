@@ -138,7 +138,11 @@ describe('EntryScreen (G1)', () => {
   it('customizing changes one slot, summarises it in words, and resets to the preset', async () => {
     const { user } = setup(vi.fn());
     await user.click(screen.getByTestId('customize-button'));
+    const skin = screen.getByTestId('option-preview-skin-1');
+    expect(skin.querySelector('img[src$="body-skin-1.png"]')).not.toBeNull();
+    expect(screen.getByTestId('option-preview-skin-2').querySelector('img[src$="body-skin-2.png"]')).not.toBeNull();
     await user.click(screen.getByTestId('customize-tab-hair'));
+    expect(screen.getByTestId('option-preview-hair-silver').querySelector('img[src$="silver-front.png"]')).not.toBeNull();
     await user.click(screen.getByTestId('option-hair-silver'));
     expect(screen.getByTestId('look-summary').textContent).toContain('은발');
     await user.click(screen.getByTestId('reset-look'));

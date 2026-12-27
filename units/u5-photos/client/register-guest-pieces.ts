@@ -70,6 +70,7 @@ export function registerU5GuestPieces(
         labelWhen: (gardenState) =>
           gardenState.mode === 'memory' ? COPY.dockLabelMemory : COPY.dockLabel,
         opensSheet: SHEET_ID,
+        rooms: ['garden'],
         visibleWhen: () => true,
       }),
     () => slots.registerSheet({ id: SHEET_ID, title: COPY.sheetTitle, component: PhotoSheetPiece }),

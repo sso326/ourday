@@ -30,6 +30,8 @@ export interface GardenViewportOptions {
   /** 'guest' when left out. */
   readonly variant?: GardenVariant;
   readonly room?: GardenRoom;
+  readonly initialPosition?: Position;
+  readonly onPortal?: () => void;
   /** The own avatar; null on the venue screen, which has none. */
   readonly self: GuestProfile | null;
   readonly approvedAssetIds: readonly string[];

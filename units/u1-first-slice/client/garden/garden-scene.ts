@@ -26,7 +26,7 @@ import {
 import type { GardenMarkKind } from '@contracts/guest-app-slots';
 import type { AvatarConfig } from '@contracts/guest-identity';
 import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
-import { roomMap, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage } from '../avatar/compose';
 import {
@@ -233,7 +233,7 @@ class GardenScene {
     if (this.variant === 'guest') this.drawRoomSigns();
     this.self =
       behaviour.drawsSelf && options.self
-        ? this.makeActor(options.self.nickname, options.self.avatar, this.map.entryPosition)
+        ? this.makeActor(options.self.nickname, options.self.avatar, options.initialPosition ?? this.map.entryPosition)
         : null;
     const camera = phaser.cameras.main;
     camera.setZoom(this.zoom);
@@ -383,8 +383,25 @@ class GardenScene {
   }
 
   private drawRoomSigns(): void {
-    const { x, y } = this.map.entryPosition;
-    this.phaser.add.text(x, y + 11, ROOM_LABELS[otherRoom(this.room)] + ' ↔', {
+    const { x, y } = roomPortal(this.room);
+    if (this.room === 'garden') {
+      const entry = this.map.entryPosition;
+      this.phaser.add.text(entry.x, entry.y - 78, ROOM_LABELS.garden, {
+        fontFamily: NAME_FONT, fontSize: '10px', color: '#3e5440', backgroundColor: '#fffcf6',
+        padding: { x: 5, y: 2 }, resolution: this.textResolution(),
+      }).setOrigin(0.5, 0).setDepth(LAYER_LABEL_DEPTH);
+      // A separate rose-trimmed gate spans only the existing east path.
+      const gate = this.phaser.add.graphics().setDepth(y + 12);
+      gate.fillStyle(0x89694f).fillRect(x - 37, y - 45, 7, 54).fillRect(x + 30, y - 45, 7, 54);
+      gate.fillStyle(0xd8c2a2).fillRect(x - 35, y - 44, 3, 49).fillRect(x + 31, y - 44, 3, 49);
+      gate.lineStyle(7, 0x89694f).strokeEllipse(x, y - 45, 68, 24);
+      gate.lineStyle(3, 0xd8c2a2).strokeEllipse(x, y - 46, 68, 24);
+      for (const dx of [-32, -20, 20, 32]) {
+        gate.fillStyle(0x718f61).fillCircle(x + dx, y - 49, 5);
+        gate.fillStyle(0xd69aa6).fillCircle(x + dx, y - 52, 4);
+      }
+    }
+    this.phaser.add.text(x, y - (this.room === 'garden' ? 70 : 78), ROOM_LABELS[otherRoom(this.room)] + ' ↔', {
       fontFamily: NAME_FONT, fontSize: '9px', color: '#3e5440', backgroundColor: '#fffcf6',
       padding: { x: 4, y: 2 }, resolution: this.textResolution(),
     }).setOrigin(0.5, 0).setDepth(LAYER_LABEL_DEPTH);
@@ -401,7 +418,7 @@ class GardenScene {
         frame.fillStyle(0xb2c4a2).fillRect(fx + 3, gy - 29, 8, 5);
       }
       frame.fillStyle(0x97765e).fillRect(gx - 25, gy - 12, 3, 8).fillRect(gx + 22, gy - 12, 3, 8);
-      this.phaser.add.text(gx, gy - 47, '하객 사진 전시', {
+      this.phaser.add.text(gx, gy - 47, '추억 앨범 · 눌러서 보기', {
         fontFamily: NAME_FONT, fontSize: '9px', color: '#3e5440', backgroundColor: '#fffcf6',
         padding: { x: 4, y: 2 }, resolution: this.textResolution(),
       }).setOrigin(0.5, 1).setDepth(LAYER_LABEL_DEPTH);
@@ -507,6 +524,12 @@ class GardenScene {
     if (!this.tapped) {
       this.tapped = true;
       this.options.onFirstTap();
+    }
+    const portal = roomPortal(this.room);
+    if (this.options.onPortal && Math.abs(worldX - portal.x) <= 38 &&
+      worldY >= portal.y - 82 && worldY <= portal.y + 12) {
+      this.options.onPortal();
+      return;
     }
     if (this.room === 'memory-walk' && this.options.onGallery &&
       Math.abs(worldX - MEMORY_GALLERY_POINT.x) <= 32 &&
@@ -719,7 +742,8 @@ class GardenScene {
   resetSelf(): void {
     this.path = [];
     if (!this.self) return;
-    this.self.container.setPosition(this.map.entryPosition.x, this.map.entryPosition.y);
+    const position = this.options.initialPosition ?? this.map.entryPosition;
+    this.self.container.setPosition(position.x, position.y);
     this.updateShadow(this.self);
   }
 

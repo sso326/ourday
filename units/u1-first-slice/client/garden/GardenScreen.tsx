@@ -25,7 +25,7 @@
  * /admin/ws/garden. Other guests, C4 layers and realtime subscriptions work as for guests.
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { roomMap, otherRoom, roomPortal, nearRoomPortal, MEMORY_WALK_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryGallery, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import type { GardenState } from '@contracts/garden-state';
 import type { StatusChipState } from '@contracts/guest-app-slots';
 import type { GuestProfile } from '@contracts/guest-identity';
@@ -125,6 +125,8 @@ export function GardenScreen({
   const readyCount = useRef(0);
   const [bubbleConnected, setBubbleConnected] = useState(false);
   const [room, setRoom] = useState<GardenRoom>('garden');
+  const [returning, setReturning] = useState(false);
+  const initialPosition = returning && room === 'garden' ? roomPortal('garden') : roomMap(room).entryPosition;
   const [mapPosition, setMapPosition] = useState(roomMap('garden').entryPosition);
   const [roomViewReady, setRoomViewReady] = useState(false);
   const portalNear = nearRoomPortal(room, mapPosition);
@@ -141,9 +143,12 @@ export function GardenScreen({
     setBubbleConnected(false);
     setRoomViewReady(false);
     setShowHint(false);
-    setMapPosition(roomMap(destination).entryPosition);
+    setReturning(destination === 'garden');
+    setMapPosition(destination === 'garden' ? roomPortal('garden') : roomMap(destination).entryPosition);
     setRoom(destination);
   };
+  const portalAction = useRef(travel);
+  portalAction.current = travel;
   const sendBubble = useRef<(text: string) => void>(() => undefined);
   const gardenLayers = useSyncExternalStore(
     slots.subscribe,
@@ -226,7 +231,7 @@ export function GardenScreen({
       if (event.type === 'ready') {
         if (opened) {
           viewport.current?.resetSelf();
-          setMapPosition(roomMap(room).entryPosition);
+          setMapPosition(initialPosition);
         }
         opened = true;
         setBubbleConnected(!venue);
@@ -249,7 +254,8 @@ export function GardenScreen({
       connection = connectGarden(
         handlerFor(connectionId),
         venue ? { path: VENUE_SOCKET_PATH, ...connectionOptions } :
-          room === 'memory-walk' ? { ...connectionOptions, path: MEMORY_WALK_SOCKET_PATH } : connectionOptions,
+          room === 'memory-walk' ? { ...connectionOptions, path: MEMORY_WALK_SOCKET_PATH } :
+          returning ? { ...connectionOptions, path: GARDEN_RETURN_SOCKET_PATH } : connectionOptions,
       );
     };
     reconnectNow.current = () => {
@@ -263,6 +269,7 @@ export function GardenScreen({
         if (!opened && !cancelled) {
           if (room === 'memory-walk') {
             slots.setRoom('garden');
+            setReturning(false);
             setMapPosition(roomMap('garden').entryPosition);
             setRoom('garden');
           } else onLoadFailed();
@@ -275,6 +282,8 @@ export function GardenScreen({
       viewportFactory(element, {
         variant,
         room,
+        initialPosition,
+        onPortal: () => portalAction.current(),
         self: venue ? null : self,
         approvedAssetIds: boot.avatars.approvedAssetIds,
         assets: boot.assets,
@@ -294,7 +303,7 @@ export function GardenScreen({
           }
           if (attempt > 0) {
             view.resetSelf();
-            setMapPosition(roomMap(room).entryPosition);
+            setMapPosition(initialPosition);
           }
           viewport.current = view;
           if (room === 'garden') detachLayers = attachGardenLayers(view, slots.getSnapshot().gardenLayers);
@@ -307,6 +316,7 @@ export function GardenScreen({
           if (cancelled) return;
           if (room === 'memory-walk') {
             slots.setRoom('garden');
+            setReturning(false);
             setMapPosition(roomMap('garden').entryPosition);
             setRoom('garden');
             return;
@@ -328,7 +338,7 @@ export function GardenScreen({
       viewport.current = null;
     };
     // Reconnect only on purpose ("여기서 다시 열기", G7 retry); props are fixed for the page's life.
-  }, [attempt, openedElsewhere, gardenFull, room]);
+  }, [attempt, openedElsewhere, gardenFull, room, returning]);
 
   const ReconnectView = reconnectRef.current?.View;
   // Overlays need a garden state; until one is known (no boot state yet) they wait.
@@ -364,10 +374,14 @@ export function GardenScreen({
             position={mapPosition}
             room={room}
             onPortal={canTravel ? travel : undefined}
-            portalLabel={portalNear ? `${ROOM_LABELS[destination]} 입장` : '출입구로 이동'}
-            onGallery={room === 'memory-walk' && slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos')
-              ? () => slots.openSheet('photos', { collectionOnly: true }) : undefined}
+            portalLabel={portalNear ? (room === 'garden' ? '추억 산책로 입장' : '웨딩정원으로 돌아가기') : (room === 'garden' ? '산책로 입구로 이동' : '정원 입구로 이동')}
+            hasGallery={room === 'memory-walk' && slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos')}
           />
+          {room === 'memory-walk' && nearMemoryGallery(mapPosition) && slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos') && (
+            <button type="button" className="od-gallery-interaction" onClick={() => slots.openSheet('photos', { collectionOnly: true })}>
+              추억 앨범 보기
+            </button>
+          )}
           <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} />
         </>
       )}

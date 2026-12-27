@@ -4,7 +4,7 @@
  */
 export const COPY = {
   welcomeTitleLines: ['두 사람의 정원에', '오신 걸 환영해요'],
-  gardenName: '두 사람의 정원',
+  gardenName: '웨딩정원',
   preparing: '정원 준비 중이에요',
   preparingDetail: '하객 모습을 아직 준비하고 있어요. 조금 뒤에 다시 와 주세요.',
   presetGroup: '모습 고르기',
