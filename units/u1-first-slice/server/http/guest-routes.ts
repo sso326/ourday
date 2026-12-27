@@ -6,8 +6,11 @@
  */
 import type { FastifyError, FastifyInstance, FastifyReply } from 'fastify';
 import type { GardenState, GardenStateReader, WeddingInfo } from '@contracts/garden-state';
-import type { GuestIdentityApi, GuestProfile } from '@contracts/guest-identity';
+import { AVATAR_UPDATE_PATH, type GuestIdentityApi, type GuestProfile } from '@contracts/guest-identity';
 import type { AvatarAvailability } from '../../domain/avatar-catalog';
+import { validateAvatar } from '../../domain/avatar-validation';
+import type { GuestRepository } from '../identity/guest-repository';
+import { toProfile } from '../identity/guest-record';
 import { GUEST_COOKIE_NAME, readCookie } from '../identity/guest-identity';
 import type { RegistrationService } from '../identity/registration-service';
 import { errorFields, type ServerLogger } from '../logger';
@@ -123,6 +126,9 @@ function noStore(reply: FastifyReply): FastifyReply {
 export interface GuestRoutesDeps {
   readonly identity: GuestIdentityApi;
   readonly registration: RegistrationService;
+  readonly guests: GuestRepository;
+  readonly isAllowedOrigin: (origin: string | undefined) => boolean;
+  readonly onAvatarUpdated: (guest: GuestProfile) => void;
   readonly gardenState: GardenStateReader;
   readonly weddingInfo: UnavailableWeddingInfo;
   readonly availability: AvatarAvailability;
@@ -188,6 +194,26 @@ export async function registerGuestRoutes(
       return noStore(reply)
         .type('text/html; charset=utf-8')
         .send(renderPage(deps.pageTemplate, boot));
+    });
+
+    scope.patch(AVATAR_UPDATE_PATH, { bodyLimit: REGISTER_BODY_LIMIT }, async (request, reply) => {
+      noStore(reply);
+      const origin = typeof request.headers.origin === 'string' ? request.headers.origin : undefined;
+      if (!deps.isAllowedOrigin(origin)) {
+        return reply.status(403).send({ error: { code: 'FORBIDDEN_ORIGIN', retryable: false } });
+      }
+      const identity = await deps.identity.getGuestFromRequest({ headers: request.headers });
+      if (!identity.ok) {
+        return reply.status(identity.error.code === 'INTERNAL' ? 500 : 401).send({ error: identity.error });
+      }
+      const avatar = validateAvatar(request.body, deps.availability);
+      if (!avatar.ok) return reply.status(STATUS_BY_CODE[avatar.error.code] ?? 400).send({ error: avatar.error });
+      // An edit can only target the authenticated guest; never trust a guestId from the browser.
+      const updated = await deps.guests.updateAvatar(identity.value.guestId, avatar.value.avatar);
+      if (!updated) return reply.status(401).send({ error: { code: 'NOT_FOUND', retryable: false } });
+      const guest = toProfile(updated);
+      deps.onAvatarUpdated(guest);
+      return reply.send({ guest, adjustedSlots: avatar.value.adjustedSlots });
     });
 
     scope.post(REGISTER_PATH, { bodyLimit: REGISTER_BODY_LIMIT }, async (request, reply) => {

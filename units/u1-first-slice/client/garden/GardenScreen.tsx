@@ -25,10 +25,10 @@
  * /admin/ws/garden. Other guests, C4 layers and realtime subscriptions work as for guests.
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryGallery, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryGallery, nearMemoryPoint, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import type { GardenState } from '@contracts/garden-state';
 import type { StatusChipState } from '@contracts/guest-app-slots';
-import type { GuestProfile } from '@contracts/guest-identity';
+import type { AvatarConfig, GuestProfile } from '@contracts/guest-identity';
 import type { Boot } from '../boot';
 import { COPY } from '../copy';
 import {
@@ -88,6 +88,7 @@ export interface GardenScreenProps {
   readonly firstVisit: boolean;
   readonly adjustedSlots: readonly string[];
   readonly slots: SlotRegistry;
+  readonly onSelfAvatarChanged?: (avatar: AvatarConfig) => void;
   readonly onGardenState: (update: (current: GardenState | null) => GardenState | null) => void;
   readonly viewportFactory?: GardenViewportFactory;
   readonly connectionOptions?: ConnectionOptions;
@@ -107,6 +108,7 @@ export function GardenScreen({
   adjustedSlots,
   slots,
   onGardenState,
+  onSelfAvatarChanged,
   viewportFactory = loadPhaserViewport,
   connectionOptions,
   reload = () => window.location.assign(variant === 'venue' ? '/admin/venue' : '/garden'),
@@ -129,6 +131,20 @@ export function GardenScreen({
   const initialPosition = returning && room === 'garden' ? roomPortal('garden') : roomMap(room).entryPosition;
   const [mapPosition, setMapPosition] = useState(roomMap('garden').entryPosition);
   const [roomViewReady, setRoomViewReady] = useState(false);
+  const [wishNotice, setWishNotice] = useState(0);
+  const wishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showWish = () => {
+    if (wishTimer.current !== null) clearTimeout(wishTimer.current);
+    setWishNotice((n) => n + 1);
+    wishTimer.current = setTimeout(() => setWishNotice(0), 2500);
+  };
+  useEffect(() => () => { if (wishTimer.current !== null) clearTimeout(wishTimer.current); }, []);
+  const hasGallery = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos');
+  const hasLetters = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'flower-browse');
+  const openGallery = () => slots.openSheet('photos', { albumView: true });
+  const openLetters = () => slots.openSheet('flower-browse', { messagesOnly: true });
+  const nearLetters = nearMemoryPoint(mapPosition, MEMORY_LETTERS_POINT);
+  const nearFountain = nearMemoryPoint(mapPosition, MEMORY_FOUNTAIN_POINT);
   const portalNear = nearRoomPortal(room, mapPosition);
   const destination = otherRoom(room);
   const canTravel = bubbleConnected && roomViewReady;
@@ -140,6 +156,7 @@ export function GardenScreen({
       return;
     }
     slots.setRoom(destination);
+    setWishNotice(0);
     setBubbleConnected(false);
     setRoomViewReady(false);
     setShowHint(false);
@@ -190,6 +207,11 @@ export function GardenScreen({
         // Catch-up after (re)connecting: redraw others from the snapshot (C3, U2 BR7.4).
         remote.reset(event.snapshot, event.seq);
         view.showGuests(remote.list());
+        const own = event.snapshot.guests.find((guest) => guest.guestId === selfId);
+        if (own) {
+          view.updateAvatar?.(own.guestId, own.avatar);
+          onSelfAvatarChanged?.(own.avatar);
+        }
         return;
       }
       if (event.type !== 'message') return;
@@ -197,6 +219,14 @@ export function GardenScreen({
       if (m.type === 'presenceJoined') {
         const change = remote.joined(m.payload, m.seq);
         if (change.type === 'joined') view.addGuest(change.guest);
+      } else if (m.type === 'presenceAvatarChanged') {
+        const { guestId, avatar } = m.payload;
+        if (guestId === selfId) {
+          view.updateAvatar?.(guestId, avatar);
+          onSelfAvatarChanged?.(avatar);
+        } else if (remote.avatarChanged(guestId, avatar, m.seq)) {
+          view.updateAvatar?.(guestId, avatar);
+        }
       } else if (m.type === 'presenceMoved') {
         const change = remote.moved(m.payload.guestId, m.payload.position, m.seq);
         if (change.type === 'moved') view.moveGuest(change.guestId, change.position);
@@ -293,8 +323,9 @@ export function GardenScreen({
           if (!cancelled) setMapPosition(position);
         },
         onFirstTap: () => setShowHint(false),
-        ...(room === 'memory-walk' && slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos')
-          ? { onGallery: () => { slots.openSheet('photos', { collectionOnly: true }); } } : {}),
+        ...(room === 'memory-walk' && hasGallery ? { onGallery: openGallery } : {}),
+        ...(room === 'memory-walk' && hasLetters ? { onLetters: openLetters } : {}),
+        ...(room === 'memory-walk' ? { onWish: showWish } : {}),
       })
         .then((view) => {
           if (cancelled) {
@@ -375,14 +406,18 @@ export function GardenScreen({
             room={room}
             onPortal={canTravel ? travel : undefined}
             portalLabel={portalNear ? (room === 'garden' ? '추억 산책로 입장' : '웨딩정원으로 돌아가기') : (room === 'garden' ? '산책로 입구로 이동' : '정원 입구로 이동')}
-            hasGallery={room === 'memory-walk' && slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos')}
+            hasGallery={room === 'memory-walk' && hasGallery}
+            hasLetters={room === 'memory-walk' && hasLetters}
           />
-          {room === 'memory-walk' && nearMemoryGallery(mapPosition) && slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos') && (
-            <button type="button" className="od-gallery-interaction" onClick={() => slots.openSheet('photos', { collectionOnly: true })}>
-              추억 앨범 보기
-            </button>
+          {room === 'memory-walk' && (
+            <>
+              {hasGallery && nearMemoryGallery(mapPosition) && <button type="button" className="od-gallery-interaction" onClick={openGallery}>추억 앨범 보기</button>}
+              {hasLetters && nearLetters && <button type="button" className="od-gallery-interaction" onClick={openLetters}>축하 편지 읽기</button>}
+              {nearFountain && <button type="button" className="od-gallery-interaction" onClick={() => viewport.current?.wish?.()}>소원 빌기</button>}
+              {wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
+            </>
           )}
-          <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} />
+          <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} />
         </>
       )}
       {overlayState && room === 'garden' &&

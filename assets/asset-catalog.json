@@ -801,13 +801,13 @@
         "reaction",
         "sprite"
       ],
-      "notes": "Draft for garden emoji and speech bubble. Maps to 💗 🎉 👏 🌷 😊 💐 in that order; Unicode remains the accessible text/fallback.",
-      "status": "draft",
+      "notes": "Original pixel art from batch 06; integrated into guest album and reactions.",
+      "status": "approved",
       "format": "png",
       "source": "AI-generated",
       "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
-      "usage": []
+      "usage": ["guest-ui"]
     },
     {
       "id": "UI-003",
@@ -850,13 +850,13 @@
         "empty-state",
         "album"
       ],
-      "notes": "Draft for empty photo gallery and memory album. Decorative; retain real empty-state copy and action.",
-      "status": "draft",
+      "notes": "Original pixel art from batch 06; integrated into guest album and reactions.",
+      "status": "approved",
       "format": "png",
       "source": "AI-generated",
       "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
-      "usage": []
+      "usage": ["guest-ui"]
     },
     {
       "id": "MEM-003",
@@ -904,6 +904,102 @@
         "guest-flower"
       ],
       "notes": "Preview activation requested by Product Owner on 2026-12-27. 12 selectable styles; INT-001 fallback if this sheet is unavailable. The old location-derived appearance remains stable for legacy records."
+    },
+    {
+      "id": "GAR-011",
+      "name": "Memory walk album stand",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/memory-walk/album-stand.png",
+      "dimensions": {
+        "width": 80,
+        "height": 64,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "memory-walk"
+      ],
+      "notes": "Original prop placed on existing map without changing the flower coordinates or collision map.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT, original procedural pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "memory-walk"
+      ]
+    },
+    {
+      "id": "GAR-012",
+      "name": "Memory walk congratulation mailbox",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/memory-walk/letter-box.png",
+      "dimensions": {
+        "width": 48,
+        "height": 56,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "memory-walk"
+      ],
+      "notes": "Original prop placed on existing map without changing the flower coordinates or collision map.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT, original procedural pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "memory-walk"
+      ]
+    },
+    {
+      "id": "GAR-013",
+      "name": "Memory walk wishing fountain",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/memory-walk/wishing-fountain.png",
+      "dimensions": {
+        "width": 80,
+        "height": 60,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "memory-walk"
+      ],
+      "notes": "Original prop placed on existing map without changing the flower coordinates or collision map.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT, original procedural pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "memory-walk"
+      ]
+    },
+    {
+      "id": "GAR-014",
+      "name": "Rose pergola walk gate",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/memory-walk/walk-gate.png",
+      "dimensions": {
+        "width": 96,
+        "height": 84,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "memory-walk"
+      ],
+      "notes": "Original prop placed on existing map without changing the flower coordinates or collision map.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT, original procedural pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "memory-walk"
+      ]
     }
   ]
 }

@@ -13,7 +13,7 @@
  */
 import { useCallback, useState, type ComponentType, type ReactNode } from 'react';
 import type { GardenState, WeddingInfo } from '@contracts/garden-state';
-import type { GuestProfile } from '@contracts/guest-identity';
+import type { AvatarConfig, GuestProfile } from '@contracts/guest-identity';
 import type { Boot } from './boot';
 import { ArchEntryScene } from './entry/ArchEntryScene';
 import { lookSummary } from './entry/AvatarCustomizeSheet';
@@ -104,6 +104,11 @@ export function GuestApp({
   const onEntered = useCallback((guest: GuestProfile, adjustedSlots: readonly string[]) => {
     setEntered({ guest, firstVisit: true, adjustedSlots });
   }, []);
+  const onSelfAvatarChanged = useCallback((avatar: AvatarConfig) => {
+    setEntered((current) => current && JSON.stringify(current.guest.avatar) !== JSON.stringify(avatar)
+      ? { ...current, guest: { ...current.guest, avatar } }
+      : current);
+  }, []);
   const onLoadFailed = useCallback(() => setLoadFailed(true), []);
   const {
     LoadFailedScreen,
@@ -169,6 +174,7 @@ export function GuestApp({
         adjustedSlots={entered.adjustedSlots}
         slots={slots}
         onGardenState={setGardenState}
+        onSelfAvatarChanged={onSelfAvatarChanged}
         gardenState={gardenState}
         {...(extensions.garden ? { extensions: extensions.garden } : {})}
         {...(LoadFailedScreen ? { onLoadFailed } : {})}

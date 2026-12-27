@@ -4,7 +4,7 @@
  * Lines marked Proposed there are Proposed here too.
  */
 export const COPY = {
-  dockLabel: '사진',
+  dockLabel: '사진 올리기',
   /** The dock button in Memory Garden, where the sheet only shows photos (U7 BR2.2). */
   dockLabelMemory: '사진 보기',
   sheetTitle: '사진',
@@ -22,7 +22,7 @@ export const COPY = {
   consentHint: '두 사람이 확인한 뒤 정원에 보여요',
   consentNeeded: '동의해 주시면 올릴 수 있어요',
   pick: '사진 고르기',
-  uploadsClosed: '지금은 사진을 받지 않습니다',
+  uploadsClosed: '지금은 사진 올리기가 잠시 닫혀 있어요',
 
   preparing: '사진을 준비하고 있어요',
   progress: (percent: number) => `${percent}%`,

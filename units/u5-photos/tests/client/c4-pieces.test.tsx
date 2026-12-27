@@ -29,7 +29,7 @@ describe('C4 pieces registered by U5', () => {
     expect(result.ok).toBe(true);
     expect(slots.dockButtons.map((b) => b.id)).toEqual(['photos']);
     expect(slots.sheets.map((s) => s.id)).toEqual(['photos']);
-    expect(slots.dockButtons[0]).toMatchObject({ label: '사진', opensSheet: 'photos' });
+    expect(slots.dockButtons[0]).toMatchObject({ label: '사진 올리기', opensSheet: 'photos' });
   });
 
   it('passes no icon (no photo icon is approved yet) and comes after the U4 flower button', () => {
@@ -57,8 +57,8 @@ describe('C4 pieces registered by U5', () => {
     expect(slots.sheets).toHaveLength(1);
   });
 
-  it('asks for no asset other than UI-001 status icons', () => {
+  it('uses approved status icons and decorative empty-album art', () => {
     const { slots } = register();
-    expect(slots.assetCalls.every((c) => c.id === 'UI-001')).toBe(true);
+    expect(slots.assetCalls.every((c) => ['UI-001', 'UI-004'].includes(c.id))).toBe(true);
   });
 });

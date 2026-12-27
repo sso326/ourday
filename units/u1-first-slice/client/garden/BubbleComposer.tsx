@@ -5,15 +5,17 @@ import {
   bubbleTextSchema,
 } from '@contracts/garden-realtime';
 
-const REACTIONS = ['💗', '🎉', '👏', '🌷', '😊', '💐'];
+import { GARDEN_REACTIONS } from './reaction-art';
 const GREETINGS = ['결혼 축하해요!', '두 분 행복하세요!', '반가워요!'];
 
 export function BubbleComposer({
   connected,
   send,
+  reactionUrl,
 }: {
   connected: boolean;
   send: (text: string) => void;
+  reactionUrl?: (file: string) => string | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -55,14 +57,14 @@ export function BubbleComposer({
             </button>
           </div>
           <div className="od-bubble-reactions">
-            {REACTIONS.map((emoji) => (
+            {GARDEN_REACTIONS.map(([emoji, file]) => (
               <button
                 type="button"
                 key={emoji}
                 onClick={() => choose(emoji)}
                 aria-label={`이모지 ${emoji}`}
               >
-                {emoji}
+                {reactionUrl?.(file) ? <img src={reactionUrl(file)} width={28} height={28} alt="" className="od-pixel" /> : emoji}
               </button>
             ))}
           </div>

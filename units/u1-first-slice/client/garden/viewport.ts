@@ -10,7 +10,7 @@ import type { Tile } from '@contracts/garden-map';
 import type { GardenRoom } from '@contracts/garden-rooms';
 import type { Position } from '@contracts/garden-realtime';
 import type { GardenTapResult } from '@contracts/guest-app-slots';
-import type { GuestProfile } from '@contracts/guest-identity';
+import type { AvatarConfig, GuestProfile } from '@contracts/guest-identity';
 import type { BootAsset } from '../boot';
 import type { LayerHostHandle } from './layer-host';
 import type { RemoteGuest } from './remote-guests';
@@ -42,6 +42,8 @@ export interface GardenViewportOptions {
   readonly onFirstTap: () => void;
   /** Open the approved guest gallery from the in-world display. */
   readonly onGallery?: () => void;
+  readonly onLetters?: () => void;
+  readonly onWish?: () => void;
 }
 
 export type TapInterceptor = (tile: Tile) => GardenTapResult;
@@ -59,9 +61,11 @@ export interface GardenViewport {
   moveGuest(guestId: string, position: Position): void;
   removeGuest(guestId: string): void;
   showBubble?(guestId: string, text: string): void;
+  updateAvatar?(guestId: string, avatar: AvatarConfig): void;
   /** Back to the arch (rejoin after OPENED_ELSEWHERE). Does nothing without an own avatar. */
   resetSelf(): void;
   walkTo?(position: Position): void;
+  wish?(): void;
   destroy(): void;
   /**
    * C4 garden layers. The Phaser view always has it; a test fake may leave it out,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GARDEN_ROOMS, roomMap, roomPortal, MEMORY_GALLERY_POINT, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { GARDEN_ROOMS, roomMap, roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
 
 const TILE_COLORS: Readonly<Record<string, string>> = {
@@ -23,12 +23,13 @@ const MAP_TILES = Object.fromEntries(GARDEN_ROOMS.map((room) => [
 ]));
 
 /** Read-only overview from the same collision map used by the garden. */
-export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel, hasGallery }: {
+export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel, hasGallery, hasLetters }: {
   position: Position;
   room?: GardenRoom;
   onPortal?: (() => void) | undefined;
   portalLabel?: string;
   hasGallery?: boolean;
+  hasLetters?: boolean;
 }) {
   const [expanded, setExpanded] = useState(true);
   const portal = roomPortal(room);
@@ -60,6 +61,8 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
             {hasGallery && <span className="od-minimap-gallery" style={{
               left: `${MEMORY_GALLERY_POINT.x / WORLD_WIDTH * 100}%`, top: `${MEMORY_GALLERY_POINT.y / WORLD_HEIGHT * 100}%`,
             }} />}
+            {hasLetters && <span className="od-minimap-gallery od-minimap-letter" style={{ left: `${MEMORY_LETTERS_POINT.x / WORLD_WIDTH * 100}%`, top: `${MEMORY_LETTERS_POINT.y / WORLD_HEIGHT * 100}%` }} />}
+            {room === 'memory-walk' && <span className="od-minimap-gallery od-minimap-fountain" style={{ left: `${MEMORY_FOUNTAIN_POINT.x / WORLD_WIDTH * 100}%`, top: `${MEMORY_FOUNTAIN_POINT.y / WORLD_HEIGHT * 100}%` }} />}
             <span
               className="od-minimap-marker"
               data-testid="minimap-marker"
@@ -67,7 +70,7 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
             />
           </div>
           <div className="od-minimap-legend">
-            <span className="od-minimap-key" /> 내 위치 {onPortal && <><span className="od-minimap-portal-key" /> 출입구</>}{hasGallery && <><span className="od-minimap-gallery-key" /> 앨범</>}
+            <span className="od-minimap-key" /> 내 위치 {onPortal && <><span className="od-minimap-portal-key" /> 출입구</>}{hasGallery && <><span className="od-minimap-gallery-key" /> 앨범</>}{hasLetters && <><span className="od-minimap-gallery-key od-minimap-letter" /> 편지</>}{room === 'memory-walk' && <><span className="od-minimap-gallery-key od-minimap-fountain" /> 분수</>}
           </div>
         </div>
       )}

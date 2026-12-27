@@ -87,6 +87,7 @@ export const payloadSchemas = {
     avatar: avatarConfigSchema,
     position: positionSchema,
   }),
+  presenceAvatarChanged: z.object({ guestId: guestIdSchema, avatar: avatarConfigSchema }),
   presenceMoved: z.object({ guestId: guestIdSchema, position: positionSchema }),
   presenceLeft: z.object({ guestId: guestIdSchema }),
   /**
@@ -158,6 +159,7 @@ function envelopeFor<T extends GardenMessageType>(type: T) {
 export const serverMessageSchema = z.discriminatedUnion('type', [
   envelopeFor('presenceJoined'),
   envelopeFor('presenceMoved'),
+  envelopeFor('presenceAvatarChanged'),
   envelopeFor('presenceBubble'),
   envelopeFor('presenceLeft'),
   envelopeFor('flowerPlanted'),

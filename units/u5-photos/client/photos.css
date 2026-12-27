@@ -215,3 +215,7 @@
   min-height: 0;
   flex-shrink: 1;
 }
+
+.u5-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.u5-empty p { margin: 0; }
+.u5-empty img { image-rendering: pixelated; }

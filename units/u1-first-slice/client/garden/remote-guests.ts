@@ -48,6 +48,13 @@ export class RemoteGuests {
     return { type: 'joined', guest: entry };
   }
 
+  avatarChanged(guestId: string, avatar: AvatarConfig, seq: number): boolean {
+    const current = this.guests.get(guestId);
+    if (!current || seq <= current.seq) return false;
+    this.guests.set(guestId, { ...current, avatar, seq });
+    return true;
+  }
+
   moved(guestId: string, position: Position, seq: number): RemoteChange {
     const current = this.guests.get(guestId);
     if (!current || seq <= current.seq) return { type: 'none' };

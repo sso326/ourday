@@ -28,7 +28,7 @@ const AVATAR = {
 };
 
 describe('C3 message shapes', () => {
-  it('defines exactly the twelve channel message types', () => {
+  it('defines exactly the thirteen channel message types', () => {
     expect([...GARDEN_MESSAGE_TYPES].sort()).toEqual(
       [
         'flowerPlanted',
@@ -39,6 +39,7 @@ describe('C3 message shapes', () => {
         'presenceSpeak',
         'presenceBubble',
         'presenceJoined',
+        'presenceAvatarChanged',
         'presenceLeft',
         'presenceMove',
         'presenceMoved',
@@ -67,6 +68,7 @@ describe('C3 message shapes', () => {
       presenceSpeak: { text: '축하해요!' },
       presenceBubble: { guestId: 'g1', text: '🎉' },
       presenceJoined: { guestId: 'g1', nickname: '민지', avatar: AVATAR, position: { x: 1, y: 2 } },
+      presenceAvatarChanged: { guestId: 'g1', avatar: AVATAR },
       presenceMoved: { guestId: 'g1', position: { x: 1151, y: 575 } },
       presenceLeft: { guestId: 'g1' },
       flowerPlanted: {

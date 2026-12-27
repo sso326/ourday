@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { roomPortal, MEMORY_GALLERY_POINT } from '@contracts/garden-rooms';
+import { roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT } from '@contracts/garden-rooms';
 import { GARDEN_MAP } from '@contracts/garden-map';
 import { GardenScreen } from '../../client/garden/GardenScreen';
 import type { GardenViewport, GardenViewportFactory } from '../../client/garden/viewport';
@@ -46,6 +46,8 @@ function fakeViewport() {
     moveGuest: (id, p) => calls.push(`move:${id}:${p.x},${p.y}`),
     removeGuest: (id) => calls.push(`remove:${id}`),
     resetSelf: () => calls.push('reset'),
+    updateAvatar: (id, avatar) => calls.push(`avatar:${id}:${avatar.parts.skinTone}`),
+    wish: () => options?.onWish?.(),
     walkTo: (p) => calls.push(`walk:${p.x},${p.y}`),
     destroy: () => calls.push('destroy'),
   };
@@ -123,6 +125,7 @@ describe('GardenScreen (G4)', () => {
   it('travels through the arch to the second map and back with one guest session', async () => {
     const { socket, urls, slots, viewport } = setup();
     slots.registerSheet({ id: 'photos', title: '사진', component: () => null });
+    slots.registerSheet({ id: 'flower-browse', title: '꽃과 축하 메시지', component: () => null });
     await waitFor(() => expect(socket()).toBeDefined());
     act(() => { socket().open(); socket().receive(ready(1)); });
     expect(viewport.arrival()).toEqual(GARDEN_MAP.entryPosition);
@@ -141,8 +144,15 @@ describe('GardenScreen (G4)', () => {
     expect(screen.queryByRole('button', { name: '추억 앨범 보기' })).toBeNull();
     act(() => viewport.move(MEMORY_GALLERY_POINT));
     await userEvent.click(await screen.findByRole('button', { name: '추억 앨범 보기' }));
-    expect(slots.getSnapshot().openSheet).toMatchObject({ id: 'photos', params: { collectionOnly: true } });
+    expect(slots.getSnapshot().openSheet).toMatchObject({ id: 'photos', params: { albumView: true } });
     slots.closeSheet();
+    act(() => viewport.move(MEMORY_LETTERS_POINT));
+    await userEvent.click(await screen.findByRole('button', { name: '축하 편지 읽기' }));
+    expect(slots.getSnapshot().openSheet).toMatchObject({ id: 'flower-browse', params: { messagesOnly: true } });
+    slots.closeSheet();
+    act(() => viewport.move(MEMORY_FOUNTAIN_POINT));
+    await userEvent.click(await screen.findByRole('button', { name: '소원 빌기' }));
+    expect(screen.getByText('두 사람의 행복을 응원해요 ♡')).toBeTruthy();
     act(() => viewport.move(roomPortal('memory-walk')));
     const back = await screen.findByRole('button', { name: '웨딩정원으로 돌아가기' });
     await waitFor(() => expect((back as HTMLButtonElement).disabled).toBe(false));
@@ -177,6 +187,9 @@ describe('GardenScreen (G4)', () => {
         payload: { guestId: JUNHO.guestId, position: { x: 1, y: 1 } },
       });
     });
+    const avatar = { ...MINJI.avatar, parts: { ...MINJI.avatar.parts, skinTone: 'skin-4' } };
+    act(() => socket().receive({ type: 'presenceAvatarChanged', seq: 8, sentAt: AT, payload: { guestId: MINJI.guestId, avatar } }));
+    expect(viewport.calls).toContain(`avatar:${MINJI.guestId}:skin-4`);
     expect(viewport.calls).toContain('move:guest-junho:600,528');
     expect(viewport.calls).not.toContain('move:guest-junho:1,1');
   });

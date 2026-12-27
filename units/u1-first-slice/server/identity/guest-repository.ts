@@ -36,6 +36,7 @@ export interface GuestRepository {
   findTakenNicknameKeys(keys: readonly string[]): Promise<Set<string>>;
   getById(guestId: string): Promise<GuestRecord | null>;
   listAll(): Promise<GuestRecord[]>;
+  updateAvatar(guestId: string, avatar: AvatarConfig): Promise<GuestRecord | null>;
   /** Sets accessBlockedAt if not set yet; returns 1 when it changed. */
   markAccessBlocked(guestId: string, now: Date): Promise<number>;
   markAllAccessBlocked(now: Date): Promise<number>;
@@ -120,6 +121,15 @@ export function guestQueries(q: Queryable): Omit<GuestRepository, 'saveNewGuest'
       );
       const row = result.rows[0];
       return row ? toGuestRecord(row) : null;
+    },
+
+    async updateAvatar(guestId, avatar) {
+      const result = await q.query<GuestRow>(
+        `UPDATE guest SET avatar = $2::jsonb WHERE guest_id = $1 AND access_blocked_at IS NULL
+          RETURNING ${GUEST_COLUMNS}`,
+        [guestId, JSON.stringify(avatar)],
+      );
+      return result.rows[0] ? toGuestRecord(result.rows[0]) : null;
     },
 
     async listAll() {

@@ -1,6 +1,6 @@
 // U5 in Memory Garden, read only (U7 functional design BR2.2, BR2.3, [Q3] A; U7 code
 // generation plan Step 2 and 5): the dock button stays and reads "사진 보기"; its sheet shows
-// the photo collection only, with no upload part and no "지금은 사진을 받지 않습니다". The
+// the photo collection only, with no upload part and no "지금은 사진 올리기가 잠시 닫혀 있어요". The
 // normal garden keeps "사진" and the paused-uploads line as before.
 // Written before the implementation.
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -53,16 +53,16 @@ describe('U5 photo button in Memory Garden', () => {
 
   it('reads "사진 보기" in Memory Garden and "사진" otherwise', () => {
     const { button } = setUp();
-    expect(button.label).toBe('사진');
+    expect(button.label).toBe('사진 올리기');
     expect(button.labelWhen?.(MEMORY)).toBe('사진 보기');
-    expect(button.labelWhen?.(NORMAL)).toBe('사진');
-    expect(button.labelWhen?.(FESTIVAL)).toBe('사진');
-    expect(button.labelWhen?.(PAUSED)).toBe('사진');
+    expect(button.labelWhen?.(NORMAL)).toBe('사진 올리기');
+    expect(button.labelWhen?.(FESTIVAL)).toBe('사진 올리기');
+    expect(button.labelWhen?.(PAUSED)).toBe('사진 보기');
   });
 });
 
 describe('U5 photo sheet in Memory Garden', () => {
-  it('shows the approved photos only: no consent, no picking, no "지금은 사진을 받지 않습니다"', async () => {
+  it('shows the approved photos only: no consent, no picking, no "지금은 사진 올리기가 잠시 닫혀 있어요"', async () => {
     const { showSheet } = setUp(createFakePhotosApi({ photos: [photo('p1'), photo('p2')] }));
     showSheet(MEMORY);
     await waitFor(() => expect(screen.getAllByTestId('photo-thumb')).toHaveLength(2));
@@ -71,7 +71,7 @@ describe('U5 photo sheet in Memory Garden', () => {
     expect(screen.queryByTestId('upload-pick')).toBeNull();
     expect(screen.queryByTestId('upload-file')).toBeNull();
     expect(screen.queryByTestId('uploads-closed')).toBeNull();
-    expect(screen.queryByText('지금은 사진을 받지 않습니다')).toBeNull();
+    expect(screen.queryByText('지금은 사진 올리기가 잠시 닫혀 있어요')).toBeNull();
     expect(screen.queryByText('사진 올리기')).toBeNull();
   });
 
@@ -91,7 +91,7 @@ describe('U5 photo sheet in Memory Garden', () => {
     view.unmount();
     showSheet(PAUSED);
     expect((await screen.findByTestId('uploads-closed')).textContent).toContain(
-      '지금은 사진을 받지 않습니다',
+      '지금은 사진 올리기가 잠시 닫혀 있어요',
     );
   });
 

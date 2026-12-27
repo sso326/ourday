@@ -28,6 +28,7 @@ import { createReconnectController } from './status/reconnect-controller';
 import { browserStorage, createCurrentGuestStore, type U2ClientDeps } from './u2-context';
 
 export interface RegisterU2Options {
+  readonly AvatarEditor?: U2ClientDeps['AvatarEditor'];
   readonly api?: RecoveryApi;
   readonly localStorage?: Storage | null;
   readonly sessionStorage?: Storage | null;
@@ -90,6 +91,7 @@ export function registerU2(slots: GuestAppSlots, options: RegisterU2Options = {}
         : options.sessionStorage,
     reload: options.reload ?? (() => window.location.assign('/garden')),
     guests: createCurrentGuestStore(),
+    ...(options.AvatarEditor ? { AvatarEditor: options.AvatarEditor } : {}),
   };
 
   mustRegister(slots.registerTopButton(INVITATION_TOP_BUTTON), 'the wedding info button');
