@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { MEMORY_WALK_MAP, type GardenRoom } from '@contracts/garden-rooms';
 import type { GuestProfile } from '@contracts/guest-identity';
 import { GARDEN_MAP } from '../../domain/garden-map';
 import { silentLogger } from '../../server/logger';
@@ -55,12 +56,42 @@ describe('PresenceHub', () => {
     hub = new PresenceHub({ clock, map: GARDEN_MAP, logger: silentLogger });
   });
 
-  function join(guestId: string) {
+  function join(guestId: string, room: GardenRoom = 'garden') {
     const connection = new FakeConnection();
-    const session = hub.open(connection);
+    const session = hub.open(connection, room);
     hub.activate(session, { role: 'guest', profile: profile(guestId), gardenState: null });
     return { connection, session };
   }
+
+  it('isolates movement, snapshots and bubbles by room but counts guests globally', () => {
+    const garden = join('garden');
+    const a = join('a', 'memory-walk');
+    const b = join('b', 'memory-walk');
+    const ready = b.connection.frames[0]?.payload as { snapshot: { count: number } };
+    expect(ready.snapshot.count).toBe(2);
+    expect(garden.connection.types()).toEqual(['sessionReady']);
+    hub.move(a.session, { x: MEMORY_WALK_MAP.entryPosition.x, y: MEMORY_WALK_MAP.entryPosition.y - 8 });
+    expect(b.connection.types()).toContain('presenceMoved');
+    hub.speak(a.session, '축하해요');
+    expect(b.connection.types()).toContain('presenceBubble');
+    expect(garden.connection.types()).not.toContain('presenceMoved');
+    expect(garden.connection.types()).not.toContain('presenceBubble');
+    expect(hub.getPresenceSnapshot()).toMatchObject({ ok: true, value: { count: 3 } });
+  });
+
+  it('replaces a session across rooms without leaving a ghost avatar or duplicating capacity', () => {
+    const garden = join('garden');
+    const walk = join('walk', 'memory-walk');
+    const first = join('a');
+    const second = join('a', 'memory-walk');
+    expect(first.connection.closedWith?.reason).toBe('OPENED_ELSEWHERE');
+    expect(garden.connection.frames.at(-1)).toMatchObject({ type: 'presenceLeft', payload: { guestId: 'a' } });
+    expect(walk.connection.frames.at(-1)).toMatchObject({ type: 'presenceJoined', payload: { guestId: 'a' } });
+    hub.closed(first.session);
+    expect(hub.getPresenceSnapshot()).toMatchObject({ ok: true, value: { count: 3 } });
+    hub.closed(second.session);
+    expect(walk.connection.frames.at(-1)).toMatchObject({ type: 'presenceLeft', payload: { guestId: 'a' } });
+  });
 
   it('BR5.1 sends nothing to an authorizing connection, and only sessionClosed on reject', () => {
     const a = join('a');

@@ -17,7 +17,7 @@ OUR DAY는 결혼식 전 모바일 초대장부터 함께 가꾸는 인터랙티
 ## Project facts
 - Wedding date: 2027-02-27
 - Venue: 마리아쥬스퀘어
-- Development: Solo project with AI assistance
+- Development: Solo project with AI assistance (D-015; main → Fly.io Preview after verification)
 - Target: 실제 결혼식에서 사용할 수 있는 MVP
 - Development environment: Web
 
@@ -34,4 +34,4 @@ OUR DAY는 결혼식 전 모바일 초대장부터 함께 가꾸는 인터랙티
 - 기술 후보는 검증 후 확정합니다.
 
 ## Status
-Planning / Inception. 별도 기획 PDF나 PRD v1.1 전문은 없습니다. 이 저장소의 기획 문서(`docs/PRD.md` 등)를 기준으로 삼고, Inception에서 보완해 두 사람이 승인합니다.
+MVP 구현 및 Preview 검증. 기획 문서(`docs/PRD.md` 등)는 배경으로 참고하며, 소정이 단독 의사결정합니다 (D-015). 운영 배포는 별도 결정합니다.

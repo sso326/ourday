@@ -16,6 +16,7 @@ import type {
   StatusChipState,
   TopButtonRegistration,
 } from '@contracts/guest-app-slots';
+import type { GardenRoom } from '@contracts/garden-rooms';
 import { approvedAssetUrl, readBootFromDocument, type BootAsset } from '../boot';
 
 /** The sheet the shell shows now, with the params a piece passed (C4 openSheet). */
@@ -25,6 +26,7 @@ export interface OpenSheetState {
 }
 
 export interface SlotsSnapshot {
+  readonly room: GardenRoom;
   readonly actionDockButtons: readonly ActionDockButtonRegistration[];
   readonly sheets: readonly SheetRegistration[];
   readonly topButtons: readonly TopButtonRegistration[];
@@ -44,6 +46,7 @@ export interface SlotRegistry extends GuestAppSlots {
   closeSheet(): void;
   /** U1 garden screen: the guest entered, the connection came up or dropped. */
   setSession(session: GuestSession): void;
+  setRoom(room: GardenRoom): void;
 }
 
 export interface SlotRegistryOptions {
@@ -56,6 +59,7 @@ export interface SlotRegistryOptions {
 
 export function createSlotRegistry(options: SlotRegistryOptions = {}): SlotRegistry {
   let snapshot: SlotsSnapshot = {
+    room: 'garden',
     actionDockButtons: [],
     sheets: [],
     topButtons: [],
@@ -159,6 +163,9 @@ export function createSlotRegistry(options: SlotRegistryOptions = {}): SlotRegis
       const merged = { ...snapshot.dockButtonUpdates[id], ...change };
       update({ dockButtonUpdates: { ...snapshot.dockButtonUpdates, [id]: merged } });
       return ok(undefined);
+    },
+    setRoom(room) {
+      if (snapshot.room !== room) update({ room, openSheet: null });
     },
     getSession: () => session,
     subscribeSession(listener) {

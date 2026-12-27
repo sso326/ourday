@@ -25,7 +25,8 @@ import {
 } from '@contracts/garden-realtime';
 import type { GardenMarkKind } from '@contracts/guest-app-slots';
 import type { AvatarConfig } from '@contracts/guest-identity';
-import { GARDEN_MAP, tileCenter, tileOf, type Tile } from '../../domain/garden-map';
+import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
+import { roomMap, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage } from '../avatar/compose';
 import {
@@ -182,6 +183,7 @@ export async function createGardenViewport(
     removeGuest: (guestId) => scene.removeGuest(guestId),
     showBubble: (guestId, text) => scene.showBubble(guestId, text),
     resetSelf: () => scene.resetSelf(),
+    walkTo: (position) => scene.walkTo(position),
     destroy: () => scene.destroy(),
     layers: {
       createHost: () => scene.createLayerHost(),
@@ -198,6 +200,8 @@ class GardenScene {
   /** The own avatar; null on the venue screen. */
   private readonly self: Actor | null;
   private readonly variant: GardenVariant;
+  private readonly room: GardenRoom;
+  private readonly map: GardenMap;
   /** The venue camera's zoom; the guest camera keeps its own (guestCamera.zoom()). */
   private zoom: number;
   /** The guest variant's camera rules; null on the venue screen. */
@@ -219,14 +223,17 @@ class GardenScene {
   ) {
     this.approvedIds = new Set(options.approvedAssetIds);
     this.variant = options.variant ?? 'guest';
+    this.room = options.room ?? 'garden';
+    this.map = roomMap(this.room);
     const behaviour = VARIANT_BEHAVIOUR[this.variant];
     const plan = cameraFor(this.variant, phaser.scale.gameSize);
     this.zoom = plan.zoom;
     this.canvas = this.createCanvas();
     this.drawMap();
+    if (this.variant === 'guest') this.drawRoomSigns();
     this.self =
       behaviour.drawsSelf && options.self
-        ? this.makeActor(options.self.nickname, options.self.avatar, GARDEN_MAP.entryPosition)
+        ? this.makeActor(options.self.nickname, options.self.avatar, this.map.entryPosition)
         : null;
     const camera = phaser.cameras.main;
     camera.setZoom(this.zoom);
@@ -310,14 +317,14 @@ class GardenScene {
       for (const [name, f] of Object.entries(NATURE_FRAMES))
         nature.add(name, 0, f.x, f.y, f.w, f.h);
 
-    GARDEN_MAP.rows.forEach((row, y) => {
+    this.map.rows.forEach((row, y) => {
       [...row].forEach((ch, x) => {
         const px = x * TILE_SIZE;
         const py = y * TILE_SIZE;
-        if (isPathTile(GARDEN_MAP, x, y)) {
+        if (isPathTile(this.map, x, y)) {
           if (this.hasTexture('path'))
             add
-              .image(px, py, 'path', pathFrame(GARDEN_MAP, x, y))
+              .image(px, py, 'path', pathFrame(this.map, x, y))
               .setOrigin(0)
               .setDepth(0);
         } else if (this.hasTexture('grass')) {
@@ -328,7 +335,7 @@ class GardenScene {
         }
         if (ch === '#' && this.hasTexture('fence')) {
           add
-            .image(px, py, 'fence', fenceFrame(GARDEN_MAP, x, y))
+            .image(px, py, 'fence', fenceFrame(this.map, x, y))
             .setOrigin(0)
             .setDepth(py + TILE_SIZE);
         }
@@ -373,6 +380,37 @@ class GardenScene {
         }
       });
     });
+  }
+
+  private drawRoomSigns(): void {
+    const { x, y } = this.map.entryPosition;
+    this.phaser.add.text(x, y + 11, ROOM_LABELS[otherRoom(this.room)] + ' ↔', {
+      fontFamily: NAME_FONT, fontSize: '9px', color: '#3e5440', backgroundColor: '#fffcf6',
+      padding: { x: 4, y: 2 }, resolution: this.textResolution(),
+    }).setOrigin(0.5, 0).setDepth(LAYER_LABEL_DEPTH);
+    if (this.room === 'memory-walk') {
+      const { x: gx, y: gy } = MEMORY_GALLERY_POINT;
+      const frame = this.phaser.add.graphics().setDepth(gy - 16);
+      // An original, small wooden display board with three empty cream frames.
+      frame.fillStyle(0x97765e).fillRect(gx - 30, gy - 46, 60, 34);
+      frame.fillStyle(0xefdfc2).fillRect(gx - 27, gy - 43, 54, 28);
+      for (let i = -1; i <= 1; i++) {
+        const fx = gx + i * 17 - 7;
+        frame.fillStyle(0x9d7a68).fillRect(fx, gy - 40, 14, 19);
+        frame.fillStyle(0xfef9ef).fillRect(fx + 2, gy - 38, 10, 15);
+        frame.fillStyle(0xb2c4a2).fillRect(fx + 3, gy - 29, 8, 5);
+      }
+      frame.fillStyle(0x97765e).fillRect(gx - 25, gy - 12, 3, 8).fillRect(gx + 22, gy - 12, 3, 8);
+      this.phaser.add.text(gx, gy - 47, '하객 사진 전시', {
+        fontFamily: NAME_FONT, fontSize: '9px', color: '#3e5440', backgroundColor: '#fffcf6',
+        padding: { x: 4, y: 2 }, resolution: this.textResolution(),
+      }).setOrigin(0.5, 1).setDepth(LAYER_LABEL_DEPTH);
+    }
+  }
+
+  walkTo(position: Position): void {
+    if (!this.self) return;
+    this.path = findPath(this.map, tileOf(this.self.container), tileOf(position)).slice(1);
   }
 
   private makeActor(nickname: string, avatar: AvatarConfig, position: Position): Actor {
@@ -444,7 +482,7 @@ class GardenScene {
     texture.add('front-idle', 0, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
     const sprite = this.phaser.add.image(0, 0, key, 'front-idle').setOrigin(0.5, AVATAR_ORIGIN_Y);
     container.addAt(sprite, 0);
-    const ground = shadowGround(GARDEN_MAP, container);
+    const ground = shadowGround(this.map, container);
     if (this.hasTexture(`shadow-${ground}`)) {
       actor.ground = ground;
       actor.shadow = this.phaser.add
@@ -457,7 +495,7 @@ class GardenScene {
   /** Swap the mask when the avatar crosses between grass and path. */
   private updateShadow(actor: Actor): void {
     if (!actor.shadow) return;
-    const ground = shadowGround(GARDEN_MAP, actor.container);
+    const ground = shadowGround(this.map, actor.container);
     if (ground === actor.ground) return;
     actor.ground = ground;
     actor.shadow.setTexture(`shadow-${ground}`);
@@ -470,6 +508,13 @@ class GardenScene {
       this.tapped = true;
       this.options.onFirstTap();
     }
+    if (this.room === 'memory-walk' && this.options.onGallery &&
+      Math.abs(worldX - MEMORY_GALLERY_POINT.x) <= 32 &&
+      worldY >= MEMORY_GALLERY_POINT.y - 60 && worldY <= MEMORY_GALLERY_POINT.y) {
+      this.path = [];
+      this.options.onGallery();
+      return;
+    }
     const from = tileOf({
       x: Math.round(self.container.x),
       y: Math.round(self.container.y),
@@ -478,7 +523,7 @@ class GardenScene {
     // C4 garden layers see the tap first; a layer may keep the avatar where it is.
     const layerTap = this.interceptor?.(to);
     if (layerTap?.handled && !layerTap.walk) return;
-    this.path = findPath(GARDEN_MAP, from, to).slice(1);
+    this.path = findPath(this.map, from, to).slice(1);
   }
 
   setTapInterceptor(intercept: TapInterceptor | null): void {
@@ -486,7 +531,7 @@ class GardenScene {
   }
 
   createLayerHost(): LayerHostHandle {
-    const host = new LayerHost(this.canvas, GARDEN_MAP);
+    const host = new LayerHost(this.canvas, this.map);
     this.hosts.add(host);
     return host;
   }
@@ -674,7 +719,7 @@ class GardenScene {
   resetSelf(): void {
     this.path = [];
     if (!this.self) return;
-    this.self.container.setPosition(GARDEN_MAP.entryPosition.x, GARDEN_MAP.entryPosition.y);
+    this.self.container.setPosition(this.map.entryPosition.x, this.map.entryPosition.y);
     this.updateShadow(this.self);
   }
 

@@ -2,6 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
+> **2026-12-27 현재 개발 체계 (D-015):** 소정 단독 의사결정, AI 보조 개발. 검증 후 main 병합과 Preview 배포를 진행하며 운영 배포는 별도 승인한다. 이전 공동 검수·AI-DLC 승인 게이트 문구는 당시 이력으로만 읽는다.
+
 > 이 문서는 OUR DAY의 제품 목적, 사용자, 제약을 기록합니다. 근거 문서는 `README.md`, `docs/PRD.md`(Draft baseline), `docs/INCEPTION_START.md`, `docs/DECISIONS.md`, `aidlc/spaces/default/memory/project.md`입니다.
 > 승인된 Inception 산출물이 아닙니다. 확정되지 않은 내용은 **Unresolved**로 남겨 두며, Inception에서 Product Owner와 Technical Lead가 함께 승인한 뒤 갱신합니다.
 
@@ -49,9 +51,8 @@ OUR DAY는 모바일 청첩장을 결혼식 전후로 이어지는 하나의 경
 - **예식:** 2027-02-27, 마리아쥬스퀘어
 - **접속 환경:** 다양한 모바일 기기와 네트워크 환경. 하객은 공유 링크로 접속합니다.
 - **당일 운영:** 관리자가 Festival을 시작합니다. 네트워크·서버 장애에 대비한 대체 운영 방안이 필요합니다(세부 Unresolved).
-- **개발 체계:** 2인 팀입니다. Product Owner는 신부, Technical Lead는 신랑 진용이며 Claude Code와 AWS AI-DLC Workflow로 개발합니다. 주요 제품·기술 결정은 두 사람이 함께 검토하고 승인합니다.
-  - 2인 팀 체계는 두 사람이 검토해 확인했습니다(2026-12-07). `docs/DECISIONS.md`(D-003)와 `README.md`, `docs/PRD.md`에 남은 "1인 + AI 개발" 표현은 아직 정리 전입니다.
-- **진행 방식:** 승인된 Inception 산출물 없이 애플리케이션 구현을 시작하지 않습니다.
+- **개발 체계:** 소정 단독 의사결정 + AI 보조 개발(D-015).
+- **진행 방식:** 기능 단위로 구현·검증 후 main 병합 및 Preview 배포. 운영 배포는 별도 결정.
 
 ## Capabilities and Constraints
 

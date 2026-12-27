@@ -123,6 +123,7 @@ export function registerU4GuestPieces(
         icon: FLOWER_ASSET,
         iconFrame: { index: FLOWER_FRAME.tulip, size: 32 },
         opensSheet: PLANT_SHEET_ID,
+        rooms: ['garden'],
         onPress: pressDockButton,
         // The button update sent when the list arrives draws the dock again, so this is read
         // again then (keepDockButtonInStep).

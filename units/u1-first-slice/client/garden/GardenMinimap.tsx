@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GARDEN_MAP } from '@contracts/garden-map';
+import { GARDEN_ROOMS, roomMap, roomPortal, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
 
 const TILE_COLORS: Readonly<Record<string, string>> = {
@@ -15,17 +15,27 @@ const TILE_COLORS: Readonly<Record<string, string>> = {
   B: '#a98161',
 };
 
-const MAP_TILES = GARDEN_MAP.rows.flatMap((row, y) =>
-  [...row].map((tile, x) => <i key={`${x}:${y}`} style={{ backgroundColor: TILE_COLORS[tile] }} />),
-);
+const MAP_TILES = Object.fromEntries(GARDEN_ROOMS.map((room) => [
+  room,
+  roomMap(room).rows.flatMap((row, y) =>
+    [...row].map((tile, x) => <i key={`${x}:${y}`} style={{ backgroundColor: TILE_COLORS[tile] }} />),
+  ),
+]));
 
 /** Read-only overview from the same collision map used by the garden. */
-export function GardenMinimap({ position }: { position: Position }) {
+export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel, onGallery }: {
+  position: Position;
+  room?: GardenRoom;
+  onPortal?: (() => void) | undefined;
+  portalLabel?: string;
+  onGallery?: (() => void) | undefined;
+}) {
   const [expanded, setExpanded] = useState(true);
+  const portal = roomPortal(room);
   const left = (position.x / WORLD_WIDTH) * 100;
   const top = (position.y / WORLD_HEIGHT) * 100;
   return (
-    <aside className="od-minimap" aria-label="정원 미니맵">
+    <aside className="od-minimap" aria-label={`${ROOM_LABELS[room]} 미니맵`}>
       <button
         className="od-minimap-toggle"
         type="button"
@@ -33,7 +43,7 @@ export function GardenMinimap({ position }: { position: Position }) {
         aria-controls="od-minimap-body"
         onClick={() => setExpanded((value) => !value)}
       >
-        <span>정원 지도</span>
+        <span>{room === 'garden' ? '정원 지도' : '산책로 지도'}</span>
         <span aria-hidden="true">{expanded ? '−' : '+'}</span>
       </button>
       {expanded && (
@@ -41,9 +51,12 @@ export function GardenMinimap({ position }: { position: Position }) {
           <div
             className="od-minimap-grid"
             aria-hidden="true"
-            style={{ gridTemplateColumns: `repeat(${GARDEN_MAP.width}, 1fr)` }}
+            style={{ gridTemplateColumns: `repeat(${roomMap(room).width}, 1fr)` }}
           >
-            {MAP_TILES}
+            {MAP_TILES[room]}
+            {onPortal && <span className="od-minimap-portal" style={{
+              left: `${portal.x / WORLD_WIDTH * 100}%`, top: `${portal.y / WORLD_HEIGHT * 100}%`,
+            }} />}
             <span
               className="od-minimap-marker"
               data-testid="minimap-marker"
@@ -51,10 +64,12 @@ export function GardenMinimap({ position }: { position: Position }) {
             />
           </div>
           <div className="od-minimap-legend">
-            <span className="od-minimap-key" /> 내 위치
+            <span className="od-minimap-key" /> 내 위치 {onPortal && <><span className="od-minimap-portal-key" /> 출입구</>}
           </div>
         </div>
       )}
+      {portalLabel && <button type="button" className="od-map-portal-button" disabled={!onPortal} onClick={onPortal}>{portalLabel}</button>}
+      {onGallery && <button type="button" className="od-map-gallery-button" onClick={onGallery}>하객 사진 전시</button>}
     </aside>
   );
 }

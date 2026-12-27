@@ -44,6 +44,7 @@
  */
 import type { ComponentType } from 'react';
 import type { GuestId, Mode, Result } from './common';
+import type { GardenRoom } from './garden-rooms';
 import type { Tile } from './garden-map';
 import type { ServerMessage, ServerMessageType } from './garden-realtime';
 import type { GardenState } from './garden-state';
@@ -89,6 +90,8 @@ export interface ActionDockButtonRegistration {
   /** Show only this frame of the icon sheet instead of the whole picture. Needs `icon`. */
   readonly iconFrame?: IconFrame;
   readonly opensSheet: string;
+  /** Omit for actions available in every room. */
+  readonly rooms?: readonly GardenRoom[];
   /** When given, a press calls this instead of opening `opensSheet`. */
   readonly onPress?: () => void;
   readonly visibleWhen: (state: GardenState) => boolean;

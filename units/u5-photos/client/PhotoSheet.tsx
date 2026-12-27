@@ -21,9 +21,10 @@ export interface PhotoSheetProps extends SheetProps {
   readonly icons: StatusIcons;
 }
 
-export function PhotoSheet({ store, icons, gardenState }: PhotoSheetProps) {
+export function PhotoSheet({ store, icons, gardenState, params }: PhotoSheetProps) {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
-  const readOnly = gardenState.mode === 'memory';
+  const collectionOnly = params?.collectionOnly === true;
+  const readOnly = gardenState.mode === 'memory' || collectionOnly;
   const uploadsOpen = gardenState.photoUploadsOpen && !readOnly;
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export function PhotoSheet({ store, icons, gardenState }: PhotoSheetProps) {
         />
       )}
       <header className="u5-album-heading">
-        <h3>{readOnly ? '우리의 추억 앨범' : '하객 사진 모아보기'}</h3>
+        <h3>{gardenState.mode === 'memory' ? '우리의 추억 앨범' : '하객 사진 모아보기'}</h3>
         {state.loadState === 'ready' && <span>{state.photos.length}장</span>}
       </header>
       {state.loadState === 'failed' ? (
