@@ -74,7 +74,7 @@ interface Actor {
   /** Set once the avatar is drawn and CHR-007 is approved. */
   shadow?: Phaser.GameObjects.Image;
   ground?: ShadowGround;
-  bubble?: Phaser.GameObjects.Text;
+  bubble?: Phaser.GameObjects.Container;
   bubbleTimer?: Phaser.Time.TimerEvent;
 }
 
@@ -398,18 +398,29 @@ class GardenScene {
     if (!actor) return;
     actor.bubbleTimer?.remove(false);
     actor.bubble?.destroy();
-    const bubble = this.phaser.add
-      .text(0, -FRAME_HEIGHT - 10, text, {
+    const label = this.phaser.add
+      .text(0, -8, text, {
         fontFamily: NAME_FONT,
-        fontSize: '11px',
+        fontSize: '10px',
         color: '#3e5440',
-        backgroundColor: '#FFFCF6',
-        padding: { x: 5, y: 4 },
         align: 'center',
         wordWrap: { width: 104, useAdvancedWrap: true },
         resolution: this.textResolution(),
       })
       .setOrigin(0.5, 1);
+    const width = Math.max(30, label.width + 12);
+    const height = label.height + 10;
+    const frame = this.phaser.add.graphics();
+    frame.fillStyle(0x3e5440, 0.18);
+    frame.fillRoundedRect(-width / 2 + 1, -height - 2, width, height, 5);
+    frame.fillStyle(0xfffcf6, 1);
+    frame.lineStyle(1, 0x526b50, 1);
+    frame.fillRoundedRect(-width / 2, -height - 4, width, height, 5);
+    frame.strokeRoundedRect(-width / 2, -height - 4, width, height, 5);
+    frame.fillTriangle(-4, -5, 4, -5, 0, 1);
+    frame.lineBetween(-4, -4, 0, 1);
+    frame.lineBetween(0, 1, 4, -4);
+    const bubble = this.phaser.add.container(0, -FRAME_HEIGHT - 8, [frame, label]);
     actor.container.add(bubble);
     actor.bubble = bubble;
     actor.bubbleTimer = this.phaser.time.delayedCall(BUBBLE_DURATION_MS, () => {

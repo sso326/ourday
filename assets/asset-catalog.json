@@ -885,7 +885,7 @@
       "name": "Selectable guest flowers (12 styles)",
       "category": "pixel.interactions.flowers",
       "path": "assets/pixel/interactions/flowers/guest-flower-selection.png",
-      "status": "draft",
+      "status": "approved",
       "format": "png",
       "dimensions": {
         "width": 384,
@@ -898,12 +898,12 @@
       "source": "AI-generated",
       "creator": "ChatGPT, code-authored in scripts/assets/generate-flower-selection.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
-      "usage": [],
+      "usage": ["garden", "memory"],
       "tags": [
         "sprite-sheet",
         "guest-flower"
       ],
-      "notes": "Draft. 12 selectable styles; INT-001 fallback until approved. The old location-derived appearance remains stable for legacy records."
+      "notes": "Preview activation requested by Product Owner on 2026-12-27. 12 selectable styles; INT-001 fallback if this sheet is unavailable. The old location-derived appearance remains stable for legacy records."
     }
   ]
 }

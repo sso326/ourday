@@ -44,10 +44,16 @@ export function BubbleComposer({
         disabled={!connected || cooldown}
         onClick={() => setOpen((value) => !value)}
       >
-        💬 말풍선
+        말풍선
       </button>
       {open && connected && (
         <section className="od-bubble-panel" aria-label="말풍선 보내기">
+          <div className="od-bubble-heading">
+            <strong>한마디 남기기</strong>
+            <button type="button" aria-label="말풍선 닫기" onClick={() => setOpen(false)}>
+              ×
+            </button>
+          </div>
           <div className="od-bubble-reactions">
             {REACTIONS.map((emoji) => (
               <button
@@ -89,7 +95,12 @@ export function BubbleComposer({
               보내기
             </button>
           </form>
-          <small>{BUBBLE_MAX_LENGTH}자까지 · 잠시 보이고 사라져요</small>
+          <div className="od-bubble-footer">
+            <small>잠시 보이고 사라져요</small>
+            <small aria-label="글자 수">
+              {[...draft.normalize('NFC')].length}/{BUBBLE_MAX_LENGTH}
+            </small>
+          </div>
         </section>
       )}
     </div>
