@@ -17,7 +17,7 @@ import type {
   RealtimeSubscriptionRegistration,
 } from '@contracts/guest-app-slots';
 import { computeFlowerSpots } from '../domain/flower-spots';
-import { createFlowerLayer, FLOWER_ASSET } from './FlowerLayer';
+import { createFlowerLayer, FLOWER_ASSET, FLOWER_SELECTION_ASSET } from './FlowerLayer';
 import { createFlowerStore } from './flower-store';
 import type { FlowersApi } from './flowers-api';
 import './flowers.css';
@@ -103,6 +103,7 @@ export function createU4VenuePieces(options: U4VenuePiecesOptions): U4VenuePiece
   const layer = createFlowerLayer(store, () => undefined, {
     id: VENUE_LAYER_ID,
     variant: 'venue',
+    extended: options.assets.some((a) => a.id === FLOWER_SELECTION_ASSET),
   });
   const subscription: RealtimeSubscriptionRegistration = {
     id: VENUE_SUBSCRIPTION_ID,

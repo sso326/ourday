@@ -27,6 +27,7 @@ import {
   CARD_SHEET_ID,
   createFlowerLayer,
   FLOWER_ASSET,
+  FLOWER_SELECTION_ASSET,
   PLANT_SHEET_ID,
 } from './FlowerLayer';
 import { createFlowerStore, type FlowerStore } from './flower-store';
@@ -58,6 +59,7 @@ export function registerU4GuestPieces(
 ): Result<U4GuestPieces | null> {
   const flowerUrl = slots.assetUrl(FLOWER_ASSET);
   if (flowerUrl === undefined) return ok(null); // BR7.1: no button, no pictures
+  const selectionUrl = slots.assetUrl(FLOWER_SELECTION_ASSET);
   const spots = computeFlowerSpots();
   if (!spots.ok) return err(spots.error.code, spots.error.message);
 
@@ -69,7 +71,7 @@ export function registerU4GuestPieces(
   const openSheet = (id: string, params?: Readonly<Record<string, unknown>>) => {
     slots.openSheet(id, params);
   };
-  const layer = createFlowerLayer(store, openSheet);
+  const layer = createFlowerLayer(store, openSheet, { extended: Boolean(selectionUrl) });
 
   function showMyFlower() {
     const mine = store.myFlower();
@@ -97,7 +99,8 @@ export function registerU4GuestPieces(
       key: edit ? 'edit' : `plant:${spotId}`,
       store,
       mode: edit ? 'edit' : 'plant',
-      flowerUrl,
+      flowerUrl: selectionUrl ?? flowerUrl,
+      extended: Boolean(selectionUrl),
       showMyFlower,
     });
   }

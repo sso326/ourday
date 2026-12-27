@@ -16,6 +16,7 @@
  */
 import { err, internalError, ok, type Result } from '@contracts/common';
 import type { GardenChannelApi } from '@contracts/garden-realtime';
+import type { FlowerStyle } from '@contracts/flower-style';
 import type { VisibleFlower } from '@contracts/garden-records-read';
 import type { GardenStateReader } from '@contracts/garden-state';
 import type { GuestProfile } from '@contracts/guest-identity';
@@ -39,6 +40,7 @@ export const FLOWER_ERRORS = {
 } as const;
 
 export interface PlantInput {
+  readonly flowerStyle?: FlowerStyle | undefined;
   readonly spotId: string;
   /** Missing or '' plants without a message (BR2.6). */
   readonly message?: string | undefined;
@@ -136,6 +138,7 @@ export function createFlowerService(deps: FlowerServiceDeps): FlowerService {
       flowerId: deps.newId(),
       guestId: guest.guestId,
       spotId: spot.spotId,
+      ...(input.flowerStyle ? { flowerStyle: input.flowerStyle } : {}),
       plantedAt: clock.now(),
       message: text === null ? null : { messageId: deps.newId(), text },
     });
@@ -167,6 +170,7 @@ export function createFlowerService(deps: FlowerServiceDeps): FlowerService {
     publishSafely(deps.channel, logger, flower.flowerId, 'flowerPlanted', {
       flowerId: flower.flowerId,
       spotId: flower.spotId,
+      ...(flower.flowerStyle ? { flowerStyle: flower.flowerStyle } : {}),
       tileX: flower.tileX,
       tileY: flower.tileY,
       guestId: guest.guestId,

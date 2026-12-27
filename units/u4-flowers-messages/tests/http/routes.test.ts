@@ -50,6 +50,32 @@ describe('U4 routes', () => {
     expect(read.myFlowerId).toBe((value.flower as { flowerId: string }).flowerId);
   });
 
+  it('persists a selected style and returns it in the shared flower read', async () => {
+    const invalid = await plantFlower(server, minji, { spotId: 't17-10', flowerStyle: 'invalid' });
+    expect(errorCodeOf(invalid)).toBe('INVALID_INPUT');
+    const answer = valueOf<{ flower: { flowerStyle: string } }>(
+      await plantFlower(server, minji, {
+        spotId: 't17-10',
+        flowerStyle: 'rose-pink',
+      }),
+    );
+    expect(answer.flower.flowerStyle).toBe('rose-pink');
+    const record = await server.db.query<{ flower_style: string }>(
+      'SELECT flower_style FROM flower',
+    );
+    expect(record.rows[0]?.flower_style).toBe('rose-pink');
+    expect(valueOf<GuestFlowers>(await readFlowers(server, minji)).flowers[0]).toMatchObject({
+      flowerStyle: 'rose-pink',
+    });
+    const second = valueOf<{ flower: { flowerStyle: string } }>(
+      await plantFlower(server, minji, {
+        spotId: 't16-10',
+        flowerStyle: 'lavender',
+      }),
+    );
+    expect(second.flower.flowerStyle).toBe('rose-pink');
+  });
+
   it('treats an empty or null message as no message when planting', async () => {
     const answer = valueOf<{ flower: { message: unknown } }>(
       await plantFlower(server, minji, { spotId: 't17-10', message: '' }),

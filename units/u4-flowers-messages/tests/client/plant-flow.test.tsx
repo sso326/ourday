@@ -314,3 +314,33 @@ describe('choosing a spot and planting (G9)', () => {
     expect(harness.host.marks.has(`spot-ring:${chosen.spotId}`)).toBe(false);
   });
 });
+
+describe('flower choice', () => {
+  it('offers three existing styles before the new asset is approved', async () => {
+    const harness = await renderGuestPieces();
+    await chooseFirstSpot(harness);
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getByRole('radio', { name: '분홍 튤립' })).toBeTruthy();
+  });
+  it('offers twelve approved styles and sends the selected choice', async () => {
+    const harness = await renderGuestPieces({
+      approved: { 'INT-001': '/flowers.png', 'INT-007': '/flower-selection.png' },
+    });
+    const first = await chooseFirstSpot(harness);
+    expect(screen.getAllByRole('radio')).toHaveLength(12);
+    await userEvent.click(screen.getByRole('radio', { name: '하늘 수국' }));
+    await userEvent.click(screen.getByTestId('plant-flower-submit'));
+    await waitFor(() =>
+      expect(harness.api.calls).toContainEqual({
+        name: 'plant',
+        input: { spotId: first.spotId, flowerStyle: 'hydrangea-blue' },
+      }),
+    );
+    await waitFor(() =>
+      expect(harness.host.sprites.get('flower:flower-mine')).toMatchObject({
+        asset: 'INT-007',
+        frame: 11,
+      }),
+    );
+  });
+});

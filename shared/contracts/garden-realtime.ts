@@ -21,6 +21,7 @@
  * screens still never poll.
  */
 import { z } from 'zod';
+import { flowerStyleSchema } from './flower-style';
 import { modeSchema, ok, err, type GuestId, type Result } from './common';
 import { avatarConfigSchema, type HttpRequest } from './guest-identity';
 
@@ -94,6 +95,7 @@ export const payloadSchemas = {
    * U4 (U4 BR3.1). U4 checks the length before it publishes; receivers show it as text.
    */
   flowerPlanted: z.object({
+    flowerStyle: flowerStyleSchema.optional(),
     flowerId: z.string(),
     spotId: z.string(),
     tileX: z.number().int(),

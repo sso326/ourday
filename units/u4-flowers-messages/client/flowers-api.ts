@@ -3,6 +3,7 @@
  * guest cookie travels by itself (same origin), and nothing here throws: a network
  * failure or an answer that is not the Result shape is `NETWORK` (retryable).
  */
+import type { FlowerStyle } from '@contracts/flower-style';
 import type { Result } from '@contracts/common';
 import type { VisibleFlower } from '@contracts/garden-records-read';
 
@@ -19,7 +20,11 @@ export interface PlantAnswer {
 
 export interface FlowersApi {
   list(): Promise<Result<GuestFlowers>>;
-  plant(input: { spotId: string; message?: string }): Promise<Result<PlantAnswer>>;
+  plant(input: {
+    spotId: string;
+    message?: string;
+    flowerStyle?: FlowerStyle;
+  }): Promise<Result<PlantAnswer>>;
   writeMessage(text: string): Promise<Result<{ messageId: string; text: string }>>;
 }
 

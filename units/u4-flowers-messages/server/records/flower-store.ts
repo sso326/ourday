@@ -140,6 +140,7 @@ function createFlowerStore(deps: FlowerStoreDeps, initial: readonly FlowerRecord
     return {
       flowerId: flower.flowerId,
       spotId: flower.spotId,
+      ...(flower.flowerStyle ? { flowerStyle: flower.flowerStyle } : {}),
       tileX: spot?.tile.x ?? 0,
       tileY: spot?.tile.y ?? 0,
       nickname: await nicknameOf(flower.guestId),

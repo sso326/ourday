@@ -39,7 +39,7 @@ export interface FakeFlowersApi {
   readonly api: FlowersApi;
   readonly calls: Array<{ name: string; input?: unknown }>;
   list: () => Answer<GuestFlowers>;
-  plant: (input: { spotId: string; message?: string }) => Answer<PlantAnswer>;
+  plant: (input: Parameters<FlowersApi['plant']>[0]) => Answer<PlantAnswer>;
   writeMessage: (text: string) => Answer<{ messageId: string; text: string }>;
 }
 
@@ -52,6 +52,7 @@ export function createFakeFlowersApi(initial: Partial<GuestFlowers> = {}): FakeF
         flower: flowerAt(input.spotId, {
           flowerId: 'flower-mine',
           nickname: '나',
+          ...(input.flowerStyle ? { flowerStyle: input.flowerStyle } : {}),
           message: input.message ? { messageId: 'message-mine', text: input.message } : null,
         }),
         alreadyPlanted: false,

@@ -25,6 +25,7 @@
  * /admin/ws/garden. Other guests, C4 layers and realtime subscriptions work as for guests.
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
+import { GARDEN_MAP } from '@contracts/garden-map';
 import type { GardenState } from '@contracts/garden-state';
 import type { StatusChipState } from '@contracts/guest-app-slots';
 import type { GuestProfile } from '@contracts/guest-identity';
@@ -41,6 +42,7 @@ import { PieceBoundary } from '../shell/PieceBoundary';
 import type { SlotRegistry } from '../shell/slots';
 import { attachGardenLayers, deliverToSubscriptions, signalCatchUp } from './garden-pieces';
 import { BubbleComposer } from './BubbleComposer';
+import { GardenMinimap } from './GardenMinimap';
 import { RemoteGuests } from './remote-guests';
 import type { GardenVariant } from './view-variant';
 import { loadPhaserViewport, type GardenViewport, type GardenViewportFactory } from './viewport';
@@ -122,6 +124,7 @@ export function GardenScreen({
   const [viewFailed, setViewFailed] = useState(false);
   const readyCount = useRef(0);
   const [bubbleConnected, setBubbleConnected] = useState(false);
+  const [mapPosition, setMapPosition] = useState(GARDEN_MAP.entryPosition);
   const sendBubble = useRef<(text: string) => void>(() => undefined);
   const gardenLayers = useSyncExternalStore(
     slots.subscribe,
@@ -244,7 +247,10 @@ export function GardenScreen({
         approvedAssetIds: boot.avatars.approvedAssetIds,
         assets: boot.assets,
         // While reconnecting the own avatar still moves; nothing is sent (U2 BR7.1).
-        onMove: (position) => connection?.sendMove(position),
+        onMove: (position) => {
+          connection?.sendMove(position);
+          setMapPosition(position);
+        },
         onFirstTap: () => setShowHint(false),
       })
         .then((view) => {
@@ -252,7 +258,10 @@ export function GardenScreen({
             view.destroy();
             return;
           }
-          if (attempt > 0) view.resetSelf();
+          if (attempt > 0) {
+            view.resetSelf();
+            setMapPosition(GARDEN_MAP.entryPosition);
+          }
           viewport.current = view;
           detachLayers = attachGardenLayers(view, slots.getSnapshot().gardenLayers);
           const queued = pending;
@@ -295,7 +304,11 @@ export function GardenScreen({
   }, [slots]);
 
   return (
-    <div className="od-garden" data-testid="garden-screen">
+    <div
+      className="od-garden"
+      data-mode={overlayState?.mode ?? 'normal'}
+      data-testid="garden-screen"
+    >
       <div
         ref={container}
         className="od-garden-viewport"
@@ -304,7 +317,10 @@ export function GardenScreen({
         role="application"
       />
       {!venue && !openedElsewhere && !gardenFull && !viewFailed && (
-        <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} />
+        <>
+          <GardenMinimap position={mapPosition} />
+          <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} />
+        </>
       )}
       {overlayState &&
         gardenLayers.map((layer) => {

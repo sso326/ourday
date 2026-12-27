@@ -19,11 +19,13 @@ import type {
   GardenLayerRegistration,
   GardenTapResult,
 } from '@contracts/guest-app-slots';
+import { FLOWER_STYLES } from '@contracts/flower-style';
 import { flowerKindAt, FLOWER_FRAME } from '../domain/flower-spots';
 import { COPY } from './copy';
 import { useFlowerState, type FlowerStore } from './flower-store';
 
 export const FLOWER_ASSET = 'INT-001';
+export const FLOWER_SELECTION_ASSET = 'INT-007';
 export const LAYER_ID = 'flowers';
 /** G9 sheet: planting (params { spotId }) and message editing (params { edit: true }). */
 export const PLANT_SHEET_ID = 'flower-plant';
@@ -43,7 +45,7 @@ type Drawing =
 const signature = (d: Drawing) => JSON.stringify(d);
 
 /** Everything the layer should show for the state now, by host key. */
-export function drawingsFor(store: FlowerStore): Map<string, Drawing> {
+export function drawingsFor(store: FlowerStore, extended = false): Map<string, Drawing> {
   const state = store.getState();
   const out = new Map<string, Drawing>();
   for (const flower of state.flowers.values()) {
@@ -51,7 +53,10 @@ export function drawingsFor(store: FlowerStore): Map<string, Drawing> {
     out.set(`flower:${flower.flowerId}`, {
       kind: 'sprite',
       ...tile,
-      frame: FLOWER_FRAME[flowerKindAt(tile)],
+      frame:
+        flower.flowerStyle && (extended || FLOWER_STYLES.indexOf(flower.flowerStyle) < 3)
+          ? FLOWER_STYLES.indexOf(flower.flowerStyle)
+          : FLOWER_FRAME[flowerKindAt(tile)],
     });
   }
   const mine = store.myFlower();
@@ -76,6 +81,7 @@ export interface FlowerLayerController {
 }
 
 export interface FlowerLayerOptions {
+  readonly extended?: boolean;
   /** The registered layer id; the venue screen uses its own. */
   readonly id?: string;
   /**
@@ -100,7 +106,7 @@ export function createFlowerLayer(
   function redraw() {
     const target = host;
     if (!target) return;
-    const wanted = drawingsFor(store);
+    const wanted = drawingsFor(store, options.extended);
     for (const key of [...drawn.keys()]) {
       if (!wanted.has(key)) {
         target.remove(key);
@@ -111,7 +117,13 @@ export function createFlowerLayer(
       const sig = signature(drawing);
       if (drawn.get(key) === sig) continue;
       const tile = { x: drawing.x, y: drawing.y };
-      if (drawing.kind === 'sprite') target.showSprite(key, tile, FLOWER_ASSET, drawing.frame);
+      if (drawing.kind === 'sprite')
+        target.showSprite(
+          key,
+          tile,
+          options.extended ? FLOWER_SELECTION_ASSET : FLOWER_ASSET,
+          drawing.frame,
+        );
       else if (drawing.kind === 'mark') target.showMark(key, tile, drawing.mark);
       else target.showLabel(key, tile, drawing.text);
       drawn.set(key, sig);

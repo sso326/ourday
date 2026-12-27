@@ -8,6 +8,7 @@
  * update behind them make the result the same as running one after the other.
  */
 import { err, internalError, ok, type Result } from '@contracts/common';
+import type { FlowerStyle } from '@contracts/flower-style';
 import { errorFields, type ServerLogger } from '../logger';
 import {
   isUniqueViolation,
@@ -29,6 +30,7 @@ export interface MessageRecord {
 }
 
 export interface FlowerRecord {
+  readonly flowerStyle?: FlowerStyle | undefined;
   readonly flowerId: string;
   readonly guestId: string;
   readonly spotId: string;
@@ -37,6 +39,7 @@ export interface FlowerRecord {
 }
 
 export interface NewFlower {
+  readonly flowerStyle?: FlowerStyle | undefined;
   readonly flowerId: string;
   readonly guestId: string;
   readonly spotId: string;
@@ -79,6 +82,7 @@ interface Row {
   flower_id: string;
   guest_id: string;
   spot_id: string;
+  flower_style: FlowerStyle | null;
   planted_at: unknown;
   message_id: string | null;
   text: string | null;
@@ -89,7 +93,9 @@ interface Row {
   updated_at: unknown;
 }
 
-function messageOf(row: Omit<Row, 'guest_id' | 'spot_id' | 'planted_at'>): MessageRecord | null {
+function messageOf(
+  row: Omit<Row, 'guest_id' | 'spot_id' | 'planted_at' | 'flower_style'>,
+): MessageRecord | null {
   if (row.message_id === null || row.text === null) return null;
   return {
     messageId: row.message_id,
@@ -135,7 +141,7 @@ export function createFlowerRepository(deps: {
     loadAll: () =>
       attempt('load', async () => {
         const result = await db.query<Row>(
-          `SELECT f.flower_id, f.guest_id, f.spot_id, f.planted_at,
+          `SELECT f.flower_id, f.guest_id, f.spot_id, f.planted_at, f.flower_style,
                   m.message_id, m.text, m.hidden, m.hidden_at, m.hidden_by, m.created_at, m.updated_at
              FROM flower f LEFT JOIN flower_message m ON m.flower_id = f.flower_id
             ORDER BY f.planted_at, f.flower_id`,
@@ -146,6 +152,7 @@ export function createFlowerRepository(deps: {
             flowerId: row.flower_id,
             guestId: row.guest_id,
             spotId: row.spot_id,
+            ...(row.flower_style ? { flowerStyle: row.flower_style } : {}),
             plantedAt: toDate(row.planted_at),
             message: messageOf(row),
           })),
@@ -156,8 +163,14 @@ export function createFlowerRepository(deps: {
       try {
         await db.transaction(async (tx) => {
           await tx.query(
-            'INSERT INTO flower (flower_id, guest_id, spot_id, planted_at) VALUES ($1, $2, $3, $4)',
-            [flower.flowerId, flower.guestId, flower.spotId, flower.plantedAt],
+            'INSERT INTO flower (flower_id, guest_id, spot_id, planted_at, flower_style) VALUES ($1, $2, $3, $4, $5)',
+            [
+              flower.flowerId,
+              flower.guestId,
+              flower.spotId,
+              flower.plantedAt,
+              flower.flowerStyle ?? null,
+            ],
           );
           if (flower.message) {
             await tx.query(
@@ -179,6 +192,7 @@ export function createFlowerRepository(deps: {
         flowerId: flower.flowerId,
         guestId: flower.guestId,
         spotId: flower.spotId,
+        ...(flower.flowerStyle ? { flowerStyle: flower.flowerStyle } : {}),
         plantedAt: flower.plantedAt,
         message: flower.message
           ? {

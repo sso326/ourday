@@ -45,7 +45,13 @@ describe('U4 migration 0004_u4_flowers_messages', () => {
     const all = await tables(db);
     expect(all).toContain('flower');
     expect(all).toContain('flower_message');
-    expect(await columns(db, 'flower')).toEqual(['flower_id', 'guest_id', 'spot_id', 'planted_at']);
+    expect(await columns(db, 'flower')).toEqual([
+      'flower_id',
+      'guest_id',
+      'spot_id',
+      'planted_at',
+      'flower_style',
+    ]);
     expect(await columns(db, 'flower_message')).toEqual([
       'message_id',
       'flower_id',
