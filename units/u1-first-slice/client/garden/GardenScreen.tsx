@@ -25,6 +25,7 @@
  * /admin/ws/garden. Other guests, C4 layers and realtime subscriptions work as for guests.
  */
 import { gardenMoodAt } from './garden-atmosphere';
+import { WISH_DURATION_MS } from './wish-celebration';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, nearMemoryFountain, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
@@ -156,7 +157,7 @@ export function GardenScreen({
   const showWish = () => {
     if (wishTimer.current !== null) clearTimeout(wishTimer.current);
     setWishNotice((n) => n + 1);
-    wishTimer.current = setTimeout(() => setWishNotice(0), 3400);
+    wishTimer.current = setTimeout(() => setWishNotice(0), WISH_DURATION_MS + 300);
   };
   useEffect(() => () => { if (wishTimer.current !== null) clearTimeout(wishTimer.current); }, []);
   const hasGallery = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos');
