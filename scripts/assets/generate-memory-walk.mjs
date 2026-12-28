@@ -1,7 +1,7 @@
 // Original pixel props drawn for OUR DAY using its established garden palette.
 import { Canvas, P, ellipse, save } from './lib/garden-concept.mjs';
 const root = 'assets/pixel/garden/memory-walk';
-const C = { ...P, water: '#8EB8BE', waterLight: '#C2DBD8', waterDark: '#537B83', stone: '#D6D0BD', stoneDark: '#A59F8B' };
+const C = { ...P, water: '#8EB8BE', waterLight: '#C2DBD8', waterDark: '#537B83', stone: '#D6D0BD', stoneDark: '#A59F8B', warmGold: '#D9B879', stoneLight: '#F1E6CC', stoneEdge: '#807967' };
 function flower(c, x, y, color) {
   c.rect(x-1,y-3,x+1,y+3,C.petalLine);
   c.rect(x-3,y-1,x+3,y+1,C.petalLine);
@@ -19,6 +19,8 @@ function heart(c,x,y,color) {
 function post(c,x,y,bottom) {
   c.rect(x,y,x+6,bottom,C.woodLine);c.rect(x+1,y+1,x+5,bottom-1,C.wood);
   c.rect(x+1,y+1,x+2,bottom-3,C.woodLight);
+  c.rect(x+5,y+3,x+5,bottom-1,C.woodShade);
+  c.rect(x,y+2,x+6,y+3,C.warmGold);
 }
 // Album board with framed miniature landscapes, bunting and flower box.
 {
@@ -27,15 +29,19 @@ function post(c,x,y,bottom) {
  post(c,10,27,60);post(c,63,27,60);
  c.rect(4,12,75,47,C.woodLine);c.rect(6,14,73,45,C.wood);
  c.rect(8,16,71,43,C.woodLight);c.rect(11,19,68,40,C.ivory);
+ c.rect(9,17,70,17,C.warmGold);c.rect(9,42,70,42,C.woodShade);
+ c.rect(10,20,10,39,C.stoneLight);c.rect(69,20,69,39,C.woodShade);
  for(let i=0;i<3;i++){
   const x=14+i*17;
   c.rect(x,21,x+14,37,C.woodShade);c.rect(x+1,22,x+13,36,C.paper);
-  c.rect(x+3,24,x+11,32,C.waterLight);c.rect(x+3,30,x+11,32,C.leafLight);
+  c.rect(x+3,24,x+11,32,C.waterLight);c.rect(x+2,23,x+12,23,C.warmGold);c.rect(x+3,30,x+11,32,C.leafLight);
   c.rect(x+4,28,x+6,31,C.leafDark);c.rect(x+10,25,x+11,26,C.butter);
  }
  c.rect(3,9,76,12,C.woodLine);c.rect(6,7,73,9,C.woodLight);
  vine(c,9,8,4);vine(c,58,8,4);flower(c,14,7,C.petal);flower(c,65,7,C.petalLight);
  c.rect(20,48,59,56,C.woodLine);c.rect(21,49,58,54,C.wood);
+ c.rect(22,49,57,49,C.warmGold);c.rect(22,54,57,54,C.woodShade);
+ for(let i=0;i<6;i++)c.rect(25+i*6,51,25+i*6,53,C.woodLight);
  for(let i=0;i<6;i++){c.rect(24+i*6,43,25+i*6,50,C.leafDark);flower(c,25+i*6,43,i%2?C.butter:C.petal);}
  save(root+'/album-stand.png',c);
 }
@@ -47,8 +53,10 @@ function post(c,x,y,bottom) {
  c.rect(9,15,39,30,C.petalLine);ellipse(c,24,15,15,11,C.petalLine);
  ellipse(c,24,15,13,9,C.petal);c.rect(11,15,37,28,C.petal);c.rect(12,15,15,27,C.petalLight);
  c.rect(12,28,35,30,C.petalShade);c.rect(16,17,31,19,C.petalLine);
+ c.rect(17,20,30,20,C.petalLight);c.rect(33,15,36,25,C.petalShade);
+ c.rect(14,9,31,9,C.stoneLight);c.rect(15,31,33,31,C.warmGold);
  c.rect(15,11,32,15,C.ivory);c.rect(15,11,32,11,C.woodShade);
- heart(c,24,22,C.petalLine);
+ heart(c,24,22,C.petalLine);c.set(22,21,C.petalLight);
  c.rect(35,10,37,23,C.woodLine);c.rect(37,10,44,13,C.butter);
  vine(c,8,46,4);flower(c,8,44,C.petal);flower(c,36,47,C.butter);
  save(root+'/letter-box.png',c);
@@ -59,14 +67,16 @@ function post(c,x,y,bottom) {
  ellipse(c,40,55,36,4,C.groundShadow);
  ellipse(c,40,46,32,12,C.woodLine);ellipse(c,40,44,30,11,C.stoneDark);
  ellipse(c,40,39,31,12,C.ivoryLine);ellipse(c,40,38,29,10,C.stone);
+ ellipse(c,39,37,27,9,C.stoneLight);
  ellipse(c,40,38,24,7,C.waterDark);ellipse(c,40,37,22,6,C.water);
- c.rect(35,18,44,39,C.ivoryLine);c.rect(37,18,42,38,C.stone);
- ellipse(c,40,21,15,7,C.ivoryLine);ellipse(c,40,19,13,5,C.stone);
+ c.rect(35,18,44,39,C.ivoryLine);c.rect(37,18,42,38,C.stone);c.rect(37,24,38,35,C.stoneLight);c.rect(42,25,43,35,C.stoneDark);
+ ellipse(c,40,21,15,7,C.ivoryLine);ellipse(c,40,19,13,5,C.stone);ellipse(c,39,18,12,4,C.stoneLight);
  ellipse(c,40,19,10,3,C.water);
  c.rect(38,7,41,19,C.waterDark);c.rect(39,6,40,18,C.waterLight);
  for(const [x,y] of [[32,8],[48,8],[26,14],[54,14],[30,25],[50,25],[32,31],[48,31],[23,37],[56,37]]){c.rect(x,y,x+1,y+3,C.waterLight);}
  c.rect(39,3,40,5,C.butterLight);
- for(let i=0;i<5;i++){ c.rect(20+i*9,48,22+i*9,50,C.stone); }
+ for(let i=0;i<5;i++){ c.rect(20+i*9,48,22+i*9,50,C.stone);c.rect(20+i*9,48,22+i*9,48,C.stoneLight); }
+ c.rect(33,52,46,52,C.stoneEdge);
  save(root+'/wishing-fountain.png',c);
 }
 // Pixel rose pergola for the east path; open center remains walkable.
@@ -78,9 +88,12 @@ function post(c,x,y,bottom) {
  c.rect(6,22,89,29,C.woodLine);c.rect(8,23,87,26,C.woodLight);
  c.rect(14,15,81,22,C.woodLine);c.rect(16,16,79,19,C.woodLight);
  c.rect(24,9,71,15,C.woodLine);c.rect(26,10,69,12,C.woodLight);
+ c.rect(8,27,87,27,C.woodShade);c.rect(17,19,78,19,C.warmGold);
+ for(const x of [8,81]) { c.rect(x-2,73,x+8,76,C.woodLine);c.rect(x-1,74,x+7,75,C.stoneLight); }
  for(let i=0;i<19;i++){
   const x=7+i*4,y=i<4||i>14?23:i<7||i>11?15:10;
   ellipse(c,x,y,6,5,C.leafLine);ellipse(c,x,y-1,5,4,i%2?C.leafLight:C.leafDark);
+  c.rect(x-3,y-3,x-1,y-2,C.leafHi);c.set(x+2,y+1,C.leafDark);
   if(i%3===0)flower(c,x,y-2,i%2?C.butter:C.petal);
  }
  for(const x of [12,84]){for(let y=31;y<58;y+=8){ellipse(c,x,y,4,5,C.leafDark);ellipse(c,x+1,y-1,3,3,C.leafLight); if(y%3===1)flower(c,x,y,C.petal);}}

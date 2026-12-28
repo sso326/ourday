@@ -509,7 +509,7 @@ export function GardenScreen({
             hasGallery={room === 'memory-walk' && hasGallery}
             hasLetters={room === 'memory-walk' && hasLetters}
             hasPhotoZone={room === 'memory-walk' && hasPhotoZone}
-            assetUrl={(id) => boot.assets.some(a => a.id === id) ? slots.assetUrl(id) : undefined}
+            assetUrl={(id, file) => boot.assets.some(a => a.id === id) ? slots.assetUrl(id, file) : undefined}
             destinations={room === 'memory-walk' ? [
               ...(hasGallery ? [{ label: '추억 앨범', icon: 'album' as const, action: canTravel ? () => startJourney('gallery') : undefined }] : []),
               ...(hasLetters ? [{ label: '축하 우체통', icon: 'letter' as const, action: canTravel ? () => startJourney('letters') : undefined }] : []),
