@@ -71,7 +71,10 @@ export function registerU4GuestPieces(
   const openSheet = (id: string, params?: Readonly<Record<string, unknown>>) => {
     slots.openSheet(id, params);
   };
-  const layer = createFlowerLayer(store, openSheet, { extended: Boolean(selectionUrl) });
+  const layer = createFlowerLayer(store, openSheet, {
+    extended: Boolean(selectionUrl),
+    celebrationPetals: Boolean(slots.assetUrl('GAR-010', 'plum-petals-path.png')),
+  });
 
   function showMyFlower() {
     const mine = store.myFlower();

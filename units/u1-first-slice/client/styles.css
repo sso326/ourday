@@ -963,10 +963,6 @@ body {
 .od-room-feedback { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); background: var(--od-paper); border: 1px solid var(--od-border); border-radius: 12px; padding: 12px 16px; max-width: 85%; min-width: min(240px, 85%); text-align: center; font-size: 14px; color: var(--od-forest-deep); }
 .od-room-feedback p { margin: 0 0 8px; }
 .od-room-feedback-error { color: var(--od-error); }
-.od-map-manual-toggle { min-height: 44px; width: 100%; color: var(--od-forest-deep); background: transparent; border: 0; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
-.od-map-directions { display: grid; grid-template-columns: repeat(2,minmax(44px,1fr)); gap: 3px; }
-.od-map-directions button { min-height: 44px; border: 1px solid var(--od-border); background: var(--od-paper); color: var(--od-forest-deep); border-radius: 6px; font-size: 18px; }
-.od-map-directions p { grid-column: 1 / -1; margin: 3px 0; font-size: 12px; }
 .od-garden-viewport:focus-visible { outline: 3px solid var(--od-gold); outline-offset: -4px; }
 
 /* P2: stationery panels, with a mobile bottom sheet and a compact desktop dialog. */
@@ -1002,7 +998,6 @@ body {
 .od-minimap-legend > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .od-minimap-legend i { flex-shrink: 0; display: inline-block; }
 .od-map-help { font-size: 13px; word-break: keep-all; }
-.od-map-manual-toggle, .od-map-journey button { min-height: 44px; font-size: 13px; }
 .od-map-journey { font-size: 13px; }
 .od-bubble-panel { width: min(356px, calc(100vw - 24px)); max-height: min(58dvh, 420px); overflow-y: auto; }
 .od-bubble-heading strong { font-size: 16px; }
@@ -1015,3 +1010,22 @@ body {
 .od-return-position .od-link-button { padding-inline: 12px; }
 ::selection { background: var(--od-garden-green); color: var(--od-garden-ink); }
 .od-input, .od-bubble-panel input { caret-color: var(--od-forest-deep); }
+
+.od-map-journey button { min-height: 44px; font-size: 13px; }
+
+/* A light atmospheric wash only over the scene; controls remain un-tinted. */
+.od-garden[data-mode="normal"][data-daypart="golden-hour"] .od-garden-viewport::after,
+.od-garden[data-mode="normal"][data-daypart="evening"] .od-garden-viewport::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.od-garden[data-mode="normal"][data-daypart="golden-hour"] .od-garden-viewport::after {
+  background: rgb(255 198 125 / 16%);
+}
+.od-garden[data-mode="normal"][data-daypart="evening"] .od-garden-viewport::after {
+  background: rgb(53 68 102 / 18%);
+}

@@ -107,6 +107,10 @@ const SHEETS = {
   letters: 'GAR-012',
   fountain: 'GAR-013',
   gate: 'GAR-014',
+  planter: 'GAR-015',
+  lantern: 'GAR-016',
+  backdrop: 'GAR-017',
+  photoTable: 'GAR-018',
   shadows: 'CHR-007',
 } as const;
 
@@ -168,6 +172,10 @@ export async function createGardenViewport(
         image('letters', SHEETS.letters);
         image('fountain', SHEETS.fountain);
         image('gate', SHEETS.gate);
+        image('planter', SHEETS.planter);
+        image('lantern', SHEETS.lantern);
+        image('backdrop', SHEETS.backdrop);
+        image('photoTable', SHEETS.photoTable);
         for (const [, file] of GARDEN_REACTIONS) {
           const url = approvedAssetUrl(options.assets, 'INT-006', file);
           if (url && approved.has('INT-006')) this.load.image(file, url);
@@ -375,7 +383,16 @@ class GardenScene {
             .setOrigin(0)
             .setDepth(1);
         }
-        if (ch === 'b' && nature) {
+        // Ornament props replace existing blocked footprints instead of taking flower plots.
+        const walk = this.room === 'memory-walk';
+        if (ch === '#' && !walk && y === this.map.height - 1 && (x === 14 || x === 20) && this.hasTexture('lantern')) {
+          add.image(px + TILE_SIZE / 2, py + 12, 'lantern').setOrigin(0.5, 1).setDepth(1.1);
+        }
+        if (ch === 'b' && walk && y === 14 && this.hasTexture('lantern')) {
+          add.image(px + TILE_SIZE / 2, py + TILE_SIZE, 'lantern').setOrigin(0.5, 1).setDepth(1.1);
+        } else if (ch === 'b' && (walk || y === 2 || y === 15) && this.hasTexture('planter')) {
+          add.image(px + TILE_SIZE / 2, py + TILE_SIZE, 'planter').setOrigin(0.5, 1).setDepth(py + TILE_SIZE);
+        } else if (ch === 'b' && nature) {
           add
             .image(px, py, 'nature', BUSH_FRAMES[tileHash(x, y) % BUSH_FRAMES.length])
             .setOrigin(0)
@@ -388,14 +405,18 @@ class GardenScene {
             .setOrigin(0)
             .setDepth(py + TILE_SIZE);
         }
-        if (ch === 'M' && this.hasTexture('plum')) {
+        if (ch === 'M' && walk && this.hasTexture('backdrop')) {
+          add.image(px + TILE_SIZE / 2, py + TILE_SIZE, 'backdrop').setOrigin(0.5, 1).setDepth(py + TILE_SIZE);
+        } else if (ch === 'M' && this.hasTexture('plum')) {
           // The couple's plum tree (GAR-008): a 3 x 3 sprite whose bottom-centre tile is the trunk.
           add
             .image(px - TILE_SIZE, py - 2 * TILE_SIZE, 'plum')
             .setOrigin(0)
             .setDepth(py + TILE_SIZE);
         }
-        if (ch === 'B' && row[x - 1] !== 'B' && this.hasTexture('bench')) {
+        if (ch === 'B' && row[x - 1] !== 'B' && walk && x < this.map.width / 2 && this.hasTexture('photoTable')) {
+          add.image(px, py + TILE_SIZE, 'photoTable').setOrigin(0, 1).setDepth(py + TILE_SIZE);
+        } else if (ch === 'B' && row[x - 1] !== 'B' && this.hasTexture('bench')) {
           add
             .image(px, py, 'bench')
             .setOrigin(0)

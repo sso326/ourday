@@ -23,7 +23,7 @@ const MAP_TILES = Object.fromEntries(GARDEN_ROOMS.map((room) => [
 ]));
 
 /** Read-only overview from the same collision map used by the garden. */
-export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel, hasGallery, hasLetters, destinations = [], journeyLabel, onCancelJourney, onDirection, directionNotice }: {
+export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel, hasGallery, hasLetters, destinations = [], journeyLabel, onCancelJourney }: {
   position: Position;
   room?: GardenRoom;
   onPortal?: (() => void) | undefined;
@@ -33,11 +33,8 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
   destinations?: readonly { label: string; action?: (() => void) | undefined }[];
   journeyLabel?: string | undefined;
   onCancelJourney?: () => void;
-  onDirection?: ((dx: number, dy: number) => void) | undefined;
-  directionNotice?: string;
 }) {
   const [expanded, setExpanded] = useState(true);
-  const [manual, setManual] = useState(false);
   const portal = roomPortal(room);
   const left = (position.x / WORLD_WIDTH) * 100;
   const top = (position.y / WORLD_HEIGHT) * 100;
@@ -82,12 +79,7 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
             {hasLetters && <span><i className="od-minimap-gallery-key od-minimap-letter" />편지</span>}
             {room === 'memory-walk' && <span><i className="od-minimap-gallery-key od-minimap-fountain" />분수</span>}
           </div>
-          <p className="od-map-help">목적지를 누르면 이동해요.</p>
-          <button className="od-map-manual-toggle" type="button" aria-expanded={manual} onClick={() => setManual(!manual)}>직접 이동하기 {manual ? "−" : "+"}</button>
-          {manual && <div className="od-map-directions" role="group" aria-label="캐릭터 이동">
-            {[[0,-1,"위로","↑"],[-1,0,"왼쪽으로","←"],[1,0,"오른쪽으로","→"],[0,1,"아래로","↓"]].map(([dx,dy,label,arrow]) => <button key={String(label)} type="button" aria-label={String(label) + " 이동"} disabled={!onDirection} onClick={() => onDirection?.(Number(dx), Number(dy))}>{arrow}</button>)}
-            {directionNotice && <p role="status">{directionNotice}</p>}
-          </div>}
+          <p className="od-map-help">지도 아래 목적지를 선택해 이동해요.</p>
           {destinations.length > 0 && <nav className="od-map-destinations" aria-label="산책로 목적지">
             {destinations.map(({label, action}) => <button key={label} type="button" className="od-map-portal-button" onClick={action} disabled={!action}>{label}</button>)}
           </nav>}

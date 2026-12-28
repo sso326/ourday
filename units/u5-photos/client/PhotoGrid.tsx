@@ -28,6 +28,7 @@ export function PhotoGrid({ photos, onOpen }: PhotoGridProps) {
               loading="lazy"
               decoding="async"
             />
+            {photo.nickname && <span className="u5-grid-byline" aria-hidden="true">{photo.nickname}</span>}
           </button>
         </li>
       ))}

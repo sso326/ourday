@@ -14,7 +14,10 @@
  *
  * The venue variant (U6 follow-up, venue-pieces.ts) draws the flowers only and takes no taps.
  */
+import { useEffect } from 'react';
+import { celebrationPetalTiles } from './celebration-petals';
 import type {
+  GardenOverlayProps,
   GardenLayerHost,
   GardenLayerRegistration,
   GardenTapResult,
@@ -33,6 +36,7 @@ export const CARD_SHEET_ID = 'flower-card';
 export const BROWSE_SHEET_ID = 'flower-browse';
 
 type Drawing =
+  | { readonly kind: 'petal'; readonly x: number; readonly y: number; readonly frame: number }
   | { readonly kind: 'sprite'; readonly x: number; readonly y: number; readonly frame: number }
   | {
       readonly kind: 'mark';
@@ -82,6 +86,7 @@ export interface FlowerLayerController {
 
 export interface FlowerLayerOptions {
   readonly extended?: boolean;
+  readonly celebrationPetals?: boolean;
   /** The registered layer id; the venue screen uses its own. */
   readonly id?: string;
   /**
@@ -102,11 +107,17 @@ export function createFlowerLayer(
   let host: GardenLayerHost | null = null;
   let unsubscribe: (() => void) | null = null;
   const drawn = new Map<string, string>();
+  let normalMode = false;
 
   function redraw() {
     const target = host;
     if (!target) return;
     const wanted = drawingsFor(store, options.extended);
+    if (!venue && options.celebrationPetals && normalMode) {
+      for (const tile of celebrationPetalTiles(store.getState().flowers.size)) {
+        wanted.set(`petal:${tile.x},${tile.y}`, { kind: 'petal', ...tile, frame: (tile.x * 7 + tile.y * 13) % 4 });
+      }
+    }
     for (const key of [...drawn.keys()]) {
       if (!wanted.has(key)) {
         target.remove(key);
@@ -124,6 +135,7 @@ export function createFlowerLayer(
           options.extended ? FLOWER_SELECTION_ASSET : FLOWER_ASSET,
           drawing.frame,
         );
+      else if (drawing.kind === 'petal') target.showSprite(key, tile, 'GAR-010', drawing.frame, 'plum-petals-path.png');
       else if (drawing.kind === 'mark') target.showMark(key, tile, drawing.mark);
       else target.showLabel(key, tile, drawing.text);
       drawn.set(key, sig);
@@ -178,7 +190,12 @@ export function createFlowerLayer(
       ? function VenueFlowerOverlayPiece() {
           return <PlantedFlowerList store={store} />;
         }
-      : function FlowerOverlayPiece() {
+      : function FlowerOverlayPiece({ gardenState }: GardenOverlayProps) {
+          useEffect(() => {
+            normalMode = gardenState.mode === 'normal';
+            redraw();
+            return () => { normalMode = false; redraw(); };
+          }, [gardenState.mode]);
           return (
             <FlowerOverlay
               store={store}

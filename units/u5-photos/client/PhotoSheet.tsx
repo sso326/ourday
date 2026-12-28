@@ -25,14 +25,14 @@ export interface PhotoSheetProps extends SheetProps {
 export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: PhotoSheetProps) {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const collectionOnly = params?.collectionOnly === true;
-  const readOnly = gardenState.mode === 'memory' || collectionOnly;
-  const albumView = params?.albumView === true;
+  // The upload entry belongs to the album in the memory walk only.
+  const readOnly = gardenState.mode === 'memory' || collectionOnly || params?.albumView !== true;
   const uploadsOpen = gardenState.photoUploadsOpen && !readOnly;
-  const [adding, setAdding] = useState(!albumView);
+  const [adding, setAdding] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const photoOpener = useRef<HTMLButtonElement | null>(null);
   const uploadActive = state.panel.kind === 'uploading' || state.panel.kind === 'preview' || state.panel.kind === 'failed';
-  const showUpload = !readOnly && (!albumView || adding || uploadActive);
+  const showUpload = !readOnly && (adding || uploadActive);
 
   useEffect(() => {
     store.open(uploadsOpen);
@@ -50,18 +50,18 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
   return (
     <div className="u5-sheet" data-testid="photo-sheet">
       <div className="u5-sheet-content" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
-      {!albumView && showUpload && (
+      <header className="u5-album-heading">
+        <h3>하객 사진</h3>
+        {state.loadState === 'ready' && <span>{state.photos.length}장</span>}
+        {uploadsOpen && !showUpload && <button type="button" className="od-secondary-button u5-album-add" data-testid="album-add" onClick={() => { setAdding(true); requestAnimationFrame(() => panelRef.current?.querySelector<HTMLInputElement>('input[type=checkbox]')?.focus({ preventScroll: true })); }}>사진 추가</button>}
+      </header>
+      {showUpload && (
         <div ref={panelRef}>
           <UploadPanel state={state.panel} preview={state.preview} icons={icons}
             onConsent={(given) => store.consent(given)} onPick={(file) => void store.pick(file)}
             onSubmit={() => void store.submit()} onDiscard={() => store.discard()} onRetry={() => void store.retry()} />
         </div>
       )}
-      <header className="u5-album-heading">
-        <h3>{readOnly || albumView ? '우리의 추억 앨범' : '하객 사진 모아보기'}</h3>
-        {state.loadState === 'ready' && <span>{state.photos.length}장</span>}
-        {albumView && uploadsOpen && !showUpload && <button type="button" className="od-secondary-button u5-album-add" data-testid="album-add" onClick={() => { setAdding(true); requestAnimationFrame(() => panelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' })); }}>사진 추가</button>}
-      </header>
       {state.loadState === 'failed' ? (
         <div className="u5-load-failed">
           {icons.error ? (
@@ -101,14 +101,7 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
           ))}</ul>
         </section>
       )}
-      {albumView && showUpload && (
-        <div ref={panelRef}>
-          <UploadPanel state={state.panel} preview={state.preview} icons={icons}
-            onConsent={(given) => store.consent(given)} onPick={(file) => void store.pick(file)}
-            onSubmit={() => void store.submit()} onDiscard={() => store.discard()} onRetry={() => void store.retry()} />
-        </div>
-      )}
-      {albumView && !readOnly && !gardenState.photoUploadsOpen && !showUpload && <p className="u5-muted">{COPY.uploadsClosed}</p>}
+      {!readOnly && !gardenState.photoUploadsOpen && !showUpload && <p className="u5-muted" data-testid="uploads-closed">{COPY.uploadsClosed}</p>}
       </div>
       {viewing ? (
         <PhotoViewer

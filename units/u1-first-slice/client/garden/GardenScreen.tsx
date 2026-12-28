@@ -24,6 +24,7 @@
  * avatar, a fixed whole-garden camera, no walking and no tap hint, connected to
  * /admin/ws/garden. Other guests, C4 layers and realtime subscriptions work as for guests.
  */
+import { gardenMoodAt } from './garden-atmosphere';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
@@ -136,12 +137,16 @@ export function GardenScreen({
   const [previousPosition, setPreviousPosition] = useState<Position | null>(null);
   const [roomViewReady, setRoomViewReady] = useState(false);
   type Destination = 'portal' | 'gallery' | 'letters' | 'fountain';
-  const [directionNotice, setDirectionNotice] = useState("");
   const [journey, setJourney] = useState<Destination | null>(null);
   const [transitioning, setTransitioning] = useState<GardenRoom | null>(null);
   const [roomError, setRoomError] = useState<string | null>(null);
   const transferFrom = useRef<GardenRoom | null>(null);
   const [wishNotice, setWishNotice] = useState(0);
+  const [mood, setMood] = useState(() => gardenMoodAt(new Date()));
+  useEffect(() => {
+    const timer = setInterval(() => setMood(gardenMoodAt(new Date())), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const wishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showWish = () => {
     if (wishTimer.current !== null) clearTimeout(wishTimer.current);
@@ -166,12 +171,10 @@ export function GardenScreen({
     const tile = tileOf(mapPosition);
     const next = { x: tile.x + dx, y: tile.y + dy };
     if (!isWalkable(roomMap(room), next)) {
-      setDirectionNotice('이 방향으로는 이동할 수 없어요.');
       return;
     }
     cancelJourney();
     setPreviousPosition(null);
-    setDirectionNotice('');
     setShowHint(false);
     viewport.current?.walkTo?.(tileCenter(next));
   };
@@ -467,6 +470,7 @@ export function GardenScreen({
       className="od-garden"
       data-mode={overlayState?.mode ?? 'normal'}
       data-room={room}
+      data-daypart={venue ? 'daylight' : mood}
       data-testid="garden-screen"
     >
       <div
@@ -499,8 +503,6 @@ export function GardenScreen({
             ] : []}
             journeyLabel={journey ? `${destinationLabel(journey)}로 이동 중…` : undefined}
             onCancelJourney={cancelJourney}
-            onDirection={canTravel ? moveDirection : undefined}
-            directionNotice={directionNotice}
           />
           {transitioning && <div className="od-room-feedback" role="status" data-testid="room-transition"> {ROOM_LABELS[transitioning]} 연결 중…</div>}
           {previousPosition && canTravel && !roomError && <div className="od-room-feedback od-return-position" role="status">
