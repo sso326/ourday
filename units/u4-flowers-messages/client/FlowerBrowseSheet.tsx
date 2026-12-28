@@ -1,19 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { VisibleFlower } from '@contracts/garden-records-read';
 import { useFlowerState, type FlowerStore } from './flower-store';
+
+export interface BrowseContext {
+  readonly query: string;
+  readonly onlyMessages: boolean;
+  readonly scrollTop: number;
+  readonly flowerId: string;
+}
 
 export function FlowerBrowseSheet({
   store,
   onOpen,
   messagesOnly = false,
+  resume,
 }: {
   store: FlowerStore;
-  onOpen: (flower: VisibleFlower) => void;
+  onOpen: (flower: VisibleFlower, context: BrowseContext) => void;
   messagesOnly?: boolean;
+  resume?: BrowseContext | undefined;
 }) {
   const state = useFlowerState(store);
-  const [query, setQuery] = useState('');
-  const [onlyMessages, setOnlyMessages] = useState(messagesOnly);
+  const [query, setQuery] = useState(resume?.query ?? '');
+  const [onlyMessages, setOnlyMessages] = useState(resume?.onlyMessages ?? messagesOnly);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!resume) return;
+    const frame = requestAnimationFrame(() => {
+      const sheet = root.current?.closest<HTMLElement>('.od-sheet');
+      const button = [...(root.current?.querySelectorAll<HTMLButtonElement>('[data-flower-id]') ?? [])].find(el => el.dataset.flowerId === resume.flowerId);
+      button?.focus({ preventScroll: true });
+      if (sheet) sheet.scrollTop = resume.scrollTop;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [resume]);
   const flowers = [...state.flowers.values()].sort((a, b) =>
     b.plantedAt.localeCompare(a.plantedAt),
   );
@@ -26,7 +46,7 @@ export function FlowerBrowseSheet({
         f.message?.text.toLocaleLowerCase('ko').includes(term)),
   );
   return (
-    <div className="u4-browse">
+    <div className="u4-browse" ref={root}>
       <p className="u4-browse-count">
         꽃 {flowers.length}송이 · 축하 메시지 {flowers.filter((f) => f.message !== null).length}개
       </p>
@@ -57,7 +77,7 @@ export function FlowerBrowseSheet({
       <ul>
         {visible.map((f) => (
           <li key={f.flowerId}>
-            <button type="button" className="u4-browse-item" onClick={() => onOpen(f)}>
+            <button type="button" className="u4-browse-item" data-flower-id={f.flowerId} onClick={() => onOpen(f, { query, onlyMessages, scrollTop: root.current?.closest<HTMLElement>('.od-sheet')?.scrollTop ?? 0, flowerId: f.flowerId })}>
               <strong>
                 🌷 {f.nickname}님의 꽃{f.flowerId === state.myFlowerId ? ' (내 꽃)' : ''}
               </strong>

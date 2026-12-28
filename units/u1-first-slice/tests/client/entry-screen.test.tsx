@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EntryScreen } from '../../client/entry/EntryScreen';
@@ -71,7 +71,7 @@ describe('EntryScreen (G1)', () => {
   });
 
   it.each([
-    ['TOO_LONG', '이름은 2~8자로 적어 주세요'],
+    ['TOO_LONG', '이름은 8자 이하로 적어 주세요.'],
     ['RATE_LIMITED', '잠시 뒤 다시 해 주세요'],
     ['FORBIDDEN_ORIGIN', '정원 링크로 다시 들어와 주세요'],
     ['NICKNAME_TAKEN', '이미 쓰는 이름이에요. 다른 이름을 적어 주세요'],
@@ -149,6 +149,41 @@ describe('EntryScreen (G1)', () => {
     expect(screen.getByTestId('look-summary').textContent).toContain('짙은 갈색');
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('customize-sheet')).toBeNull();
+  });
+
+  it('keeps edited presets on apply, discards them on cancel, and supports arrow selection', async () => {
+    const { user } = setup(vi.fn());
+    await user.click(screen.getByTestId('customize-button'));
+    await user.click(screen.getByTestId('customize-tab-hair'));
+    await user.click(screen.getByTestId('option-hair-silver'));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByTestId('customize-button'));
+    expect(screen.getByTestId('look-summary').textContent).toContain('짙은 갈색');
+    await user.click(screen.getByTestId('customize-tab-hair'));
+    await user.click(screen.getByTestId('option-hair-silver'));
+    await user.click(screen.getByTestId('use-look'));
+    screen.getByTestId('preset-preset-1').focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('preset-preset-2').getAttribute('aria-checked')).toBe('true');
+    await user.keyboard('{ArrowLeft}');
+    await user.click(screen.getByTestId('customize-button'));
+    expect(screen.getByTestId('look-summary').textContent).toContain('은발');
+    const tab = screen.getByTestId('customize-tab-skin');
+    tab.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('customize-tab-hair').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('does not register while Korean IME composition is in progress', async () => {
+    const register = vi.fn(async () => fail('INTERNAL'));
+    const { input, enter } = setup(register);
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: '민지' } });
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(enter.disabled).toBe(true);
+    expect(register).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(input);
+    expect(enter.disabled).toBe(false);
   });
 
   it('BR1.2 shows Korean copy on every visible control', () => {

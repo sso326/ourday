@@ -59,6 +59,8 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
   const [issuing, setIssuing] = useState(false);
   const [issueFailed, setIssueFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const codeRef = useRef<HTMLParagraphElement>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -110,9 +112,21 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
   }
 
   async function copy(code: string) {
+    setCopyFailed(false);
+    setCopied(false);
     try {
       await navigator.clipboard.writeText(code);
     } catch {
+      setCopyFailed(true);
+      if (codeRef.current && typeof window.getSelection === 'function') {
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(codeRef.current);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        } catch { /* the visible code can still be selected manually */ }
+      }
       return;
     }
     setCopied(true);
@@ -144,6 +158,7 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
         {shownCode && (
           <div className="od-my-info-code-row">
             <p
+              ref={codeRef}
               className="od-my-info-code"
               data-testid="my-info-code"
               style={{ fontSize: 20, letterSpacing: '0.2em' }}
@@ -158,6 +173,7 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
             >
               {COPY.codeCopy}
             </button>
+            {copyFailed && <p role="status" className="od-field-hint" data-testid="my-info-copy-failed">자동 복사가 어려워요. 코드를 길게 눌러 직접 복사해 주세요.</p>}
             {copied && (
               <span role="status" data-testid="my-info-copied">
                 {COPY.codeCopied}

@@ -46,7 +46,11 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
   const Screen = modeScreen?.component;
   const SheetBody = openSheet?.component;
   const params = openSheetState?.params;
-  const closeSheet = () => slots.closeSheet();
+  const closeSheet = () => {
+    const back = openSheet?.closeTo?.(params);
+    if (back && slots.openSheet(back.id, back.params).ok) return;
+    slots.closeSheet();
+  };
 
   return (
     <div className="od-shell" data-testid="guest-app-shell">
@@ -96,6 +100,7 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
           title={openSheet.title ?? dockOrTopLabel(snapshot, openSheet.id, gardenState)}
           onClose={closeSheet}
           testId="slot-sheet"
+          focusKey={openSheet.id}
         >
           <PieceBoundary name={`sheet ${openSheet.id}`}>
             <SheetBody

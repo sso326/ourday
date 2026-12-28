@@ -23,10 +23,15 @@ export function SheetFrame({ title, onClose, children, testId = 'u2-sheet' }: Sh
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+    const first = focusable()[0];
     (first ?? panel.current)?.focus();
-    return () => opener?.focus();
+    return () => { if (opener?.isConnected) opener.focus(); };
   }, []);
+
+  function focusable() {
+    return [...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
+      .filter(el => el.tabIndex >= 0 && !el.closest('[hidden], [inert]'));
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
@@ -35,7 +40,7 @@ export function SheetFrame({ title, onClose, children, testId = 'u2-sheet' }: Sh
       return;
     }
     if (event.key !== 'Tab' || !panel.current) return;
-    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const items = focusable();
     const first = items[0];
     const last = items[items.length - 1];
     if (!first || !last) return;
@@ -60,7 +65,7 @@ export function SheetFrame({ title, onClose, children, testId = 'u2-sheet' }: Sh
         data-testid={testId}
         onKeyDown={onKeyDown}
         onClick={(event) => event.stopPropagation()}
-        style={{ maxHeight: '90vh', overflowY: 'auto' }}
+
       >
         <div className="od-sheet-handle" aria-hidden="true" />
         <div className="od-sheet-header">

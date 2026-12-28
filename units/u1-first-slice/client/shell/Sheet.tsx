@@ -15,18 +15,26 @@ export interface SheetProps {
   readonly testId?: string;
   /** Extra control in the header (e.g. "처음 모습으로"). */
   readonly headerAction?: ReactNode;
+  readonly focusKey?: string;
 }
 
-export function Sheet({ title, onClose, children, testId = 'sheet', headerAction }: SheetProps) {
+export function Sheet({ title, onClose, children, testId = 'sheet', headerAction, focusKey }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = `${testId}-title`;
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
-    (first ?? panel.current)?.focus();
-    return () => opener?.focus();
+    return () => { if (opener?.isConnected) opener.focus(); };
   }, []);
+  useEffect(() => {
+    const first = focusable()[0];
+    (first ?? panel.current)?.focus();
+  }, [focusKey]);
+
+  function focusable() {
+    return [...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
+      .filter(el => el.tabIndex >= 0 && !el.closest('[hidden], [inert]'));
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
@@ -35,7 +43,7 @@ export function Sheet({ title, onClose, children, testId = 'sheet', headerAction
       return;
     }
     if (event.key !== 'Tab' || !panel.current) return;
-    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const items = focusable();
     if (items.length === 0) return;
     const first = items[0] as HTMLElement;
     const last = items[items.length - 1] as HTMLElement;

@@ -274,6 +274,17 @@ describe('PhotoSheet (G11)', () => {
     fireEvent.click(screen.getByTestId('photo-viewer-close'));
     expect(screen.queryByTestId('photo-viewer')).toBeNull();
   });
+  it('Escape closes only the viewer and returns focus to the album thumbnail', async () => {
+    setUp({ firstList: () => ok({ photos: [photo('p1')], myPendingCount: 0 }) });
+    const thumb = await screen.findByTestId('photo-thumb');
+    thumb.focus();
+    fireEvent.click(thumb);
+    const viewer = await screen.findByTestId('photo-viewer');
+    fireEvent.keyDown(viewer, { key: 'Escape' });
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+    expect(screen.getByTestId('photo-sheet')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(thumb));
+  });
   it('browses approved photos in the large album viewer without returning to the grid', async () => {
     setUp({
       firstList: () =>

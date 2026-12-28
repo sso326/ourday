@@ -50,6 +50,7 @@ export function createReturningEntry(deps: U2ClientDeps) {
             </p>
           )}
           <h1 className="od-welcome-title">{COPY.returningTitle(guest.nickname)}</h1>
+          {gardenState.weddingInfo.venueName && <p className="od-welcome-venue">{gardenState.weddingInfo.venueName}</p>}
         </header>
         {scene}
         <section className="od-entry-sheet">

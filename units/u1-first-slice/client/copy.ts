@@ -48,9 +48,11 @@ export type EntryErrorView =
 export function errorView(code: string, suggestion: string | null): EntryErrorView {
   switch (code) {
     case 'BLANK':
+      return { kind: 'name', text: '공백이 아닌 이름을 적어 주세요.' };
     case 'TOO_SHORT':
+      return { kind: 'name', text: '이름은 두 글자 이상 적어 주세요.' };
     case 'TOO_LONG':
-      return { kind: 'name', text: '이름은 2~8자로 적어 주세요' };
+      return { kind: 'name', text: '이름은 8자 이하로 적어 주세요.' };
     case 'NICKNAME_TAKEN':
       return suggestion
         ? { kind: 'taken', text: '이미 쓰는 이름이에요. 이 이름은 어때요?', suggestion }

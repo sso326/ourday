@@ -132,6 +132,8 @@ export function GardenScreen({
   const [returning, setReturning] = useState(false);
   const initialPosition = returning && room === 'garden' ? roomPortal('garden') : roomMap(room).entryPosition;
   const [mapPosition, setMapPosition] = useState(roomMap('garden').entryPosition);
+  const lastPosition = useRef(roomMap('garden').entryPosition);
+  const [previousPosition, setPreviousPosition] = useState<Position | null>(null);
   const [roomViewReady, setRoomViewReady] = useState(false);
   type Destination = 'portal' | 'gallery' | 'letters' | 'fountain';
   const [directionNotice, setDirectionNotice] = useState("");
@@ -168,6 +170,7 @@ export function GardenScreen({
       return;
     }
     cancelJourney();
+    setPreviousPosition(null);
     setDirectionNotice('');
     setShowHint(false);
     viewport.current?.walkTo?.(tileCenter(next));
@@ -192,6 +195,7 @@ export function GardenScreen({
   const startJourney = (target: Destination) => {
     if (!canTravel) return;
     setRoomError(null);
+    setPreviousPosition(null);
     setShowHint(false);
     if (isNear(target)) finishJourney(target);
     else {
@@ -235,6 +239,8 @@ export function GardenScreen({
     const selfId = venue ? null : (self?.guestId ?? null);
     const remote = new RemoteGuests(selfId);
     setRoomViewReady(false);
+    lastPosition.current = initialPosition;
+    setPreviousPosition(null);
     let cancelled = false;
     let pending: ConnectionEvent[] = [];
     let detachLayers: () => void = () => undefined;
@@ -332,7 +338,16 @@ export function GardenScreen({
       }
       if (event.type === 'ready') {
         if (opened) {
+          // The server starts a fresh presence at the entrance. Offer a real walk back;
+          // never teleport or send an unvalidated position to the server.
+          const old = lastPosition.current;
+          const oldTile = tileOf(old);
+          const entryTile = tileOf(initialPosition);
+          if (!venue && isWalkable(roomMap(room), oldTile) && (oldTile.x !== entryTile.x || oldTile.y !== entryTile.y)) {
+            setPreviousPosition(tileCenter(oldTile));
+          }
           viewport.current?.resetSelf();
+          lastPosition.current = initialPosition;
           setMapPosition(initialPosition);
         }
         opened = true;
@@ -385,10 +400,10 @@ export function GardenScreen({
         // While reconnecting the own avatar still moves; nothing is sent (U2 BR7.1).
         onMove: (position) => {
           connection?.sendMove(position);
-          if (!cancelled) setMapPosition(position);
+          if (!cancelled) { lastPosition.current = position; setMapPosition(position); }
         },
         onFirstTap: () => setShowHint(false),
-        onManualWalk: () => { setJourney(null); setShowHint(false); },
+        onManualWalk: () => { setJourney(null); setPreviousPosition(null); setShowHint(false); },
         ...(room === 'memory-walk' && hasGallery ? { onGallery: () => openDestination.current('gallery') } : {}),
         ...(room === 'memory-walk' && hasLetters ? { onLetters: () => openDestination.current('letters') } : {}),
         ...(room === 'memory-walk' ? { onWish: showWish } : {}),
@@ -487,7 +502,12 @@ export function GardenScreen({
             onDirection={canTravel ? moveDirection : undefined}
             directionNotice={directionNotice}
           />
-          {transitioning && <div className="od-room-feedback" role="status" data-testid="room-transition"> {ROOM_LABELS[transitioning]}을 여는 중…</div>}
+          {transitioning && <div className="od-room-feedback" role="status" data-testid="room-transition"> {ROOM_LABELS[transitioning]} 연결 중…</div>}
+          {previousPosition && canTravel && !roomError && <div className="od-room-feedback od-return-position" role="status">
+            <p>다시 연결되어 입구에서 시작했어요.</p>
+            <button type="button" className="od-pill-button" onClick={() => { cancelJourney(); viewport.current?.walkTo?.(previousPosition); setPreviousPosition(null); }}>이전 위치로 이동</button>
+            <button type="button" className="od-link-button" onClick={() => setPreviousPosition(null)}>닫기</button>
+          </div>}
           {roomError && <div className="od-room-feedback od-room-feedback-error" role="alert" data-testid="room-error">
             <p>{roomError}</p>
             <button type="button" className="od-pill-button" disabled={!canTravel} onClick={() => startJourney('portal')}>다시 이동하기</button>

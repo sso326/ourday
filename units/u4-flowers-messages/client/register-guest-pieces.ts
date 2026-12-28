@@ -20,7 +20,7 @@ import type { GuestAppSlots, SheetProps } from '@contracts/guest-app-slots';
 import { flowerButtonState } from '../domain/flower-button';
 import { computeFlowerSpots, FLOWER_FRAME } from '../domain/flower-spots';
 import { COPY } from './copy';
-import { FlowerBrowseSheet } from './FlowerBrowseSheet';
+import { FlowerBrowseSheet, type BrowseContext } from './FlowerBrowseSheet';
 import { FlowerCard } from './FlowerCard';
 import {
   BROWSE_SHEET_ID,
@@ -101,16 +101,31 @@ export function registerU4GuestPieces(
       mode: edit ? 'edit' : 'plant',
       flowerUrl: selectionUrl ?? flowerUrl,
       extended: Boolean(selectionUrl),
-      showMyFlower,
+      showMyFlower: () => {
+        const resume = browseContext(props.params);
+        const mine = store.myFlower();
+        if (resume && mine) openSheet(CARD_SHEET_ID, { flowerId: mine.flowerId, browseContext: resume });
+        else showMyFlower();
+      },
     });
   }
 
+  function browseContext(params: SheetProps['params']): BrowseContext | undefined {
+    const value = params?.browseContext;
+    if (!value || typeof value !== 'object') return undefined;
+    const c = value as Partial<BrowseContext>;
+    return typeof c.query === 'string' && typeof c.onlyMessages === 'boolean' && typeof c.scrollTop === 'number' && typeof c.flowerId === 'string'
+      ? { query: c.query, onlyMessages: c.onlyMessages, scrollTop: c.scrollTop, flowerId: c.flowerId } : undefined;
+  }
+
   function CardSheetPiece(props: SheetProps) {
+    const resume = browseContext(props.params);
     return createElement(FlowerCard, {
       ...props,
       store,
       tailUrl: slots.assetUrl('INT-002', CARD_TAIL_FILE),
-      openEdit: () => openSheet(PLANT_SHEET_ID, { edit: true }),
+      ...(resume ? { close: () => openSheet(BROWSE_SHEET_ID, { browseContext: resume }), returnLabel: '목록으로 돌아가기' } : {}),
+      openEdit: () => openSheet(PLANT_SHEET_ID, { edit: true, ...(resume ? { browseContext: resume } : {}) }),
     });
   }
 
@@ -135,12 +150,20 @@ export function registerU4GuestPieces(
         id: PLANT_SHEET_ID,
         title: COPY.sheetPlantTitle,
         component: PlantSheetPiece,
+        closeTo: params => {
+          const resume = browseContext(params);
+          return resume ? { id: BROWSE_SHEET_ID, params: { browseContext: resume } } : null;
+        },
       }),
     () =>
       slots.registerSheet({
         id: CARD_SHEET_ID,
         title: COPY.sheetCardTitle,
         component: CardSheetPiece,
+        closeTo: params => {
+          const resume = browseContext(params);
+          return resume ? { id: BROWSE_SHEET_ID, params: { browseContext: resume } } : null;
+        },
       }),
     () =>
       slots.registerSheet({
@@ -150,9 +173,10 @@ export function registerU4GuestPieces(
           createElement(FlowerBrowseSheet, {
             store,
             messagesOnly: props.params?.messagesOnly === true,
-            onOpen: (flower) => {
+            resume: browseContext(props.params),
+            onOpen: (flower, context) => {
               layer.focus({ x: flower.tileX, y: flower.tileY });
-              openSheet(CARD_SHEET_ID, { flowerId: flower.flowerId });
+              openSheet(CARD_SHEET_ID, { flowerId: flower.flowerId, browseContext: context });
             },
           }),
       }),

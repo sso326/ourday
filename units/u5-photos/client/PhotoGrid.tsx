@@ -7,7 +7,7 @@ import type { GuestPhoto } from './photos-api';
 
 export interface PhotoGridProps {
   readonly photos: readonly GuestPhoto[];
-  onOpen(photoId: string): void;
+  onOpen(photoId: string, opener: HTMLButtonElement): void;
 }
 
 export function PhotoGrid({ photos, onOpen }: PhotoGridProps) {
@@ -19,7 +19,7 @@ export function PhotoGrid({ photos, onOpen }: PhotoGridProps) {
             type="button"
             className="u5-grid-button"
             data-testid="photo-thumb"
-            onClick={() => onOpen(photo.photoId)}
+            onClick={(event) => onOpen(photo.photoId, event.currentTarget)}
           >
             <img
               className="u5-grid-image"

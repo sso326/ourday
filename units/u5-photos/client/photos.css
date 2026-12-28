@@ -232,3 +232,12 @@
 .u5-own-submissions li { display: flex; align-items: center; gap: 8px; justify-content: space-between; min-height: 36px; font-size: 13px; border-bottom: 1px solid var(--od-line); }
 .u5-own-submissions li span { font-weight: 600; color: var(--od-forest-deep); }
 .u5-own-submissions li span[data-status="rejected"] { color: var(--od-muted); }
+
+.u5-sheet-content { display: flex; flex-direction: column; gap: 16px; }
+.u5-album-heading { flex-wrap: wrap; align-items: center; }
+.u5-album-heading h3 { color: var(--od-forest-deep); }
+.u5-grid { gap: 8px; }
+.u5-grid-button { border-radius: 10px; }
+.u5-viewer-navigation button, .u5-viewer-bar button { min-height: 44px; }
+.u5-viewer-bar, .u5-viewer-navigation { width: min(100%, 760px); margin-inline: auto; }
+.u5-own-submissions li { min-height: 44px; }
