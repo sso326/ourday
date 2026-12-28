@@ -27,6 +27,8 @@ import type { GardenMarkKind } from '@contracts/guest-app-slots';
 import type { AvatarConfig } from '@contracts/guest-identity';
 import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
 import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, type GardenRoom } from '@contracts/garden-rooms';
+import { GardenAmbience } from './garden-ambience';
+import { gardenMoodAt, type GardenMood } from './garden-atmosphere';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage } from '../avatar/compose';
 import {
@@ -111,6 +113,8 @@ const SHEETS = {
   lantern: 'GAR-016',
   backdrop: 'GAR-017',
   photoTable: 'GAR-018',
+  bride: 'CHR-008',
+  groom: 'CHR-009',
   shadows: 'CHR-007',
 } as const;
 
@@ -176,6 +180,16 @@ export async function createGardenViewport(
         image('lantern', SHEETS.lantern);
         image('backdrop', SHEETS.backdrop);
         image('photoTable', SHEETS.photoTable);
+        if (options.room === 'memory-walk') {
+          for (const key of ['bride', 'groom'] as const) {
+            const url = urlOf(SHEETS[key]);
+            if (url) this.load.spritesheet(key, url, { frameWidth: FRAME_WIDTH, frameHeight: FRAME_HEIGHT });
+          }
+        }
+        if (options.variant !== 'venue' && approved.has('GAR-010')) {
+          const url = approvedAssetUrl(options.assets, 'GAR-010', 'plum-petals-falling.png');
+          if (url) this.load.spritesheet('ambientPetal', url, { frameWidth: 16, frameHeight: 16 });
+        }
         for (const [, file] of GARDEN_REACTIONS) {
           const url = approvedAssetUrl(options.assets, 'INT-006', file);
           if (url && approved.has('INT-006')) this.load.image(file, url);
@@ -219,6 +233,7 @@ export async function createGardenViewport(
     showBubble: (guestId, text) => scene.showBubble(guestId, text),
     updateAvatar: (guestId, avatar) => scene.updateAvatar(guestId, avatar),
     wish: () => scene.wish(),
+    setMood: (mood, enabled) => scene.setMood(mood, enabled),
     resetSelf: () => scene.resetSelf(),
     walkTo: (position) => scene.walkTo(position),
     stopWalk: () => scene.stopWalk(),
@@ -253,6 +268,8 @@ class GardenScene {
   private readonly layerSheets = new Map<string, LayerSheetState>();
   private readonly canvas: LayerCanvas;
   private readonly approvedIds: ReadonlySet<string>;
+  private readonly lampHeads: Position[] = [];
+  private readonly ambience: GardenAmbience | null;
 
   constructor(
     private readonly phaser: Phaser.Scene,
@@ -269,6 +286,8 @@ class GardenScene {
     this.canvas = this.createCanvas();
     this.drawMap();
     if (this.variant === 'guest') this.drawRoomSigns();
+    this.ambience = this.variant === 'guest' ? new GardenAmbience(phaser, this.room, this.lampHeads, options.mood ?? gardenMoodAt(new Date())) : null;
+    this.ambience?.setMood(options.mood ?? gardenMoodAt(new Date()), options.ambientEnabled ?? true);
     this.self =
       behaviour.drawsSelf && options.self
         ? this.makeActor(options.self.nickname, options.self.avatar, options.initialPosition ?? this.map.entryPosition, true)
@@ -387,9 +406,11 @@ class GardenScene {
         const walk = this.room === 'memory-walk';
         if (ch === '#' && !walk && y === this.map.height - 1 && (x === 14 || x === 20) && this.hasTexture('lantern')) {
           add.image(px + TILE_SIZE / 2, py + 12, 'lantern').setOrigin(0.5, 1).setDepth(1.1);
+          this.lampHeads.push({ x: px + TILE_SIZE / 2, y: py + 12 - 45 });
         }
         if (ch === 'b' && walk && y === 14 && this.hasTexture('lantern')) {
           add.image(px + TILE_SIZE / 2, py + TILE_SIZE, 'lantern').setOrigin(0.5, 1).setDepth(1.1);
+          this.lampHeads.push({ x: px + TILE_SIZE / 2, y: py + TILE_SIZE - 45 });
         } else if (ch === 'b' && (walk || y === 2 || y === 15) && this.hasTexture('planter')) {
           add.image(px + TILE_SIZE / 2, py + TILE_SIZE, 'planter').setOrigin(0.5, 1).setDepth(py + TILE_SIZE);
         } else if (ch === 'b' && nature) {
@@ -463,6 +484,14 @@ class GardenScene {
     }
     this.plate(x, y - (this.room === 'garden' ? 72 : 66), ROOM_LABELS[otherRoom(this.room)] + '  ↔', 'sign').setDepth(LAYER_LABEL_DEPTH);
     if (this.room === 'memory-walk') {
+      if (this.options.onPhotoZone && this.hasTexture('backdrop') && this.hasTexture('bride') && this.hasTexture('groom')) {
+        const backdrop = tileCenter(this.map.plumTrunk);
+        const bottom = backdrop.y + TILE_SIZE / 2;
+        // Decorative wedding portraits, never connected/present guests.
+        this.phaser.add.sprite(backdrop.x - 24, bottom - 3, 'bride', 0).setOrigin(0.5, 0.875).setDepth(bottom + 1);
+        this.phaser.add.sprite(backdrop.x + 24, bottom - 3, 'groom', 0).setOrigin(0.5, 0.875).setDepth(bottom + 1);
+        this.plate(backdrop.x, bottom - 96, '진용 · 소정 포토존', 'sign').setDepth(LAYER_LABEL_DEPTH);
+      }
       const props = [
         { key: 'album', point: MEMORY_GALLERY_POINT, label: '추억 앨범', height: 64 },
         { key: 'letters', point: MEMORY_LETTERS_POINT, label: '축하 우체통', height: 56 },
@@ -478,6 +507,7 @@ class GardenScene {
 
   wish(): void {
     if (this.room !== 'memory-walk') return;
+    if (prefersReducedMotion()) { this.options.onWish?.(); return; }
     const { x, y } = MEMORY_FOUNTAIN_POINT;
     const heart = this.phaser.add.graphics().setDepth(LAYER_LABEL_DEPTH + 1).setPosition(x, y - 38);
     heart.fillStyle(0x8a5a61).fillRect(-7, -5, 14, 8).fillRect(-4, 3, 8, 3).fillRect(-2, 6, 4, 2);
@@ -606,6 +636,12 @@ class GardenScene {
     if (this.room === 'memory-walk') {
       const tapped = (p: Position, halfWidth: number, height: number) =>
         Math.abs(worldX - p.x) <= halfWidth && worldY >= p.y - height - 23 && worldY <= p.y;
+      // Separate the backdrop from the album immediately below it.
+      const backdrop = tileCenter(this.map.plumTrunk);
+      if (this.options.onPhotoZone && Math.abs(worldX - backdrop.x) <= 48 &&
+          worldY >= backdrop.y - 100 && worldY <= backdrop.y + TILE_SIZE / 2) {
+        this.path = []; this.options.onPhotoZone(); return;
+      }
       if (this.options.onGallery && tapped(MEMORY_GALLERY_POINT, 40, 64)) {
         this.path = []; this.options.onGallery(); return;
       }
@@ -739,7 +775,10 @@ class GardenScene {
     this.guestCamera?.focus(tileCenter(tile));
   }
 
+  setMood(mood: GardenMood, enabled: boolean): void { this.ambience?.setMood(mood, enabled); }
+
   tick(time: number, delta: number): void {
+    this.ambience?.update(time);
     if (this.self) {
       this.walkSelf(this.self, delta);
       this.sender.update({ x: this.self.container.x, y: this.self.container.y }, time);

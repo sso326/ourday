@@ -1,13 +1,13 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT } from '@contracts/garden-rooms';
+import { roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT } from '@contracts/garden-rooms';
 import { GARDEN_MAP } from '@contracts/garden-map';
 import { GardenScreen } from '../../client/garden/GardenScreen';
 import type { GardenViewport, GardenViewportFactory } from '../../client/garden/viewport';
 import type { SocketLike } from '../../client/realtime/garden-connection';
 import { createSlotRegistry } from '../../client/shell/slots';
-import { bootWith, MINJI } from './fixtures';
+import { bootWith, MINJI, OPEN_AVATARS } from './fixtures';
 
 afterEach(cleanup);
 
@@ -83,7 +83,7 @@ const closed = (reason: string) => ({
   payload: { reason },
 });
 
-function setup(firstVisit = true) {
+function setup(firstVisit = true, photo = false) {
   const sockets: FakeSocket[] = [];
   const urls: string[] = [];
   const reload = vi.fn();
@@ -91,7 +91,10 @@ function setup(firstVisit = true) {
   const viewport = fakeViewport();
   render(
     <GardenScreen
-      boot={bootWith({ guest: MINJI })}
+      boot={bootWith({ guest: MINJI, ...(photo ? {
+        assets: ['GAR-017', 'GAR-015', 'CHR-008', 'CHR-009'].map(id => ({ id, path: `assets/${id}.png` })),
+        avatars: { ...OPEN_AVATARS, approvedAssetIds: [...OPEN_AVATARS.approvedAssetIds, 'GAR-017', 'GAR-015', 'CHR-008', 'CHR-009'] },
+      } : {}) })}
       self={MINJI}
       firstVisit={firstVisit}
       adjustedSlots={[]}
@@ -159,6 +162,28 @@ describe('GardenScreen (G4)', () => {
     await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden\/from-memory-walk$/));
     expect(slots.getSnapshot().room).toBe('garden');
     expect(viewport.arrival()).toEqual(roomPortal('garden'));
+  });
+
+  it('opens a local souvenir only at the memory-walk photo zone, without opening the album', async () => {
+    const { socket, slots, viewport } = setup(false, true);
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => { socket().open(); socket().receive(ready(1)); });
+    expect(screen.queryByRole('button', { name: '포토존' })).toBeNull();
+    const go = await screen.findByRole('button', { name: '추억 산책로 입장' });
+    await waitFor(() => expect((go as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(go);
+    act(() => viewport.move(roomPortal('garden')));
+    await waitFor(() => expect(slots.getSnapshot().room).toBe('memory-walk'));
+    act(() => { socket().open(); socket().receive(ready(2)); });
+    const photo = await screen.findByRole('button', { name: '포토존' });
+    await waitFor(() => expect((photo as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(photo);
+    expect(viewport.calls).toContain(`walk:${MEMORY_PHOTO_POINT.x},${MEMORY_PHOTO_POINT.y}`);
+    act(() => viewport.move(MEMORY_PHOTO_POINT));
+    expect(await screen.findByTestId('souvenir-sheet')).toBeTruthy();
+    expect(slots.getSnapshot().openSheet).toBeNull();
+    await userEvent.click(screen.getByTestId('souvenir-sheet-close'));
+    expect(screen.queryByTestId('souvenir-sheet')).toBeNull();
   });
 
   it('redraws others from sessionReady (without me) and drops older moves (BR5.8)', async () => {

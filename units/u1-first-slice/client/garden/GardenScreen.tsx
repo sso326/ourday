@@ -26,7 +26,7 @@
  */
 import { gardenMoodAt } from './garden-atmosphere';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
 import type { Position } from '@contracts/garden-realtime';
 import type { GardenState } from '@contracts/garden-state';
@@ -45,6 +45,7 @@ import { PieceBoundary } from '../shell/PieceBoundary';
 import type { SlotRegistry } from '../shell/slots';
 import { attachGardenLayers, deliverToSubscriptions, signalCatchUp } from './garden-pieces';
 import { BubbleComposer } from './BubbleComposer';
+import { PhotoSouvenir, souvenirAvailable } from './PhotoSouvenir';
 import { GardenMinimap } from './GardenMinimap';
 import { RemoteGuests } from './remote-guests';
 import type { GardenVariant } from './view-variant';
@@ -136,13 +137,17 @@ export function GardenScreen({
   const lastPosition = useRef(roomMap('garden').entryPosition);
   const [previousPosition, setPreviousPosition] = useState<Position | null>(null);
   const [roomViewReady, setRoomViewReady] = useState(false);
-  type Destination = 'portal' | 'gallery' | 'letters' | 'fountain';
+  type Destination = 'portal' | 'gallery' | 'letters' | 'fountain' | 'photo-zone';
+  const [souvenir, setSouvenir] = useState(false);
   const [journey, setJourney] = useState<Destination | null>(null);
   const [transitioning, setTransitioning] = useState<GardenRoom | null>(null);
   const [roomError, setRoomError] = useState<string | null>(null);
   const transferFrom = useRef<GardenRoom | null>(null);
   const [wishNotice, setWishNotice] = useState(0);
   const [mood, setMood] = useState(() => gardenMoodAt(new Date()));
+  const ambienceEnabled = room === 'memory-walk' || (gardenState ?? boot.gardenState)?.mode === 'normal';
+  const ambienceEnabledRef = useRef(ambienceEnabled);
+  ambienceEnabledRef.current = ambienceEnabled;
   useEffect(() => {
     const timer = setInterval(() => setMood(gardenMoodAt(new Date())), 60_000);
     return () => clearInterval(timer);
@@ -155,15 +160,16 @@ export function GardenScreen({
   };
   useEffect(() => () => { if (wishTimer.current !== null) clearTimeout(wishTimer.current); }, []);
   const hasGallery = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos');
+  const hasPhotoZone = Boolean(self && souvenirAvailable(boot));
   const hasLetters = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'flower-browse');
   const openGallery = () => slots.openSheet('photos', { albumView: true });
   const openLetters = () => slots.openSheet('flower-browse', { messagesOnly: true });
   const destination = otherRoom(room);
   const canTravel = bubbleConnected && roomViewReady && !transitioning;
   const pointFor = (target: Destination): Position => target === 'portal' ? roomPortal(room)
-    : target === 'gallery' ? MEMORY_GALLERY_POINT : target === 'letters' ? MEMORY_LETTERS_POINT : MEMORY_FOUNTAIN_POINT;
+    : target === 'gallery' ? MEMORY_GALLERY_POINT : target === 'letters' ? MEMORY_LETTERS_POINT : target === 'photo-zone' ? MEMORY_PHOTO_POINT : MEMORY_FOUNTAIN_POINT;
   const destinationLabel = (target: Destination) => target === 'portal' ? ROOM_LABELS[destination]
-    : target === 'gallery' ? '추억 앨범' : target === 'letters' ? '축하 우체통' : '소원 분수';
+    : target === 'gallery' ? '추억 앨범' : target === 'letters' ? '축하 우체통' : target === 'photo-zone' ? '포토존' : '소원 분수';
   const isNear = (target: Destination) => target === 'portal' ? nearRoomPortal(room, mapPosition) : nearMemoryPoint(mapPosition, pointFor(target));
   const cancelJourney = () => { setJourney(null); viewport.current?.stopWalk?.(); };
   const moveDirection = (dx: number, dy: number) => {
@@ -183,6 +189,7 @@ export function GardenScreen({
     if (target === 'gallery') { openGallery(); return; }
     if (target === 'letters') { openLetters(); return; }
     if (target === 'fountain') { viewport.current?.wish?.(); return; }
+    if (target === 'photo-zone') { setSouvenir(true); return; }
     transferFrom.current = room;
     setTransitioning(destination);
     setRoomError(null);
@@ -396,6 +403,8 @@ export function GardenScreen({
         variant,
         room,
         initialPosition,
+        mood,
+        ambientEnabled: ambienceEnabledRef.current,
         onPortal: () => portalAction.current(),
         self: venue ? null : self,
         approvedAssetIds: boot.avatars.approvedAssetIds,
@@ -410,6 +419,7 @@ export function GardenScreen({
         ...(room === 'memory-walk' && hasGallery ? { onGallery: () => openDestination.current('gallery') } : {}),
         ...(room === 'memory-walk' && hasLetters ? { onLetters: () => openDestination.current('letters') } : {}),
         ...(room === 'memory-walk' ? { onWish: showWish } : {}),
+        ...(room === 'memory-walk' && hasPhotoZone ? { onPhotoZone: () => openDestination.current('photo-zone') } : {}),
       })
         .then((view) => {
           if (cancelled) {
@@ -421,6 +431,7 @@ export function GardenScreen({
             setMapPosition(initialPosition);
           }
           viewport.current = view;
+          view.setMood?.(gardenMoodAt(new Date()), ambienceEnabledRef.current);
           if (room === 'garden') detachLayers = attachGardenLayers(view, slots.getSnapshot().gardenLayers);
           viewReady = true;
           clearFirstTimerIfReady();
@@ -451,6 +462,7 @@ export function GardenScreen({
     // Reconnect only on purpose ("여기서 다시 열기", G7 retry); props are fixed for the page's life.
   }, [attempt, openedElsewhere, gardenFull, room, returning]);
 
+  useEffect(() => { viewport.current?.setMood?.(mood, ambienceEnabled); }, [mood, ambienceEnabled]);
   const ReconnectView = reconnectRef.current?.View;
   // Overlays need a garden state; until one is known (no boot state yet) they wait.
   const overlayState = gardenState ?? boot.gardenState;
@@ -496,12 +508,15 @@ export function GardenScreen({
             portalLabel={room === 'garden' ? '추억 산책로 입장' : '웨딩정원으로 돌아가기'}
             hasGallery={room === 'memory-walk' && hasGallery}
             hasLetters={room === 'memory-walk' && hasLetters}
+            hasPhotoZone={room === 'memory-walk' && hasPhotoZone}
+            assetUrl={(id) => boot.assets.some(a => a.id === id) ? slots.assetUrl(id) : undefined}
             destinations={room === 'memory-walk' ? [
-              ...(hasGallery ? [{ label: '추억 앨범', action: canTravel ? () => startJourney('gallery') : undefined }] : []),
-              ...(hasLetters ? [{ label: '축하 우체통', action: canTravel ? () => startJourney('letters') : undefined }] : []),
-              { label: '소원 분수', action: canTravel ? () => startJourney('fountain') : undefined },
+              ...(hasGallery ? [{ label: '추억 앨범', icon: 'album' as const, action: canTravel ? () => startJourney('gallery') : undefined }] : []),
+              ...(hasLetters ? [{ label: '축하 우체통', icon: 'letter' as const, action: canTravel ? () => startJourney('letters') : undefined }] : []),
+              ...(hasPhotoZone ? [{ label: '포토존', icon: 'photo' as const, action: canTravel ? () => startJourney('photo-zone') : undefined }] : []),
+              { label: '소원 분수', icon: 'fountain' as const, action: canTravel ? () => startJourney('fountain') : undefined },
             ] : []}
-            journeyLabel={journey ? `${destinationLabel(journey)}로 이동 중…` : undefined}
+            journeyLabel={journey ? `${destinationLabel(journey)} 이동 중…` : undefined}
             onCancelJourney={cancelJourney}
           />
           {transitioning && <div className="od-room-feedback" role="status" data-testid="room-transition"> {ROOM_LABELS[transitioning]} 연결 중…</div>}
@@ -516,6 +531,7 @@ export function GardenScreen({
             <button type="button" className="od-link-button" onClick={() => setRoomError(null)}>닫기</button>
           </div>}
           {room === 'memory-walk' && wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
+          {souvenir && self && room === 'memory-walk' && <PhotoSouvenir boot={boot} guest={self} close={() => setSouvenir(false)} />}
           <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} />
         </>
       )}
