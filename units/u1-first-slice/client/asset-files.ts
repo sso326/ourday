@@ -20,6 +20,13 @@ export type AssetFileAnswer =
   | { readonly ok: true; readonly url: string }
   | { readonly ok: false; readonly code: AssetFileRefusal };
 
+/** Release revision for changed pixel PNGs. The server caches unhashed files for
+ * one hour, so repeat guests otherwise see last release's incompatible sprite sheet. */
+export function pixelAssetRevision(url: string): string {
+  const changed = /^\/assets\/pixel\/(?:characters\/(?:hair|outfits)\/[^/]+\.png|garden\/memory-walk\/(?:walk-gate|album-stand)\.png|interactions\/flowers\/guest-flower-selection\.png)$/;
+  return changed.test(url) ? `${url}?v=20261228-2` : url;
+}
+
 /**
  * The URL of an approved asset, or one file of it. A folder entry (path ending in /) needs
  * one plain file name, one of the files the catalog lists for it when the list is known
@@ -34,12 +41,12 @@ export function approvedAssetFile(
   if (!asset) return { ok: false, code: 'NOT_APPROVED' };
   const isFolder = asset.path.endsWith('/');
   if (file === undefined)
-    return isFolder ? { ok: false, code: 'FILE_REQUIRED' } : { ok: true, url: `/${asset.path}` };
+    return isFolder ? { ok: false, code: 'FILE_REQUIRED' } : { ok: true, url: pixelAssetRevision(`/${asset.path}`) };
   if (!isFolder) return { ok: false, code: 'FILE_NOT_EXPECTED' };
   const plainName = file !== '.' && file !== '..' && /^[^/\\\0]+$/.test(file);
   const listed = asset.files === undefined || asset.files.includes(file);
   return plainName && listed
-    ? { ok: true, url: `/${asset.path}${file}` }
+    ? { ok: true, url: pixelAssetRevision(`/${asset.path}${file}`) }
     : { ok: false, code: 'FILE_NOT_LISTED' };
 }
 

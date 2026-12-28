@@ -56,7 +56,7 @@ import {
 } from './layer-host';
 import { createMoveSender } from './move-sender';
 import { GARDEN_REACTIONS } from './reaction-art';
-import { approvedAssetUrl } from '../asset-files';
+import { approvedAssetUrl, pixelAssetRevision } from '../asset-files';
 import type { RemoteGuest } from './remote-guests';
 import {
   cameraFor,
@@ -151,7 +151,7 @@ export async function createGardenViewport(
   const approved = new Set(options.approvedAssetIds);
   const urlOf = (id: string) => {
     const asset = options.assets.find((a) => a.id === id);
-    return asset && approved.has(id) ? `/${asset.path}` : undefined;
+    return asset && approved.has(id) ? pixelAssetRevision(`/${asset.path}`) : undefined;
   };
   const sender = createMoveSender(options.onMove);
 
