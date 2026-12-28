@@ -1,41 +1,54 @@
 /** Original pixel-art wish choreography, shared with the deterministic timing tests. */
-export const WISH_DURATION_MS = 3000;
+export const WISH_DURATION_MS = 3500;
+export const WISH_CAMERA_SETTLE_MS = 300;
+export const WISH_WATER_Y = 23;
 
 const hearts = [
-  { x: 0, drift: 0, rise: 55, delay: .08, size: 3 },
-  { x: -17, drift: -22, rise: 46, delay: .19, size: 2 },
-  { x: 17, drift: 22, rise: 46, delay: .23, size: 2 },
-  { x: -7, drift: -18, rise: 61, delay: .37, size: 1 },
-  { x: 8, drift: 17, rise: 57, delay: .43, size: 1 },
+  { startX: 0, drift: 0, rise: 64, delay: .07, life: .66, size: 3 },
+  { startX: -8, drift: -28, rise: 53, delay: .19, life: .58, size: 2 },
+  { startX: 8, drift: 28, rise: 53, delay: .23, life: .58, size: 2 },
+  { startX: -5, drift: -20, rise: 72, delay: .34, life: .59, size: 1 },
+  { startX: 5, drift: 20, rise: 68, delay: .38, life: .59, size: 1 },
 ] as const;
 const sparks = [
-  [-30, -7], [29, -9], [-43, -25], [42, -28], [-23, -42], [24, -48],
-  [-10, -65], [12, -68], [-46, -52], [44, -53],
+  [-30, -22], [29, -24], [-42, -40], [42, -43], [-23, -57], [24, -63],
+  [-10, -78], [12, -80], [-44, -62], [44, -64],
 ] as const;
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
+const smooth = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
+const opacity = (age: number) => smooth(age / .20) * smooth((1 - age) / .32);
 
 export function wishFrame(progress: number) {
-  const p = clamp(progress);
+  // The first 300 ms are reserved for the camera to settle at the fountain.
+  const p = clamp((clamp(progress) * WISH_DURATION_MS - WISH_CAMERA_SETTLE_MS) / (WISH_DURATION_MS - WISH_CAMERA_SETTLE_MS));
   return {
-    ripple: {
-      width: 36 + 64 * clamp(p / .65),
-      alpha: Math.sin(Math.PI * clamp(p / .78)) * .72,
-    },
-    hearts: hearts.flatMap((heart) => {
-      const age = (p - heart.delay) / .55;
+    ripples: [0, .15].flatMap(delay => {
+      const age = (p - delay) / .70;
       if (age <= 0 || age >= 1) return [];
-      const rise = 1 - (1 - age) ** 2;
+      return [{ width: 30 + 70 * (1 - (1 - age) ** 2), alpha: opacity(age) * (delay ? .50 : .72) }];
+    }),
+    hearts: hearts.flatMap((heart, i) => {
+      const age = (p - heart.delay) / heart.life;
+      if (age <= 0 || age >= 1) return [];
+      // Ease gradually out of the water, then decelerate with a little floating sway.
+      const rise = Math.sin(age * Math.PI / 2);
+      const spread = smooth(age);
       return [{
-        x: Math.round(heart.x + heart.drift * rise),
-        y: Math.round(4 - heart.rise * rise),
+        x: Math.round(heart.startX + heart.drift * spread + Math.sin(age * Math.PI * 2 + i) * 2 * spread),
+        y: Math.round(-2 - heart.rise * rise),
         size: heart.size,
-        alpha: clamp(age / .16) * clamp((1 - age) / .28),
+        alpha: opacity(age),
       }];
     }),
-    sparks: sparks.flatMap(([x, y], i) => {
-      const age = (p - (.10 + (i % 5) * .105)) / .40;
+    sparks: sparks.flatMap(([endX, endY], i) => {
+      const delay = .16 + (i % 5) * .075;
+      const age = (p - delay) / .48;
       if (age <= 0 || age >= 1) return [];
-      return [{ x, y: Math.round(y - age * 7), size: i % 3 === 0 ? 2 : 1, alpha: Math.sin(age * Math.PI) }];
+      const travel = 1 - (1 - age) ** 1.5;
+      // Stars also drift up from the jets, rather than appearing in mid-air.
+      return [{ x: Math.round(endX * (.18 + travel * .82)), y: Math.round(endY * travel),
+        size: i % 3 === 0 ? 2 : 1,
+        alpha: opacity(age) * (.82 + .18 * Math.sin(age * Math.PI * 3) ** 2) }];
     }),
   };
 }

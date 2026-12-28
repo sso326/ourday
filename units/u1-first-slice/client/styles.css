@@ -1191,3 +1191,54 @@ body {
   .od-action-dock .od-dock-button { gap: 4px; font-size: 14px; padding-inline: 12px; }
   .od-action-dock .od-dock-button > img { width: 28px; height: 28px; }
 }
+
+/* Garden HUD: a single safe-area-aligned row, not a second row below the top buttons.
+ * Ceremony-specific banners keep their own reserved space in the main garden. */
+.od-shell:has(.od-garden) {
+  --od-hud-top: max(8px, env(safe-area-inset-top));
+  --od-hud-left: max(8px, env(safe-area-inset-left));
+  --od-hud-right: max(8px, env(safe-area-inset-right));
+}
+.od-shell:has(.od-garden) .od-top-buttons {
+  top: var(--od-hud-top);
+  right: var(--od-hud-right);
+  flex-wrap: nowrap;
+}
+.od-shell:has(.od-garden) .od-top-buttons > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.od-garden[data-mode='normal'] .od-minimap,
+.od-garden[data-room='memory-walk'] .od-minimap {
+  top: var(--od-hud-top, 8px);
+  left: var(--od-hud-left, 8px);
+}
+/* Connection messages belong below the right-hand controls, not over the map. */
+.od-shell:has(.od-garden) .od-status-chip {
+  top: calc(var(--od-hud-top) + 50px);
+  left: auto;
+  right: var(--od-hud-right);
+  transform: none;
+  min-width: 0;
+  max-width: calc(100% - 220px);
+  text-align: right;
+  word-break: keep-all;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .od-shell:has(.od-garden) .od-top-buttons { gap: 4px; }
+  .od-shell:has(.od-garden) .od-top-buttons > button { padding-inline: 8px; }
+  .od-garden .od-minimap {
+    width: min(clamp(170px, 45.6vw, 194px),
+      calc(100% - 156px - var(--od-hud-left, 8px) - var(--od-hud-right, 8px)));
+  }
+  .od-shell:has(.od-garden) .od-status-chip {
+    max-width: min(146px, 46vw);
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+}
+@media (orientation: portrait) and (max-width: 359px) {
+  .od-minimap-grid button.od-map-landmark {
+    width: 25px; height: 25px; min-width: 25px; min-height: 25px; padding: 2px;
+  }
+}

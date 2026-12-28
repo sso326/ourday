@@ -28,7 +28,7 @@ import type { AvatarConfig } from '@contracts/guest-identity';
 import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
 import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import { GardenAmbience } from './garden-ambience';
-import { WISH_DURATION_MS, wishFrame } from './wish-celebration';
+import { WISH_DURATION_MS, WISH_WATER_Y, wishFrame } from './wish-celebration';
 import { gardenMoodAt, type GardenMood } from './garden-atmosphere';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage, SHEET_COLUMNS, SHEET_ROWS } from '../avatar/compose';
@@ -295,6 +295,7 @@ class GardenScene {
   private lastBreeze = -Infinity;
   private wishEffect: Phaser.GameObjects.Graphics | null = null;
   private wishTween: Phaser.Tweens.Tween | null = null;
+  private wishCameraFocused = false;
   private breezeEnabled = true;
   private readonly reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -361,6 +362,7 @@ class GardenScene {
     const camera = this.phaser.cameras.main;
     return {
       followSelf: (zoom) => {
+        camera.resetFX(); // Walking away cancels any unfinished landmark pan.
         camera.setZoom(zoom * this.density);
         camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         camera.startFollow(self.container, true);
@@ -557,22 +559,21 @@ class GardenScene {
   }
 
   wish(): void {
-    if (this.room !== 'memory-walk') return;
-    this.clearWish();
+    if (this.room !== 'memory-walk' || this.wishEffect) return;
     const { x, y } = MEMORY_FOUNTAIN_POINT;
     // Frame the fountain and the rising hearts together, even on short landscape screens.
-    this.guestCamera?.focus({ x, y: y - 38 });
-    const effect = this.phaser.add.graphics().setDepth(LAYER_LABEL_DEPTH + 1).setPosition(x, y - 38);
+    this.guestCamera?.focus({ x, y: y - 43 });
+    this.wishCameraFocused = true;
+    const effect = this.phaser.add.graphics().setDepth(LAYER_LABEL_DEPTH + 1).setPosition(x, y - WISH_WATER_Y);
     this.wishEffect = effect;
     const reduced = prefersReducedMotion();
     const draw = (progress: number) => {
       const frame = wishFrame(progress);
       effect.clear();
       // Soft rose-gold ripples on the water, with a bright inner reflection.
-      const { width, alpha } = frame.ripple;
-      if (alpha > 0) {
-        effect.lineStyle(2, 0xe9b88a, alpha).strokeEllipse(0, 17, width, width * .28);
-        effect.lineStyle(1, 0xfff2c9, alpha).strokeEllipse(0, 17, width - 8, (width - 8) * .28);
+      for (const { width, alpha } of frame.ripples) {
+        effect.lineStyle(2, 0xe9b88a, alpha).strokeEllipse(0, 2, width, width * .28);
+        effect.lineStyle(1, 0xfff2c9, alpha).strokeEllipse(0, 2, width - 8, (width - 8) * .28);
       }
       for (const spark of frame.sparks) {
         const { x, y, size, alpha } = spark;
@@ -600,11 +601,19 @@ class GardenScene {
       }
     };
     // A still celebratory frame for visitors who prefer reduced motion.
-    draw(reduced ? .42 : 0);
+    draw(reduced ? .50 : 0);
     this.wishTween = this.phaser.tweens.addCounter({
       from: 0, to: 1, duration: WISH_DURATION_MS,
       onUpdate: (tween) => { if (!reduced) draw(tween.getValue() ?? 0); },
-      onComplete: () => { this.wishTween = null; this.clearWish(); },
+      onComplete: () => {
+        this.wishTween = null;
+        this.clearWish();
+        // Return gently to the guest, unless they already started walking elsewhere.
+        if (this.wishCameraFocused && this.self) {
+          this.guestCamera?.focus({ x: this.self.container.x, y: this.self.container.y });
+        }
+        this.wishCameraFocused = false;
+      },
     });
     this.options.onWish?.();
   }
@@ -925,7 +934,10 @@ class GardenScene {
     let budget = (WALK_PX_PER_SECOND * delta) / 1000;
     const c = self.container;
     // A focused tile gives way on the next step (GuestCamera).
-    if (this.path.length > 0) this.guestCamera?.selfWalking();
+    if (this.path.length > 0) {
+      this.wishCameraFocused = false;
+      this.guestCamera?.selfWalking();
+    }
     while (budget > 0 && this.path.length > 0) {
       const next = tileCenter(this.path[0] as Tile);
       const dx = next.x - c.x;
