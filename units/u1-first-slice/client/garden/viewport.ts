@@ -45,6 +45,7 @@ export interface GardenViewportOptions {
   /** Open the approved guest gallery from the in-world display. */
   readonly onGallery?: () => void;
   readonly onLetters?: () => void;
+  readonly onFountain?: () => void;
   readonly onWish?: () => void;
   readonly onPhotoZone?: () => void;
   readonly mood?: GardenMood;

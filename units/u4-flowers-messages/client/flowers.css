@@ -307,3 +307,44 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .u4-flower-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+/* Planting is a contextual instruction, not a competing top-of-map banner.
+ * Keep the text and actions inside their paper panel at every width. */
+.u4-overlay:has(.u4-choose-banner) { z-index: 12; }
+.od-garden:has(.u4-choose-banner) .od-tap-hint,
+.od-garden:has(.u4-choose-banner) .od-bubble-control { visibility: hidden; }
+.u4-choose-banner {
+  top: auto;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  width: min(360px, calc(100% - 24px));
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 10px;
+  background: var(--od-garden-paper);
+  border: 1px solid var(--od-garden-edge);
+  border-radius: 10px;
+  color: var(--od-garden-ink);
+  line-height: 1.4;
+  white-space: normal;
+}
+.u4-choose-banner > span {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  font-size: 14px;
+}
+.u4-choose-banner > button { min-width: 0; white-space: normal; word-break: keep-all; }
+.u4-choose-banner > button:last-child { justify-self: end; grid-column: 2; }
+.u4-choose-banner:not(:has(.u4-recommended-spot)) > button:last-child {
+  grid-column: 1 / -1; justify-self: center;
+}
+.u4-notice {
+  width: max-content; max-width: calc(100% - 24px);
+  overflow-wrap: anywhere; word-break: keep-all; text-align: center;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .u4-choose-banner { bottom: calc(60px + env(safe-area-inset-bottom)); }
+}

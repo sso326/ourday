@@ -39,6 +39,21 @@ describe('garden minimap', () => {
     expect(screen.getByTestId('minimap-marker')).toBeTruthy();
   });
 
+  it('keeps the fountain as a map icon only and starts compact on portrait phones', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const action = vi.fn();
+    render(<GardenMinimap position={GARDEN_MAP.entryPosition} room="memory-walk"
+      destinations={[{ label: '소원 분수', icon: 'fountain', action }]} />);
+    const toggle = screen.getByRole('button', { name: '산책로 지도' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const icon = screen.getByRole('button', { name: '지도에서 소원 분수 이동' });
+    await userEvent.click(icon);
+    expect(action).toHaveBeenCalledTimes(1);
+    await userEvent.click(toggle);
+    expect(screen.queryByRole('button', { name: '소원 분수' })).toBeNull();
+    expect(icon).toBeTruthy();
+  });
+
   it('can collapse and reopen without changing the guest location', async () => {
     render(<GardenMinimap position={GARDEN_MAP.entryPosition} />);
     const button = screen.getByRole('button', { name: '웨딩정원 지도' });

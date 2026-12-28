@@ -75,7 +75,7 @@ const REMOTE_PX_PER_SECOND = 128;
 const SNAP_DISTANCE = 96;
 /** Pixel scene sign roles correspond to the palette documented in DESIGN.md. */
 const GARDEN_PLATES = {
-  sign: { fill: 0x705440, line: 0x4e423b, trim: 0xc9a57e, ink: '#fff3d5' },
+  sign: { fill: 0xf5efdf, line: 0x6e795a, trim: 0xa8b99a, ink: '#344d36' },
   own: { fill: 0x405b43, line: 0x2d4232, trim: 0xadc29a, ink: '#fff5dd' },
   guest: { fill: 0xdde8cc, line: 0x657d5d, trim: 0xf4edd2, ink: '#324b36' },
   flower: { fill: 0xf4dfdb, line: 0xa27677, trim: 0xffeddb, ink: '#69494c' },
@@ -495,7 +495,7 @@ class GardenScene {
     });
   }
 
-  /** Dynamic pixel-style framed labels: wood signs, sage name badges and rose flower tags. */
+  /** Dynamic pixel-style framed labels: ivory and sage signs, sage name badges and rose flower tags. */
   private plate(x: number, y: number, text: string, kind: 'sign' | 'own' | 'guest' | 'flower'): Phaser.GameObjects.Container {
     const sign = kind === 'sign';
     const theme = GARDEN_PLATES[kind];
@@ -511,7 +511,7 @@ class GardenScene {
     g.fillStyle(theme.fill).fillRoundedRect(-w / 2 + 1, -h + 1, w - 2, h - 2, 3);
     g.fillStyle(theme.trim).fillRect(-w / 2 + 4, -h + 2, w - 8, 1);
     if (sign) {
-      g.fillStyle(0xe8d49b).fillRect(-w / 2 + 4, -h / 2, 2, 2).fillRect(w / 2 - 6, -h / 2, 2, 2);
+      g.fillStyle(0xa8b99a).fillRect(-w / 2 + 4, -h / 2, 2, 2).fillRect(w / 2 - 6, -h / 2, 2, 2);
     }
     return this.phaser.add.container(x, y, [g, label]);
   }
@@ -523,7 +523,7 @@ class GardenScene {
       this.plate(entry.x, entry.y - 65, ROOM_LABELS.garden, 'sign').setDepth(LAYER_LABEL_DEPTH);
       if (this.hasTexture('gate')) this.phaser.add.image(x, y + 12, 'gate').setOrigin(0.5, 1).setDepth(y + 12);
     }
-    this.plate(x, y - (this.room === 'garden' ? 72 : 66), ROOM_LABELS[otherRoom(this.room)] + '  ↔', 'sign').setDepth(LAYER_LABEL_DEPTH);
+    this.plate(x, y - (this.room === 'garden' ? 84 : 80), ROOM_LABELS[otherRoom(this.room)] + '  ↔', 'sign').setDepth(LAYER_LABEL_DEPTH);
     if (this.room === 'memory-walk') {
       if (this.options.onPhotoZone && this.hasTexture('backdrop') && this.hasTexture('bride') && this.hasTexture('groom')) {
         const backdrop = tileCenter(this.map.plumTrunk);
@@ -673,8 +673,8 @@ class GardenScene {
       this.options.onFirstTap();
     }
     const portal = roomPortal(this.room);
-    if (this.options.onPortal && Math.abs(worldX - portal.x) <= 38 &&
-      worldY >= portal.y - 82 && worldY <= portal.y + 12) {
+    if (this.options.onPortal && Math.abs(worldX - portal.x) <= 48 &&
+      worldY >= portal.y - 105 && worldY <= portal.y + 12) {
       this.options.onPortal();
       return;
     }
@@ -694,7 +694,7 @@ class GardenScene {
         this.path = []; this.options.onLetters(); return;
       }
       if (tapped(MEMORY_FOUNTAIN_POINT, 40, 60)) {
-        this.path = []; this.wish(); return;
+        this.path = []; this.options.onFountain?.(); return;
       }
     }
     this.options.onManualWalk?.();
