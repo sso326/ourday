@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { AVATAR_PRESETS, avatarLayers } from '../../domain/avatar-options';
 import { FLOWER_STYLES } from '@contracts/flower-style';
 import { REPO_ROOT } from '../support/test-catalog';
 const path = (p: string) => join(REPO_ROOT, p);
@@ -21,6 +22,24 @@ describe('garden polish pixel sheets', () => {
         expect(alpha.every(a => a === 0 || a === 255)).toBe(true);
       }
     }
+  });
+  it.each(AVATAR_PRESETS)('renders distinct directional walk frames for $id in the real combined pixel sheet', async ({ parts }) => {
+    const sheet = await sharp({ create: { width: 192, height: 144, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(avatarLayers(parts).map(layer => ({ input: path(layer.path) }))).png().toBuffer();
+    for (let row = 0; row < 3; row++) {
+      const frames = await Promise.all(Array.from({ length: 4 }, (_, col) => sharp(sheet)
+        .extract({ left: (col + 2) * 32, top: row * 48, width: 32, height: 48 }).ensureAlpha().raw().toBuffer()));
+      expect(new Set(frames.map(frame => frame.toString('base64'))).size).toBe(4);
+      expect(frames.every(frame => frame.some((value, index) => index % 4 === 3 && value === 255))).toBe(true);
+    }
+  });
+  it('retains a crisp, transparent walk-gate silhouette', async () => {
+    const { data, info } = await sharp(path('assets/pixel/garden/memory-walk/walk-gate.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height]).toEqual([96, 84]);
+    expect(data[(55 * 96 + 48) * 4 + 3]).toBe(0);
+    expect(data[(57 * 96 + 12) * 4 + 3]).toBe(255);
+    expect(data[(57 * 96 + 84) * 4 + 3]).toBe(255);
+    expect(data.every((value, index) => index % 4 !== 3 || value === 0 || value === 255)).toBe(true);
   });
   it('ships the original 64x48 transparent two-tile memory bench', async () => {
     const bytes = await readFile(path('assets/pixel/garden/memory-walk/memory-bench.png'));

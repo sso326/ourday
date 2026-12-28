@@ -152,7 +152,9 @@ describe('GardenScreen (G4)', () => {
     act(() => viewport.move(MEMORY_LETTERS_POINT));
     expect(slots.getSnapshot().openSheet).toMatchObject({ id: 'flower-browse', params: { messagesOnly: true } });
     slots.closeSheet();
-    await userEvent.click(await screen.findByRole('button', { name: '소원 분수' }));
+    expect(screen.queryByRole('button', { name: '소원 분수' })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: '지도에서 소원 분수 이동' }));
+    expect(viewport.calls).toContain(`walk:${MEMORY_FOUNTAIN_POINT.x},${MEMORY_FOUNTAIN_POINT.y}`);
     act(() => viewport.move(MEMORY_FOUNTAIN_POINT));
     expect(screen.getByText('두 사람의 행복을 응원해요 ♡')).toBeTruthy();
     act(() => viewport.move(roomPortal('memory-walk')));

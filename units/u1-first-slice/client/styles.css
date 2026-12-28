@@ -1091,7 +1091,7 @@ body {
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) {
   .od-minimap-toggle { position: sticky; top: 0; z-index: 3; background: var(--od-garden-paper); }
   .od-minimap > .od-map-portal-button { position: sticky; bottom: 0; z-index: 3; }
-  .od-minimap:has(.od-minimap-toggle[aria-expanded="false"]) .od-minimap-grid { width: min(100%, 120px); }
+  .od-minimap:has(.od-minimap-toggle[aria-expanded="false"]) .od-minimap-grid { width: min(100%, 144px); }
 }
 
 /* Garden stationery: stepped game controls, readable paper forms. */
@@ -1147,3 +1147,50 @@ body {
 }
 .od-sheet .od-secondary-button { background: var(--od-paper); }
 .od-sheet .od-link-button { text-underline-offset: 3px; }
+
+/* A compact phone locator: map first, details only when requested.
+ * Markers themselves are shortcuts, with minimum 24px targets and separate
+ * vertical positions for the closely spaced album and photo-zone. */
+.od-minimap-grid button.od-map-landmark {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 3px;
+  border: 1px solid var(--od-garden-edge);
+  border-radius: 50%;
+  background: var(--od-paper);
+  cursor: pointer;
+  z-index: 1;
+}
+.od-minimap-grid button.od-map-landmark:disabled { opacity: .65; cursor: default; }
+.od-minimap-grid button.od-map-landmark:focus-visible { outline-offset: -2px; z-index: 3; }
+.od-minimap-grid .od-map-landmark-photo { transform: translate(-50%, calc(-50% - 10px)); }
+.od-minimap-grid .od-map-landmark-album { transform: translate(-50%, calc(-50% + 6px)); }
+.od-minimap-grid .od-map-landmark-portal { transform: translate(-50%, -80%); }
+.od-minimap-marker { pointer-events: none; }
+.od-map-journey p { overflow-wrap: anywhere; word-break: keep-all; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .od-garden .od-minimap {
+    left: max(8px, env(safe-area-inset-left));
+    width: clamp(142px, 38vw, 162px);
+    padding: 4px;
+  }
+  .od-garden .od-minimap-toggle {
+    min-height: 36px; font-size: 12px; padding-inline: 4px;
+  }
+  .od-garden .od-map-portal-button {
+    min-height: 36px; margin-top: 4px; padding: 3px 4px; font-size: 12px;
+  }
+  .od-garden .od-map-destinations .od-map-portal-button { min-height: 36px; }
+  .od-minimap-legend { font-size: 11px; gap: 2px; }
+  .od-map-journey { font-size: 11px; }
+  .od-map-journey button { min-height: 36px; font-size: 12px; }
+  .od-shell .od-top-buttons { right: max(8px, env(safe-area-inset-right)); gap: 4px; }
+  .od-shell .od-top-buttons > button { padding-inline: 9px; font-size: 13px; }
+  .od-garden .od-bubble-control > .od-pill-button,
+  .od-garden .u4-browse-button { padding-inline: 10px; font-size: 13px; }
+  .od-action-dock .od-dock-button { gap: 4px; font-size: 14px; padding-inline: 12px; }
+  .od-action-dock .od-dock-button > img { width: 28px; height: 28px; }
+}

@@ -418,7 +418,7 @@ export function GardenScreen({
         onManualWalk: () => { setJourney(null); setPreviousPosition(null); setShowHint(false); },
         ...(room === 'memory-walk' && hasGallery ? { onGallery: () => openDestination.current('gallery') } : {}),
         ...(room === 'memory-walk' && hasLetters ? { onLetters: () => openDestination.current('letters') } : {}),
-        ...(room === 'memory-walk' ? { onWish: showWish } : {}),
+        ...(room === 'memory-walk' ? { onFountain: () => openDestination.current('fountain'), onWish: showWish } : {}),
         ...(room === 'memory-walk' && hasPhotoZone ? { onPhotoZone: () => openDestination.current('photo-zone') } : {}),
       })
         .then((view) => {

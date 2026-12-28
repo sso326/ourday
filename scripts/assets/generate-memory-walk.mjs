@@ -81,29 +81,50 @@ function post(c,x,y,bottom) {
  c.rect(33,52,46,52,C.stoneEdge);
  save(root+'/wishing-fountain.png',c);
 }
-// Pixel rose pergola for the east path; open center remains walkable.
+// Ivory wedding pergola; symmetrical, clean stepped roof, with contained garlands.
+// The 96x84 frame and transparent opening match the existing collision footprint.
 {
  const c=new Canvas(96,84);
- ellipse(c,48,80,44,3,C.groundShadow);
- post(c,8,26,79);post(c,81,26,79);
- // Stepped lintel and twined greenery.
- c.rect(6,22,89,29,C.woodLine);c.rect(8,23,87,26,C.woodLight);
- c.rect(14,15,81,22,C.woodLine);c.rect(16,16,79,19,C.woodLight);
- c.rect(24,9,71,15,C.woodLine);c.rect(26,10,69,12,C.woodLight);
- c.rect(8,27,87,27,C.woodShade);c.rect(17,19,78,19,C.warmGold);
- for(const x of [8,81]) { c.rect(x-2,73,x+8,76,C.woodLine);c.rect(x-1,74,x+7,75,C.stoneLight); }
- for(let i=0;i<19;i++){
-  const x=7+i*4,y=i<4||i>14?23:i<7||i>11?15:10;
-  ellipse(c,x,y,6,5,C.leafLine);ellipse(c,x,y-1,5,4,i%2?C.leafLight:C.leafDark);
-  c.rect(x-3,y-3,x-1,y-2,C.leafHi);c.set(x+2,y+1,C.leafDark);
-  if(i%3===0)flower(c,x,y-2,i%2?C.butter:C.petal);
+ ellipse(c,48,80,43,3,C.groundShadow);
+ for(const x of [10,78]) {
+   c.rect(x-3,73,x+10,78,C.stoneEdge);
+   c.rect(x-2,73,x+9,76,C.stoneLight);
+   c.rect(x,24,x+7,73,C.stoneEdge);
+   c.rect(x+1,25,x+6,72,C.stone);
+   c.rect(x+1,25,x+2,71,C.stoneLight);
+   c.rect(x+6,26,x+6,71,C.stoneDark);
+   c.rect(x-2,25,x+9,29,C.stoneEdge);
+   c.rect(x-1,26,x+8,27,C.stoneLight);
  }
- for(const x of [12,84]){for(let y=31;y<58;y+=8){ellipse(c,x,y,4,5,C.leafDark);ellipse(c,x+1,y-1,3,3,C.leafLight); if(y%3===1)flower(c,x,y,C.petal);}}
- // A warm string of fairy lights hangs under the stepped pergola roof.
+ // Intentional architectural steps, with matching left/right shoulders.
+ c.rect(6,18,89,26,C.stoneEdge);
+ c.rect(8,14,87,23,C.stoneEdge);
+ c.rect(17,9,78,18,C.stoneEdge);
+ c.rect(8,19,87,24,C.stoneLight);
+ c.rect(10,15,85,20,C.stone);
+ c.rect(19,10,76,16,C.stoneLight);
+ c.rect(10,23,85,23,C.warmGold);
+ c.rect(21,12,74,12,C.ivory);
+ // Foliage stays inside two neat garlands instead of covering the roof.
+ for(const [x,y] of [[17,17],[24,12],[31,10],[38,12],[45,11],[50,11],[57,12],[64,10],[71,12],[78,17]]) {
+   ellipse(c,x,y,4,3,C.leafLine);
+   ellipse(c,x,y,3,2,C.leafLight);
+   c.set(x-1,y-1,C.leafHi);
+ }
+ for(const x of [15,80]) {
+   for(const y of [29,39,49]) {
+     ellipse(c,x+(x<48?-2:2),y,3,4,C.leafLine);
+     ellipse(c,x+(x<48?-2:2),y,2,3,C.leafLight);
+   }
+   flower(c,x,30,C.petalLight);
+   flower(c,x,48,C.petal);
+ }
+ for(const [x,y,color] of [[23,13,C.petal],[36,11,C.butter],[48,10,C.petalLight],[59,11,C.butter],[72,13,C.petal]]) flower(c,x,y,color);
+ // A fine and evenly spaced light strand below the beam.
  for(let i=0;i<13;i++){
-  const x=18+i*5,y=29+Math.round(6*Math.sin(i*Math.PI/12));
-  c.set(x,y,C.woodShade);c.set(x+1,y,C.woodShade);
-  if(i%2===0){c.rect(x,y+1,x+1,y+3,C.warmGold);c.set(x,y+1,C.butterLight);}
+   const x=18+i*5,y=26+Math.round(5*Math.sin(i*Math.PI/12));
+   c.set(x,y,C.stoneEdge);c.set(x+1,y,C.stoneEdge);
+   if(i%2===0){c.rect(x,y+1,x+1,y+3,C.warmGold);c.set(x,y+1,C.butterLight);}
  }
  save(root+'/walk-gate.png',c);
 }

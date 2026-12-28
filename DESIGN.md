@@ -18,11 +18,11 @@ colors:
   map-album: "#B97B90"
   map-letter: "#D39A9D"
   map-water: "#8EB8BE"
-  pixel-sign-paper: "#FFF3D5"
+  pixel-sign-ink: "#344D36"
   pixel-own-paper: "#FFF5DD"
   pixel-guest-ink: "#324B36"
   pixel-flower-ink: "#69494C"
-  pixel-sign-fill: "#705440"
+  pixel-sign-fill: "#F5EFDF"
   pixel-own-fill: "#405B43"
   pixel-guest-fill: "#DDE8CC"
   pixel-bubble-fill: "#F9E6DD"
@@ -167,7 +167,7 @@ The implemented wood / sage / rose plates extend the original paper/ink rule wit
 | Garden destination | garden-green / garden-ink | garden-edge; touch buttons, 44px minimum |
 | Temporary greeting panel | envelope / ink | rose-edge; distinguishes ephemera from saved flowers |
 | Wish / flower note | rose-paper / rose-ink | rose-edge; text label and iconic art |
-| Pixel wayfinding signs | #705440 / #FFF3D5 | wood outline #4E423B, trim #C9A57E |
+| Pixel wayfinding signs | #F5EFDF / #344D36 | sage outline #6E795A, trim #A8B99A |
 | Own nickname | #405B43 / #FFF5DD | #2D4232 outline, #ADC29A trim |
 | Other nickname | #DDE8CC / #324B36 | #657D5D outline, #F4EDD2 trim |
 | Pixel flower note | #F4DFDB / #69494C | #A27677 outline, #FFEDDB trim |

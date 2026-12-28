@@ -23,7 +23,8 @@ export type AssetFileAnswer =
 /** Release revision for changed pixel PNGs. The server caches unhashed files for
  * one hour, so repeat guests otherwise see last release's incompatible sprite sheet. */
 export function pixelAssetRevision(url: string): string {
-  const changed = /^\/assets\/pixel\/(?:characters\/(?:hair|outfits)\/[^/]+\.png|garden\/memory-walk\/(?:walk-gate|album-stand)\.png|interactions\/flowers\/guest-flower-selection\.png)$/;
+  if (url === '/assets/pixel/garden/memory-walk/walk-gate.png') return `${url}?v=20261229-1`;
+  const changed = /^\/assets\/pixel\/(?:characters\/(?:hair|outfits)\/[^/]+\.png|garden\/memory-walk\/album-stand\.png|interactions\/flowers\/guest-flower-selection\.png)$/;
   return changed.test(url) ? `${url}?v=20261228-2` : url;
 }
 
