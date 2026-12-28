@@ -383,6 +383,11 @@ export function drawHair(c, ox, oy, g, style, which) {
   // shine: a short highlight arc on the crown, lit from the top-left
   const shineY = g.hy(0.1);
   for (let x = g.hx(0.18); x <= g.hx(0.42); x++) if (front.has(x, shineY) && front.has(x, shineY + 1)) dot(c, ox, oy, x, shineY, ramp[0]);
+  // A tiny stepped secondary highlight gives the four hair styles volume without
+  // adding colors or altering the face silhouette. Keep it on interior pixels.
+  for (const [x, y] of [[g.hx(.22), g.hy(.06)], [g.hx(.28), g.hy(.06)], [g.hx(.34), g.hy(.14)], [g.hx(.40), g.hy(.14)]]) {
+    if (front.has(x, y) && front.has(x - 1, y) && front.has(x, y + 1)) dot(c, ox, oy, x, y, ramp[0]);
+  }
   // strands: short vertical shade streaks low on wide hair masses (back views, long sheets)
   for (const [x, y] of front)
     if (
@@ -418,6 +423,13 @@ export function drawOutfit(c, ox, oy, g, outfit) {
       for (let y = g.tTop + 3; y <= g.waist + 1; y++) dot(c, ox, oy, 16, y, R[2]);
       dot(c, ox, oy, 15, g.tTop + 5, R[3]);
       dot(c, ox, oy, 15, g.tTop + 8, R[3]);
+      // Lapels and a tiny pocket square retain the tailored silhouette.
+      dot(c, ox, oy, 12, g.tTop + 2, R[0]);
+      dot(c, ox, oy, 13, g.tTop + 3, R[0]);
+      dot(c, ox, oy, 14, g.tTop + 4, R[0]);
+      dot(c, ox, oy, 19, g.tTop + 2, R[0]);
+      dot(c, ox, oy, 18, g.tTop + 3, R[0]);
+      dot(c, ox, oy, 19, g.tTop + 5, PAPER[0]);
     } else if (side) {
       dot(c, ox, oy, 19, g.tTop, PAPER[0]);
       dot(c, ox, oy, 18, g.tTop, PAPER[2]);
@@ -435,6 +447,12 @@ export function drawOutfit(c, ox, oy, g, outfit) {
       skirt.rect(g.tx0 - e, y, g.tx1 + e, y);
     }
     paint(c, ox, oy, skirt, R, opt);
+    for (const [x, y] of skirt) {
+      if (y > g.waist + 1 && y < hem && skirt.has(x - 1, y) && skirt.has(x + 1, y)) {
+        if (x === g.tx0 + 1) dot(c, ox, oy, x, y, R[0]);
+        if (x === g.tx1 - 1) dot(c, ox, oy, x, y, R[2]);
+      }
+    }
     const bodice = g.torso.filter((x, y) => y <= g.waist - 2);
     paint(c, ox, oy, bodice, R, opt);
     for (let x = g.tx0; x <= g.tx1; x++) dot(c, ox, oy, x, g.waist - 1, R[2]);
@@ -455,7 +473,12 @@ export function drawOutfit(c, ox, oy, g, outfit) {
     for (let x = g.tx0; x <= g.tx1; x++) if (x % 2 === 0) dot(c, ox, oy, x, g.waist + 2, R[2]);
     if (!side)
       for (const cx of [13, 18]) for (let y = g.tTop + 2; y <= g.waist; y += 2) dot(c, ox, oy, cx, y, R[2]);
-    if (front) for (let x = 14; x <= 17; x++) dot(c, ox, oy, x, g.tTop, R[2]);
+    if (front) {
+      for (let x = 14; x <= 17; x++) dot(c, ox, oy, x, g.tTop, R[2]);
+      for (let y = g.tTop + 3; y < g.waist; y += 3) {
+        dot(c, ox, oy, 14, y, R[0]); dot(c, ox, oy, 17, y + 1, R[0]);
+      }
+    }
     for (const a of g.arms) {
       paint(c, ox, oy, a.sleeve, R, opt);
       for (const [x, y] of a.sleeve) if (y === a.bottom - 2 && x % 2 === 0) dot(c, ox, oy, x, y, R[2]);
@@ -497,6 +520,10 @@ export function drawLongSkirtOutfit(c, ox, oy, g, kind) {
   if (hanbok && !g.side)
     for (const [x, y] of skirt) if (y > cTop + 2 && (x - 1) % 3 === 0 && skirt.has(x + 1, y) && skirt.has(x, y + 1)) dot(c, ox, oy, x, y, R[2]);
 
+  if (hanbok) for (const [x, y] of skirt) {
+    if (y === ANKLE - 2 && skirt.has(x, y - 1) && skirt.has(x - 1, y) && skirt.has(x + 1, y) && x % 2 === 0)
+      dot(c, ox, oy, x, y, R[0]);
+  }
   const top = g.torso.filter((x, y) => y <= (hanbok ? cTop : g.waist - 2));
   paint(c, ox, oy, top, PAPER, opt);
   if (!hanbok) for (let x = g.tx0; x <= g.tx1; x++) dot(c, ox, oy, x, g.waist - 1, R[2]); // belt

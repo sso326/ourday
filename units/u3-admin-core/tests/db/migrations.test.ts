@@ -132,6 +132,7 @@ describe('U3 migration 0002_u3_admin_core', () => {
       '0004_u4_flowers_messages',
       '0005_u5_photos',
       '0006_flower_style',
+      '0007_more_flower_styles',
     ]);
   });
 

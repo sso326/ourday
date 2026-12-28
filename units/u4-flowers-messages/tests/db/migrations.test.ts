@@ -116,6 +116,16 @@ describe('U4 migration 0004_u4_flowers_messages', () => {
     ).rejects.toMatchObject({ code: '23514' });
   });
 
+  it('accepts all eighteen flower styles and legacy NULL, rejecting unknown styles', async () => {
+    await insertFlower(db, 'f-new', 'g-new', 's-new');
+    const { FLOWER_STYLES } = await import('@contracts/flower-style');
+    for (const style of FLOWER_STYLES) {
+      await db.query('UPDATE flower SET flower_style = $1 WHERE flower_id = $2', [style, 'f-new']);
+    }
+    await db.query("UPDATE flower SET flower_style = NULL WHERE flower_id = 'f-new'");
+    await expect(db.query("UPDATE flower SET flower_style = 'unknown' WHERE flower_id = 'f-new'")).rejects.toMatchObject({ code: '23514' });
+  });
+
   it('leaves the U1 and U3 tables in place, with no foreign key from U4 to them', async () => {
     const all = await tables(db);
     for (const t of ['guest', 'guest_credential', 'admin_account', 'deletion_record']) {

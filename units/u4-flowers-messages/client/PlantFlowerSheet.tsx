@@ -29,6 +29,12 @@ const FLOWER_LABELS: Record<FlowerStyle, string> = {
   'rose-red': '빨간 장미',
   lavender: '라벤더',
   'hydrangea-blue': '하늘 수국',
+  'tulip-peach': '살구 튤립',
+  'tulip-red': '빨간 튤립',
+  'daisy-lavender': '보라 데이지',
+  'freesia-ivory': '크림 프리지어',
+  'rose-ivory': '크림 장미',
+  'hydrangea-pink': '분홍 수국',
 };
 
 const FIELD_ERRORS = new Set([
@@ -162,7 +168,7 @@ export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
               </label>
             ))}
           </div>
-          {props.extended && <button type="button" className="od-secondary-button u4-more-flowers" aria-expanded={expandedFlowers} onClick={() => setExpandedFlowers(value => !value)}>{expandedFlowers ? '추천 꽃만 보기' : '다른 꽃 보기'}</button>}
+          {props.extended && <button type="button" className="od-secondary-button u4-more-flowers" aria-expanded={expandedFlowers} onClick={() => setExpandedFlowers(value => !value)}>{expandedFlowers ? '추천 꽃만 보기' : '다른 꽃 보기 (18종)'}</button>}
           {!expandedFlowers && chosen && FLOWER_STYLES.indexOf(chosen) >= 3 && <p className="od-field-hint">선택한 꽃: {FLOWER_LABELS[chosen]}</p>}
         </fieldset>
       )}
