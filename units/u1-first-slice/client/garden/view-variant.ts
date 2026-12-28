@@ -67,11 +67,6 @@ export interface CameraPlan {
   readonly centre: Position | null;
 }
 
-/** Short landscape viewports use a wider, integer-pixel play zoom. */
-export function guestPlayZoom(screen: ScreenSize): number {
-  return screen.width >= 480 && screen.height <= 500 && screen.width > screen.height ? 1 : GUEST_ZOOM;
-}
-
 /** Camera for a variant on a screen of this size. */
 export function cameraFor(variant: GardenVariant, screen: ScreenSize): CameraPlan {
   if (variant === 'venue') {
@@ -81,7 +76,7 @@ export function cameraFor(variant: GardenVariant, screen: ScreenSize): CameraPla
       centre: GARDEN_CENTRE,
     };
   }
-  return { zoom: guestPlayZoom(screen), followSelf: true, centre: null };
+  return { zoom: GUEST_ZOOM, followSelf: true, centre: null };
 }
 
 /** What GuestCamera moves: the Phaser camera in garden-scene.ts, a recorder in tests. */
@@ -95,6 +90,8 @@ export interface CameraDriver {
    * pan, or a jump when motion is reduced).
    */
   moveTo(point: Position, zoom: number): void;
+  /** Recenter the same focused point without a new motion animation. */
+  recenterFocus?(point: Position, zoom: number): void;
   /** The screen size now, in px. */
   screen(): ScreenSize;
 }
@@ -136,16 +133,16 @@ export class GuestCamera {
 
   /** The screen changed size: fit the whole garden again when it is on the screen. */
   resized(): void {
-    if (this.focused) {
-      if (this.currentZoom !== guestPlayZoom(this.driver.screen())) this.focus(this.focused);
-    } else if (this.whole) this.holdWholeGarden();
-    else if (this.currentZoom !== guestPlayZoom(this.driver.screen())) this.follow();
+    // Recenter a focused landmark after the camera's viewport changes; do not
+    // restart a walk or reset the following camera on rotation.
+    if (this.focused) (this.driver.recenterFocus ?? this.driver.moveTo)(this.focused, GUEST_ZOOM);
+    else if (this.whole) this.holdWholeGarden();
   }
 
   /** Move to a point at zoom 2 (C4 focusTile), also from the whole-garden view (U7 BR2.2). */
   focus(point: Position): void {
     this.focused = point;
-    this.currentZoom = guestPlayZoom(this.driver.screen());
+    this.currentZoom = GUEST_ZOOM;
     this.driver.moveTo(point, this.currentZoom);
   }
 
@@ -161,7 +158,7 @@ export class GuestCamera {
 
   private follow(): void {
     this.focused = null;
-    this.currentZoom = guestPlayZoom(this.driver.screen());
+    this.currentZoom = GUEST_ZOOM;
     this.driver.followSelf(this.currentZoom);
   }
 

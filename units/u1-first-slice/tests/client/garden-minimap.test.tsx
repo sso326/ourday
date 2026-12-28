@@ -1,11 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GARDEN_MAP } from '@contracts/garden-map';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '@contracts/garden-realtime';
 import { GardenMinimap } from '../../client/garden/GardenMinimap';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('garden minimap', () => {
   it('maps the real entry and updates its marker when the guest moves', () => {
@@ -22,10 +22,21 @@ describe('garden minimap', () => {
   it('shows a distinct approved photo-zone icon and shortcut', async () => {
     const action = () => undefined;
     render(<GardenMinimap position={GARDEN_MAP.entryPosition} room="memory-walk" hasPhotoZone
-      assetUrl={id => `/assets/${id}.png`} destinations={[{ label: '포토존', icon: 'photo', action }]} />);
+      assetUrl={(id, file) => `/assets/${id}/${file}`} destinations={[{ label: '포토존', icon: 'photo', action }]} />);
     const button = screen.getByRole('button', { name: '포토존' });
-    expect(button.querySelector('img')?.getAttribute('src')).toBe('/assets/GAR-017.png');
+    expect(button.querySelector('img')?.getAttribute('src')).toBe('/assets/UI-005/photo.png');
     expect(screen.getByText('포토존', { selector: '.od-minimap-legend span' })).toBeTruthy();
+  });
+
+  it('starts compact on a short landscape phone while keeping the portal accessible', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    render(<GardenMinimap position={GARDEN_MAP.entryPosition} onPortal={() => {}} portalLabel="산책로 입장" />);
+    const toggle = screen.getByRole('button', { name: '웨딩정원 지도' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByTestId('minimap-marker')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '산책로 입장' })).toBeTruthy();
+    await userEvent.click(toggle);
+    expect(screen.getByTestId('minimap-marker')).toBeTruthy();
   });
 
   it('can collapse and reopen without changing the guest location', async () => {

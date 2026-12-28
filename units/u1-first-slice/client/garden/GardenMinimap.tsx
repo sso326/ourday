@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GARDEN_ROOMS, roomMap, roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
 
@@ -12,12 +12,13 @@ const MAP_TILES = Object.fromEntries(GARDEN_ROOMS.map(room => [
     [...row].map((tile, x) => <i key={`${x}:${y}`} style={{ backgroundColor: TILE_COLORS[tile] }} />),
   ),
 ]));
-const ICONS = { portal: 'GAR-014', album: 'GAR-011', letter: 'GAR-012', fountain: 'GAR-013', photo: 'GAR-017' } as const;
+const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (min-width: 480px)';
+const ICONS = { portal: 'portal.png', album: 'album.png', letter: 'letter.png', fountain: 'fountain.png', photo: 'photo.png' } as const;
 type Landmark = keyof typeof ICONS;
-type AssetUrl = (id: string) => string | undefined;
+type AssetUrl = (id: string, file?: string) => string | undefined;
 
 function LandmarkIcon({ kind, assetUrl }: { kind: Landmark; assetUrl?: AssetUrl | undefined }) {
-  const src = assetUrl?.(ICONS[kind]);
+  const src = assetUrl?.('UI-005', ICONS[kind]);
   return src ? <img className="od-map-pixel-icon" src={src} alt="" draggable={false} /> : <i className={`od-map-icon-fallback od-map-${kind}`} aria-hidden="true" />;
 }
 const location = ({ x, y }: Position) => ({ left: `${x / WORLD_WIDTH * 100}%`, top: `${y / WORLD_HEIGHT * 100}%` });
@@ -36,7 +37,16 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
   journeyLabel?: string | undefined;
   onCancelJourney?: () => void;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  // In a short landscape viewport, start with the compact locator instead of
+  // covering half the garden. The destination buttons remain one tap away.
+  const [landscape, setLandscape] = useState(() => window.matchMedia?.(SHORT_LANDSCAPE).matches ?? false);
+  const [expanded, setExpanded] = useState(() => !window.matchMedia?.(SHORT_LANDSCAPE).matches);
+  useEffect(() => {
+    const media = window.matchMedia?.(SHORT_LANDSCAPE);
+    const onChange = (event: MediaQueryListEvent) => { setLandscape(event.matches); setExpanded(!event.matches); };
+    media?.addEventListener?.('change', onChange);
+    return () => media?.removeEventListener?.('change', onChange);
+  }, []);
   const landmarks: { kind: Landmark; point: Position; label: string }[] = [
     ...(onPortal ? [{ kind: 'portal' as const, point: roomPortal(room), label: '출입구' }] : []),
     ...(hasGallery ? [{ kind: 'album' as const, point: MEMORY_GALLERY_POINT, label: '앨범' }] : []),
@@ -46,24 +56,24 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
   ];
   return (
     <aside className="od-minimap" aria-label={`${ROOM_LABELS[room]} 미니맵`}>
-      <button className="od-minimap-toggle" type="button" aria-expanded={expanded} aria-controls="od-minimap-body" onClick={() => setExpanded(value => !value)}>
+      <button className="od-minimap-toggle" type="button" aria-expanded={expanded} aria-controls="od-minimap-details" onClick={() => setExpanded(value => !value)}>
         <span>{room === 'garden' ? '웨딩정원 지도' : '산책로 지도'}</span>
         <span aria-hidden="true">{expanded ? '−' : '+'}</span>
       </button>
-      {expanded && (
+      {(expanded || landscape) && (
         <div id="od-minimap-body">
           <div className="od-minimap-grid" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${roomMap(room).width}, 1fr)` }}>
             {MAP_TILES[room]}
             {landmarks.map(({ kind, point }) => <span key={kind} className={`od-map-landmark od-map-landmark-${kind}`} style={location(point)}><LandmarkIcon kind={kind} assetUrl={assetUrl} /></span>)}
             <span className="od-minimap-marker" data-testid="minimap-marker" style={location(position)} />
           </div>
-          <div className="od-minimap-legend">
+          {expanded && <div id="od-minimap-details"><div className="od-minimap-legend">
             <span><i className="od-minimap-key" />내 위치</span>
             {landmarks.map(({ kind, label }) => <span key={kind}><LandmarkIcon kind={kind} assetUrl={assetUrl} />{label}</span>)}
           </div>
           {destinations.length > 0 && <nav className="od-map-destinations" aria-label="산책로 목적지">
             {destinations.map(({label, icon, action}) => <button key={label} type="button" className="od-map-portal-button" onClick={action} disabled={!action}>{icon && <LandmarkIcon kind={icon} assetUrl={assetUrl} />}{label}</button>)}
-          </nav>}
+          </nav>}</div>}
         </div>
       )}
       {journeyLabel && <div className="od-map-journey"><p role="status">{journeyLabel}</p><button type="button" className="od-link-button" onClick={onCancelJourney}>이동 취소</button></div>}

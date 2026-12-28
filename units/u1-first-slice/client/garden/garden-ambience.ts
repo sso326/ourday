@@ -76,9 +76,16 @@ export class GardenAmbience {
         const y = Math.round(c.y + Math.cos(a * 1.7) * 18);
         if (!visible(x, y)) continue;
         const wing = Math.floor(time / 160) % 2 ? 3 : 5;
-        this.graphics.fillStyle(i ? 0xd6a0b0 : 0xffe0a2, 1);
-        this.graphics.fillRect(x - wing, y - 3, wing, 4).fillRect(x + 1, y - 3, wing, 4);
-        this.graphics.fillRect(x - 3, y + 1, 2, 2).fillRect(x + 2, y + 1, 2, 2);
+        // Stepped, outlined wings read as a butterfly instead of floating rectangles.
+        const outline = i ? 0x956a6e : 0x9c7951;
+        const main = i ? 0xd6a0b0 : 0xe8bc73;
+        const light = i ? 0xf3d9dd : 0xffe0a2;
+        this.graphics.fillStyle(outline)
+          .fillRect(x - wing, y - 4, wing, 4).fillRect(x - wing + 1, y, wing - 1, 3)
+          .fillRect(x + 1, y - 4, wing, 4).fillRect(x + 1, y, wing - 1, 3);
+        this.graphics.fillStyle(main)
+          .fillRect(x - wing + 1, y - 3, wing - 1, 3).fillRect(x + 1, y - 3, wing - 1, 3);
+        this.graphics.fillStyle(light).fillRect(x - wing + 1, y - 3, 1, 2).fillRect(x + 2, y - 3, 1, 2);
         this.graphics.fillStyle(0x68574d).fillRect(x, y - 3, 1, 6);
       }
     }

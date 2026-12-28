@@ -65,6 +65,7 @@ import {
   type GardenVariant,
 } from './view-variant';
 import type { GardenViewport, GardenViewportOptions, TapInterceptor } from './viewport';
+import { guestRenderScale, observeGardenSize, renderSize } from './render-size';
 
 /** Slightly under the server's 128 px/s so moves are never "too fast" (BR5.7). */
 const WALK_PX_PER_SECOND = 112;
@@ -148,7 +149,11 @@ export async function createGardenViewport(
   };
   const sender = createMoveSender(options.onMove);
 
+  const guest = options.variant !== 'venue';
+  const density = guest ? guestRenderScale(window.devicePixelRatio) : 1;
+  const initial = renderSize(container.clientWidth || 390, container.clientHeight || 600, density)!;
   let scene!: GardenScene;
+  let stopObserving = () => {};
   const ready = new Promise<void>((resolve) => {
     class Scene extends Phaser.Scene {
       constructor() {
@@ -201,7 +206,11 @@ export async function createGardenViewport(
             this.load.image(`shadow-${ground}`, `${shadows}${file}`);
       }
       create() {
-        scene = new GardenScene(this, options, sender);
+        scene = new GardenScene(this, options, sender, density);
+        if (guest) {
+          stopObserving = observeGardenSize(container, density, () => this.scale.gameSize,
+            ({ width, height }) => this.scale.resize(width, height));
+        }
         resolve();
       }
       override update(time: number, delta: number) {
@@ -216,9 +225,13 @@ export async function createGardenViewport(
       roundPixels: true,
       backgroundColor: '#A8B99A',
       scale: {
-        mode: Phaser.Scale.RESIZE,
-        width: container.clientWidth || 390,
-        height: container.clientHeight || 600,
+        // Guest: exact device-pixel backing buffer; reciprocal CSS scale keeps the
+        // game layout and input in CSS pixels. Venue retains its existing RESIZE mode.
+        mode: guest ? Phaser.Scale.NONE : Phaser.Scale.RESIZE,
+        autoRound: true,
+        zoom: 1 / density,
+        width: initial.width,
+        height: initial.height,
       },
       scene: Scene,
     });
@@ -237,7 +250,7 @@ export async function createGardenViewport(
     resetSelf: () => scene.resetSelf(),
     walkTo: (position) => scene.walkTo(position),
     stopWalk: () => scene.stopWalk(),
-    destroy: () => scene.destroy(),
+    destroy: () => { stopObserving(); scene.destroy(); },
     layers: {
       createHost: () => scene.createLayerHost(),
       setTapInterceptor: (intercept) => scene.setTapInterceptor(intercept),
@@ -275,13 +288,14 @@ class GardenScene {
     private readonly phaser: Phaser.Scene,
     private readonly options: GardenViewportOptions,
     private readonly sender: ReturnType<typeof createMoveSender>,
+    private readonly density: number,
   ) {
     this.approvedIds = new Set(options.approvedAssetIds);
     this.variant = options.variant ?? 'guest';
     this.room = options.room ?? 'garden';
     this.map = roomMap(this.room);
     const behaviour = VARIANT_BEHAVIOUR[this.variant];
-    const plan = cameraFor(this.variant, phaser.scale.gameSize);
+    const plan = cameraFor(this.variant, this.cssScreen());
     this.zoom = plan.zoom;
     this.canvas = this.createCanvas();
     this.drawMap();
@@ -293,7 +307,7 @@ class GardenScene {
         ? this.makeActor(options.self.nickname, options.self.avatar, options.initialPosition ?? this.map.entryPosition, true)
         : null;
     const camera = phaser.cameras.main;
-    camera.setZoom(this.zoom);
+    camera.setZoom(this.zoom * this.density);
     camera.setRoundPixels(true);
     if (plan.followSelf && this.self) {
       this.guestCamera = new GuestCamera(this.createCameraDriver(this.self));
@@ -313,12 +327,17 @@ class GardenScene {
     }
   }
 
+  private cssScreen() {
+    const { width, height } = this.phaser.scale.gameSize;
+    return { width: width / this.density, height: height / this.density };
+  }
+
   /** Venue camera: the whole garden at the largest whole-number zoom, centred. */
   private fixCamera(): void {
-    const plan = cameraFor(this.variant, this.phaser.scale.gameSize);
+    const plan = cameraFor(this.variant, this.cssScreen());
     this.zoom = plan.zoom;
     const camera = this.phaser.cameras.main;
-    camera.setZoom(plan.zoom);
+    camera.setZoom(plan.zoom * this.density);
     const centre = plan.centre ?? { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 };
     camera.centerOn(centre.x, centre.y);
   }
@@ -328,7 +347,7 @@ class GardenScene {
     const camera = this.phaser.cameras.main;
     return {
       followSelf: (zoom) => {
-        camera.setZoom(zoom);
+        camera.setZoom(zoom * this.density);
         camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         camera.startFollow(self.container, true);
       },
@@ -337,18 +356,25 @@ class GardenScene {
         camera.resetFX(); // an unfinished focus pan must not move it off the centre
         // Bounds would pin a zoomed-out view to the top-left corner instead of centring it.
         camera.removeBounds();
-        camera.setZoom(zoom);
+        camera.setZoom(zoom * this.density);
         camera.centerOn(centre.x, centre.y);
+      },
+      recenterFocus: (point, zoom) => {
+        camera.stopFollow();
+        camera.resetFX();
+        camera.setZoom(zoom * this.density);
+        camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+        camera.centerOn(point.x, point.y);
       },
       moveTo: (point, zoom) => {
         camera.stopFollow();
         // From the whole-garden view: back to the play zoom and the garden's edges first.
-        camera.setZoom(zoom);
+        camera.setZoom(zoom * this.density);
         camera.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         if (prefersReducedMotion()) camera.centerOn(point.x, point.y);
         else camera.pan(point.x, point.y, 300, 'Sine.easeInOut', true);
       },
-      screen: () => this.phaser.scale.gameSize,
+      screen: () => this.cssScreen(),
     };
   }
 
@@ -360,7 +386,7 @@ class GardenScene {
   private textResolution(): number {
     // Name plates drawn in the whole-garden view stay sharp at zoom 2 afterwards.
     const zoom = this.guestCamera ? Math.max(GUEST_ZOOM, this.guestCamera.zoom()) : this.zoom;
-    return Math.max(2, Math.ceil(window.devicePixelRatio * zoom));
+    return Math.max(2, Math.ceil(this.density * zoom));
   }
 
   private hasTexture(key: string): boolean {

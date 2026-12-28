@@ -1106,6 +1106,22 @@
       "usage": [
         "memory-walk"
       ]
+    },
+    {
+      "id": "UI-005",
+      "name": "Garden minimap landmark icons",
+      "category": "pixel.ui.icons",
+      "path": "assets/pixel/interactions/minimap/",
+      "files": ["portal.png", "album.png", "letter.png", "fountain.png", "photo.png"],
+      "dimensions": { "width": 16, "height": 16, "layout": "Five individual transparent pixel miniatures; displayed at native 16px." },
+      "tags": ["icon", "garden", "minimap"],
+      "notes": "Approved for Preview refinement requested by the Product Owner; generated at intended display size to keep silhouettes legible.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT / Impeccable, original procedural pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": ["guest-ui"]
     }
   ]
 }
