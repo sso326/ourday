@@ -14,6 +14,7 @@ import type { AvatarConfig, GuestProfile } from '@contracts/guest-identity';
 import type { BootAsset } from '../boot';
 import type { LayerHostHandle } from './layer-host';
 import type { RemoteGuest } from './remote-guests';
+import type { GardenMood } from './garden-atmosphere';
 import type { GardenVariant } from './view-variant';
 
 export type { LayerHostHandle } from './layer-host';
@@ -45,6 +46,9 @@ export interface GardenViewportOptions {
   readonly onGallery?: () => void;
   readonly onLetters?: () => void;
   readonly onWish?: () => void;
+  readonly onPhotoZone?: () => void;
+  readonly mood?: GardenMood;
+  readonly ambientEnabled?: boolean;
 }
 
 export type TapInterceptor = (tile: Tile) => GardenTapResult;
@@ -68,6 +72,7 @@ export interface GardenViewport {
   walkTo?(position: Position): void;
   stopWalk?(): void;
   wish?(): void;
+  setMood?(mood: GardenMood, enabled: boolean): void;
   destroy(): void;
   /**
    * C4 garden layers. The Phaser view always has it; a test fake may leave it out,

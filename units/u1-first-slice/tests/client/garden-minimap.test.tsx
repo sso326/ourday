@@ -19,6 +19,15 @@ describe('garden minimap', () => {
     expect(marker.style.top).toBe('50%');
   });
 
+  it('shows a distinct approved photo-zone icon and shortcut', async () => {
+    const action = () => undefined;
+    render(<GardenMinimap position={GARDEN_MAP.entryPosition} room="memory-walk" hasPhotoZone
+      assetUrl={id => `/assets/${id}.png`} destinations={[{ label: '포토존', icon: 'photo', action }]} />);
+    const button = screen.getByRole('button', { name: '포토존' });
+    expect(button.querySelector('img')?.getAttribute('src')).toBe('/assets/GAR-017.png');
+    expect(screen.getByText('포토존', { selector: '.od-minimap-legend span' })).toBeTruthy();
+  });
+
   it('can collapse and reopen without changing the guest location', async () => {
     render(<GardenMinimap position={GARDEN_MAP.entryPosition} />);
     const button = screen.getByRole('button', { name: '웨딩정원 지도' });

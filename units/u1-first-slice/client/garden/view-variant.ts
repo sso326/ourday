@@ -67,6 +67,11 @@ export interface CameraPlan {
   readonly centre: Position | null;
 }
 
+/** Short landscape viewports use a wider, integer-pixel play zoom. */
+export function guestPlayZoom(screen: ScreenSize): number {
+  return screen.width >= 480 && screen.height <= 500 && screen.width > screen.height ? 1 : GUEST_ZOOM;
+}
+
 /** Camera for a variant on a screen of this size. */
 export function cameraFor(variant: GardenVariant, screen: ScreenSize): CameraPlan {
   if (variant === 'venue') {
@@ -76,7 +81,7 @@ export function cameraFor(variant: GardenVariant, screen: ScreenSize): CameraPla
       centre: GARDEN_CENTRE,
     };
   }
-  return { zoom: GUEST_ZOOM, followSelf: true, centre: null };
+  return { zoom: guestPlayZoom(screen), followSelf: true, centre: null };
 }
 
 /** What GuestCamera moves: the Phaser camera in garden-scene.ts, a recorder in tests. */
@@ -104,7 +109,7 @@ export interface CameraDriver {
  */
 export class GuestCamera {
   /** Holding a focused point until the avatar next steps. */
-  private focused = false;
+  private focused: Position | null = null;
   private whole = false;
   private currentZoom = GUEST_ZOOM;
 
@@ -131,14 +136,17 @@ export class GuestCamera {
 
   /** The screen changed size: fit the whole garden again when it is on the screen. */
   resized(): void {
-    if (this.whole && !this.focused) this.holdWholeGarden();
+    if (this.focused) {
+      if (this.currentZoom !== guestPlayZoom(this.driver.screen())) this.focus(this.focused);
+    } else if (this.whole) this.holdWholeGarden();
+    else if (this.currentZoom !== guestPlayZoom(this.driver.screen())) this.follow();
   }
 
   /** Move to a point at zoom 2 (C4 focusTile), also from the whole-garden view (U7 BR2.2). */
   focus(point: Position): void {
-    this.focused = true;
-    this.currentZoom = GUEST_ZOOM;
-    this.driver.moveTo(point, GUEST_ZOOM);
+    this.focused = point;
+    this.currentZoom = guestPlayZoom(this.driver.screen());
+    this.driver.moveTo(point, this.currentZoom);
   }
 
   /** The own avatar takes a step: a focused point gives way to what was shown before it. */
@@ -152,14 +160,14 @@ export class GuestCamera {
   }
 
   private follow(): void {
-    this.focused = false;
-    this.currentZoom = GUEST_ZOOM;
-    this.driver.followSelf(GUEST_ZOOM);
+    this.focused = null;
+    this.currentZoom = guestPlayZoom(this.driver.screen());
+    this.driver.followSelf(this.currentZoom);
   }
 
   private holdWholeGarden(): void {
     const { width, height } = this.driver.screen();
-    this.focused = false;
+    this.focused = null;
     this.currentZoom = wholeGardenFitZoom(width, height);
     this.driver.holdOn(GARDEN_CENTRE, this.currentZoom);
   }

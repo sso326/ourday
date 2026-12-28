@@ -82,6 +82,20 @@ describe('C4 GardenLayerHost.showWholeGarden', () => {
     expect(g.camera.isWholeGarden()).toBe(false);
   });
 
+  it('rotates the same guest camera to a wider pixel view and back', () => {
+    const g = guestGarden();
+    g.rec.resize({ width: 844, height: 390 });
+    g.camera.resized();
+    expect(g.rec.last()).toEqual({ kind: 'follow', zoom: 1 });
+    g.camera.focus(tileCenter({ x: 5, y: 5 }));
+    expect(g.rec.last()).toEqual({ kind: 'move', point: tileCenter({ x: 5, y: 5 }), zoom: 1 });
+    g.rec.resize(PHONE);
+    g.camera.resized();
+    expect(g.rec.last()).toEqual({ kind: 'move', point: tileCenter({ x: 5, y: 5 }), zoom: GUEST_ZOOM });
+    g.camera.selfWalking();
+    expect(g.rec.last()).toEqual({ kind: 'follow', zoom: GUEST_ZOOM });
+  });
+
   it('on: stops following and holds the middle of the garden at the fitted zoom', () => {
     const g = guestGarden();
     g.host().showWholeGarden(true);
@@ -204,10 +218,9 @@ describe('C4 GardenLayerHost.showWholeGarden', () => {
     const g = guestGarden();
     g.host().showWholeGarden(true);
     g.host().focusTile({ x: 3, y: 3 });
-    const before = g.rec.calls.length;
     g.rec.resize({ width: 844, height: 390 });
     g.camera.resized();
-    expect(g.rec.calls).toHaveLength(before);
+    expect(g.rec.last()).toEqual({ kind: 'move', point: tileCenter({ x: 3, y: 3 }), zoom: 1 });
     g.camera.selfWalking();
     expect(g.rec.last()).toEqual({
       kind: 'hold',

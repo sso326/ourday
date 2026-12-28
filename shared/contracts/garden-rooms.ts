@@ -50,6 +50,8 @@ export function nearRoomPortal(room: GardenRoom, position: Position): boolean {
 export const MEMORY_GALLERY_POINT = tileCenter({ x: 18, y: 11 });
 export const MEMORY_LETTERS_POINT = tileCenter({ x: 11, y: 11 });
 export const MEMORY_FOUNTAIN_POINT = tileCenter({ x: 25, y: 11 });
+/** Walkable pose spot directly below the backdrop (the M footprint stays blocked). */
+export const MEMORY_PHOTO_POINT = tileCenter({ x: 19, y: 9 });
 export function nearMemoryPoint(position: Position, point: Position): boolean {
   return Math.hypot(position.x - point.x, position.y - point.y) <= TILE_SIZE * 2;
 }

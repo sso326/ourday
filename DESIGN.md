@@ -474,3 +474,9 @@ The dates and shares are placeholders until the garden's opening date and the ex
 - GAR-015–018 add planters, lanterns, a floral photo backdrop, and a keepsake table. They reuse existing blocked footprints or the fence; no changes to persisted flower coordinates or the collision map. The wedding plum tree stays unchanged.
 - A restrained local-time lighting wash affects only the normal guest scene (17:00–19:00 KST golden hour, 19:00–06:00 evening); ceremony and venue treatments remain unchanged.
 - Real guest flower counts add up to 16 small path-petal patches only in the normal wedding garden, without modifying flower plots or the festival bloom sequence.
+
+### Landscape and keepsake refinement
+
+- Garden controls adapt to short landscape viewports: the map remains visible, destination shortcuts form two columns, sheets fit in the safe-area viewport, and a 1x pixel-art camera follows the same avatar without reconnecting or remounting. Portrait and venue camera behavior remain unchanged.
+- The memory walk backdrop is a dedicated posed-couple photo zone. Tapping it or choosing its named destination opens a private PNG keepsake composed from approved artwork and the guest's own avatar only; the guest may save/share it explicitly. It never uploads to the guest album or captures other guests.
+- Bounded daylight butterflies, drifting petals and fountain ripples create gentle world-space motion; lanterns glow in Korean evening time. Decorative motion respects reduced motion and pauses when hidden; static scenery remains. Map landmarks reuse approved pixel props instead of anonymous colored dots.
