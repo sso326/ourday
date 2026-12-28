@@ -886,28 +886,31 @@
     },
     {
       "id": "INT-007",
-      "name": "Selectable guest flowers (12 styles)",
+      "name": "Selectable guest flowers (18 styles, three breeze frames)",
       "category": "pixel.interactions.flowers",
       "path": "assets/pixel/interactions/flowers/guest-flower-selection.png",
       "status": "approved",
       "format": "png",
       "dimensions": {
-        "width": 384,
-        "height": 32,
+        "width": 576,
+        "height": 96,
         "tile_width": 32,
         "tile_height": 32,
-        "tiles": 12,
-        "layout": "One row; first three frames identical to INT-001, then cream tulip, purple tulip, pink daisy, yellow daisy, purple freesia, pink rose, red rose, lavender, blue hydrangea."
+        "tiles": 54,
+        "layout": "18 columns in stable FLOWER_STYLES order; rows rest, breeze left, breeze right. First three rest frames identical to INT-001."
       },
       "source": "AI-generated",
       "creator": "ChatGPT, code-authored in scripts/assets/generate-flower-selection.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
-      "usage": ["garden", "memory"],
+      "usage": [
+        "garden",
+        "memory"
+      ],
       "tags": [
         "sprite-sheet",
         "guest-flower"
       ],
-      "notes": "Preview activation requested by Product Owner on 2026-12-27. 12 selectable styles; INT-001 fallback if this sheet is unavailable. The old location-derived appearance remains stable for legacy records."
+      "notes": "18 selectable styles; INT-001 static fallback. Existing IDs and location-derived legacy appearance remain stable."
     },
     {
       "id": "GAR-011",
@@ -1122,6 +1125,29 @@
       "creator": "ChatGPT / Impeccable, original procedural pixel artwork",
       "license": "Project-original work for OUR DAY.",
       "usage": ["guest-ui"]
+    },
+    {
+      "id": "GAR-019",
+      "name": "Memory walk floral bench",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/memory-walk/memory-bench.png",
+      "status": "approved",
+      "format": "png",
+      "dimensions": {
+        "width": 64,
+        "height": 48
+      },
+      "source": "AI-generated",
+      "creator": "ChatGPT, original pixel graphics in scripts/assets/generate-memory-walk.mjs",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "memory-walk"
+      ],
+      "tags": [
+        "object",
+        "bench"
+      ],
+      "notes": "Existing two-tile blocked bench footprint, no collision changes."
     }
   ]
 }

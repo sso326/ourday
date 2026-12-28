@@ -14,6 +14,12 @@ export const FLOWER_STYLES = [
   'rose-red',
   'lavender',
   'hydrangea-blue',
+  'tulip-peach',
+  'tulip-red',
+  'daisy-lavender',
+  'freesia-ivory',
+  'rose-ivory',
+  'hydrangea-pink',
 ] as const;
 export const flowerStyleSchema = z.enum(FLOWER_STYLES);
 export type FlowerStyle = z.infer<typeof flowerStyleSchema>;

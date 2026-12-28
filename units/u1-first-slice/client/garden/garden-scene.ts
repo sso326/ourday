@@ -30,7 +30,9 @@ import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMO
 import { GardenAmbience } from './garden-ambience';
 import { gardenMoodAt, type GardenMood } from './garden-atmosphere';
 import { findPath } from '../../domain/pathfinding';
-import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage } from '../avatar/compose';
+import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage, SHEET_COLUMNS, SHEET_ROWS } from '../avatar/compose';
+import { avatarFrame, facingFor, type Facing } from '../avatar/motion';
+import { FLOWER_STYLES } from '@contracts/flower-style';
 import {
   BUSH_FRAMES,
   fenceFrame,
@@ -88,6 +90,9 @@ interface Actor {
   target: Position;
   avatarKey?: string;
   avatarSprite?: Phaser.GameObjects.Image;
+  facing: Facing;
+  moving: boolean;
+  motionSince: number;
   avatarRevision?: number;
   avatarSignature?: string;
   /** Set once the avatar is drawn and CHR-007 is approved. */
@@ -114,6 +119,7 @@ const SHEETS = {
   lantern: 'GAR-016',
   backdrop: 'GAR-017',
   photoTable: 'GAR-018',
+  memoryBench: 'GAR-019',
   bride: 'CHR-008',
   groom: 'CHR-009',
   shadows: 'CHR-007',
@@ -185,6 +191,7 @@ export async function createGardenViewport(
         image('lantern', SHEETS.lantern);
         image('backdrop', SHEETS.backdrop);
         image('photoTable', SHEETS.photoTable);
+        if (options.room === 'memory-walk') image('memoryBench', SHEETS.memoryBench);
         if (options.room === 'memory-walk') {
           for (const key of ['bride', 'groom'] as const) {
             const url = urlOf(SHEETS[key]);
@@ -283,6 +290,10 @@ class GardenScene {
   private readonly approvedIds: ReadonlySet<string>;
   private readonly lampHeads: Position[] = [];
   private readonly ambience: GardenAmbience | null;
+  private readonly breezyFlowers = new Map<Phaser.GameObjects.Image, number>();
+  private lastBreeze = -Infinity;
+  private breezeEnabled = true;
+  private readonly reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   constructor(
     private readonly phaser: Phaser.Scene,
@@ -301,7 +312,7 @@ class GardenScene {
     this.drawMap();
     if (this.variant === 'guest') this.drawRoomSigns();
     this.ambience = this.variant === 'guest' ? new GardenAmbience(phaser, this.room, this.lampHeads, options.mood ?? gardenMoodAt(new Date())) : null;
-    this.ambience?.setMood(options.mood ?? gardenMoodAt(new Date()), options.ambientEnabled ?? true);
+    this.setMood(options.mood ?? gardenMoodAt(new Date()), options.ambientEnabled ?? true);
     this.self =
       behaviour.drawsSelf && options.self
         ? this.makeActor(options.self.nickname, options.self.avatar, options.initialPosition ?? this.map.entryPosition, true)
@@ -434,7 +445,7 @@ class GardenScene {
           add.image(px + TILE_SIZE / 2, py + 12, 'lantern').setOrigin(0.5, 1).setDepth(1.1);
           this.lampHeads.push({ x: px + TILE_SIZE / 2, y: py + 12 - 45 });
         }
-        if (ch === 'b' && walk && y === 14 && this.hasTexture('lantern')) {
+        if (ch === 'b' && walk && (y === 14 || y === 3) && this.hasTexture('lantern')) {
           add.image(px + TILE_SIZE / 2, py + TILE_SIZE, 'lantern').setOrigin(0.5, 1).setDepth(1.1);
           this.lampHeads.push({ x: px + TILE_SIZE / 2, y: py + TILE_SIZE - 45 });
         } else if (ch === 'b' && (walk || y === 2 || y === 15) && this.hasTexture('planter')) {
@@ -463,13 +474,17 @@ class GardenScene {
         }
         if (ch === 'B' && row[x - 1] !== 'B' && walk && x < this.map.width / 2 && this.hasTexture('photoTable')) {
           add.image(px, py + TILE_SIZE, 'photoTable').setOrigin(0, 1).setDepth(py + TILE_SIZE);
+        } else if (ch === 'B' && row[x - 1] !== 'B' && walk && this.hasTexture('memoryBench')) {
+          add.image(px, py + TILE_SIZE, 'memoryBench').setOrigin(0, 1).setDepth(py + TILE_SIZE);
         } else if (ch === 'B' && row[x - 1] !== 'B' && this.hasTexture('bench')) {
           add
             .image(px, py, 'bench')
             .setOrigin(0)
             .setDepth(py + TILE_SIZE);
         }
-        if (ch === 'P' && row[x + 2] === 'P' && this.hasTexture('arch')) {
+        if (ch === 'P' && row[x + 2] === 'P' && walk && this.hasTexture('gate')) {
+          add.image(px, py + TILE_SIZE, 'gate').setOrigin(0, 1).setDepth(py + TILE_SIZE);
+        } else if (ch === 'P' && row[x + 2] === 'P' && this.hasTexture('arch')) {
           // The 3 x 3 arch sits on its two pillars and the opening between them.
           add
             .image(px, py - 2 * TILE_SIZE, 'arch')
@@ -554,7 +569,7 @@ class GardenScene {
     const label = this.plate(0, -FRAME_HEIGHT + 6, nickname, own ? 'own' : 'guest');
     const container = this.phaser.add.container(position.x, position.y, [label]);
     container.setDepth(position.y);
-    const actor: Actor = { container, target: position };
+    const actor: Actor = { container, target: position, facing: 'front', moving: false, motionSince: 0 };
     void this.attachAvatar(actor, avatar);
     return actor;
   }
@@ -579,15 +594,16 @@ class GardenScene {
     const width = Math.max(30, label.displayWidth + 12);
     const height = label.displayHeight + 10;
     const frame = this.phaser.add.graphics();
-    frame.fillStyle(0x3e5440, 0.18);
-    frame.fillRoundedRect(-width / 2 + 1, -height - 2, width, height, 5);
-    frame.fillStyle(GARDEN_PLATES.bubble.fill, 1);
-    frame.lineStyle(1, GARDEN_PLATES.bubble.line, 1);
-    frame.fillRoundedRect(-width / 2, -height - 4, width, height, 5);
-    frame.strokeRoundedRect(-width / 2, -height - 4, width, height, 5);
-    frame.fillTriangle(-4, -5, 4, -5, 0, 1);
-    frame.lineBetween(-4, -4, 0, 1);
-    frame.lineBetween(0, 1, 4, -4);
+    const left = -Math.ceil(width / 2);
+    const top = -Math.ceil(height) - 4;
+    // Two-pixel clipped corners and a stepped tail keep the world-space speech label crisp.
+    frame.fillStyle(GARDEN_PLATES.bubble.line).fillRect(left + 2, top, width - 4, height)
+      .fillRect(left, top + 2, width, height - 4).fillRect(-4, -5, 8, 3)
+      .fillRect(-3, -2, 6, 2).fillRect(-1, 0, 2, 2);
+    frame.fillStyle(GARDEN_PLATES.bubble.fill).fillRect(left + 2, top + 1, width - 4, height - 2)
+      .fillRect(left + 1, top + 2, width - 2, height - 4)
+      .fillRect(-3, -5, 6, 3).fillRect(-2, -2, 4, 2);
+    frame.fillStyle(0xfff5e4).fillRect(left + 3, top + 2, width - 6, 1);
     const bubble = this.phaser.add.container(0, -FRAME_HEIGHT - 8, [frame, label]);
     actor.container.add(bubble);
     actor.bubble = bubble;
@@ -620,8 +636,11 @@ class GardenScene {
     const key = `avatar-${(this.avatarCounter += 1)}`;
     const texture = this.phaser.textures.addCanvas(key, sheet);
     if (!texture) return;
-    texture.add('front-idle', 0, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
-    const sprite = this.phaser.add.image(0, 0, key, 'front-idle').setOrigin(0.5, AVATAR_ORIGIN_Y);
+    for (let row = 0; row < SHEET_ROWS; row += 1)
+      for (let col = 0; col < SHEET_COLUMNS; col += 1)
+        texture.add(`pose-${row}-${col}`, 0, col * FRAME_WIDTH, row * FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT);
+    const pose = avatarFrame(actor.facing, false, 0, true);
+    const sprite = this.phaser.add.image(0, 0, key, pose.name).setFlipX(pose.flipX).setOrigin(0.5, AVATAR_ORIGIN_Y);
     actor.avatarSprite?.destroy();
     if (actor.avatarKey) this.phaser.textures.remove(actor.avatarKey);
     actor.avatarKey = key;
@@ -709,8 +728,14 @@ class GardenScene {
     return {
       sheet: (asset, frame, file) => this.layerSheet(asset, frame, file),
       hasFrame: (key, frame) => world.textures.get(key).has(String(frame)),
-      image: (key, frame, x, y, depth) =>
-        drawn(world.add.image(x, y, key, frame).setOrigin(0).setDepth(depth)),
+      image: (key, frame, x, y, depth) => {
+        const sprite = world.add.image(x, y, key, frame).setOrigin(0).setDepth(depth);
+        if (this.variant === 'guest' && key === 'layer-INT-007' && frame < FLOWER_STYLES.length) {
+          this.breezyFlowers.set(sprite, frame);
+          return { destroy: () => { this.breezyFlowers.delete(sprite); sprite.destroy(); } };
+        }
+        return drawn(sprite);
+      },
       mark: (tile, kind) => drawn(this.drawMark(tile, kind)),
       label: (tile, text) => drawn(this.drawLabel(tile, text)),
       focusTile: (tile) => this.focusTile(tile),
@@ -801,15 +826,48 @@ class GardenScene {
     this.guestCamera?.focus(tileCenter(tile));
   }
 
-  setMood(mood: GardenMood, enabled: boolean): void { this.ambience?.setMood(mood, enabled); }
+  setMood(mood: GardenMood, enabled: boolean): void {
+    this.breezeEnabled = enabled;
+    this.ambience?.setMood(mood, enabled);
+  }
 
   tick(time: number, delta: number): void {
     this.ambience?.update(time);
+    const reduced = this.reduceMotion?.matches === true || document.hidden;
+    if (time - this.lastBreeze >= 220) {
+      this.lastBreeze = time;
+      const view = this.phaser.cameras.main.worldView;
+      const still = reduced || !this.breezeEnabled;
+      for (const [sprite, base] of this.breezyFlowers) {
+        if (!still && !view.contains(sprite.x + 16, sprite.y + 16)) continue;
+        const phase = still ? 0 : [0, 1, 0, 2][(Math.floor(time / 660) + Math.floor(sprite.x / TILE_SIZE)) % 4]!;
+        const frame = base + phase * FLOWER_STYLES.length;
+        if (sprite.texture.has(String(frame)) && String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame);
+      }
+    }
     if (this.self) {
+      const { x, y } = this.self.container;
       this.walkSelf(this.self, delta);
+      this.updatePose(this.self, this.self.container.x - x, this.self.container.y - y, time, reduced);
       this.sender.update({ x: this.self.container.x, y: this.self.container.y }, time);
     }
-    for (const actor of this.others.values()) this.walkRemote(actor, delta);
+    for (const actor of this.others.values()) {
+      const { x, y } = actor.container;
+      this.walkRemote(actor, delta);
+      this.updatePose(actor, actor.container.x - x, actor.container.y - y, time, reduced);
+    }
+  }
+
+  private updatePose(actor: Actor, dx: number, dy: number, time: number, reduced: boolean): void {
+    const moving = Math.abs(dx) + Math.abs(dy) >= 0.001;
+    const facing = facingFor(dx, dy, actor.facing);
+    if (moving !== actor.moving || facing !== actor.facing) actor.motionSince = time;
+    actor.moving = moving;
+    actor.facing = facing;
+    const pose = avatarFrame(facing, moving, time - actor.motionSince, reduced);
+    const sprite = actor.avatarSprite;
+    if (sprite && sprite.frame.name !== pose.name) sprite.setFrame(pose.name);
+    if (sprite && sprite.flipX !== pose.flipX) sprite.setFlipX(pose.flipX);
   }
 
   private walkSelf(self: Actor, delta: number): void {

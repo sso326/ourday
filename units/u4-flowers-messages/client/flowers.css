@@ -301,3 +301,9 @@
 .u4-choose-banner > span { flex-basis: 100%; text-align: center; white-space: normal; }
 .u4-recommended-spot { background: var(--od-forest-deep); color: var(--od-paper); min-height: 44px; white-space: normal; }
 .u4-more-flowers { min-height: 44px; }
+
+.u4-flower-option { background: var(--od-paper); border-radius: 5px; font-size: 13px; min-height: 70px; }
+.u4-flower-option:has(input:checked) { background: var(--od-garden-green); border-color: var(--od-forest-deep); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .u4-flower-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

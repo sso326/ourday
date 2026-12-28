@@ -43,6 +43,8 @@ function post(c,x,y,bottom) {
  c.rect(22,49,57,49,C.warmGold);c.rect(22,54,57,54,C.woodShade);
  for(let i=0;i<6;i++)c.rect(25+i*6,51,25+i*6,53,C.woodLight);
  for(let i=0;i<6;i++){c.rect(24+i*6,43,25+i*6,50,C.leafDark);flower(c,25+i*6,43,i%2?C.butter:C.petal);}
+ // Ribbon bows beside the actual interactive gallery stand.
+ for(const x of [10,69]) {c.rect(x-3,14,x-1,17,C.petalShade);c.rect(x+1,14,x+3,17,C.petal);c.set(x,16,C.butterLight);c.rect(x-2,18,x-1,20,C.petalLight);c.rect(x+1,18,x+2,20,C.petalShade);}
  save(root+'/album-stand.png',c);
 }
 // A rose mailbox and little hanging envelope.
@@ -97,5 +99,29 @@ function post(c,x,y,bottom) {
   if(i%3===0)flower(c,x,y-2,i%2?C.butter:C.petal);
  }
  for(const x of [12,84]){for(let y=31;y<58;y+=8){ellipse(c,x,y,4,5,C.leafDark);ellipse(c,x+1,y-1,3,3,C.leafLight); if(y%3===1)flower(c,x,y,C.petal);}}
+ // A warm string of fairy lights hangs under the stepped pergola roof.
+ for(let i=0;i<13;i++){
+  const x=18+i*5,y=29+Math.round(6*Math.sin(i*Math.PI/12));
+  c.set(x,y,C.woodShade);c.set(x+1,y,C.woodShade);
+  if(i%2===0){c.rect(x,y+1,x+1,y+3,C.warmGold);c.set(x,y+1,C.butterLight);}
+ }
  save(root+'/walk-gate.png',c);
+}
+// Two-tile memory bench. Its original blocked B footprint is retained.
+{
+ const c=new Canvas(64,48);
+ ellipse(c,32,43,29,4,C.groundShadow);
+ for(const x of [8,50])post(c,x,15,43);
+ c.rect(5,11,58,27,C.woodLine);c.rect(7,13,56,25,C.woodLight);
+ c.rect(8,15,55,17,C.wood);c.rect(8,22,55,23,C.woodShade);
+ c.rect(4,27,59,35,C.woodLine);c.rect(6,28,57,32,C.woodLight);c.rect(6,33,57,34,C.woodShade);
+ for(const x of [7,53]) {c.rect(x,22,x+4,35,C.woodLine);c.rect(x+1,23,x+3,28,C.stoneLight);}
+ // Rose and ivory seat cushions, tiny embroidered centers.
+ for(const [x,color,sh,hi] of [[17,C.petal,C.petalShade,C.petalLight],[39,C.ivory,C.ivoryShade,C.paper]]){
+  c.rect(x,19,x+10,26,C.woodLine);c.rect(x+1,20,x+9,25,color);
+  c.rect(x+1,20,x+8,20,hi);c.rect(x+2,25,x+9,25,sh);
+  c.set(x+5,22,C.warmGold);c.set(x+4,23,C.warmGold);c.set(x+6,23,C.warmGold);
+ }
+ vine(c,6,10,3);vine(c,48,10,3);flower(c,10,8,C.petal);flower(c,54,8,C.butter);
+ save(root+'/memory-bench.png',c);
 }

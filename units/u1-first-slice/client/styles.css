@@ -1093,3 +1093,57 @@ body {
   .od-minimap > .od-map-portal-button { position: sticky; bottom: 0; z-index: 3; }
   .od-minimap:has(.od-minimap-toggle[aria-expanded="false"]) .od-minimap-grid { width: min(100%, 120px); }
 }
+
+/* Garden stationery: stepped game controls, readable paper forms. */
+.od-garden .od-pill-button,
+.od-garden .od-dock-button,
+.od-garden .od-minimap-toggle,
+.od-garden .od-map-portal-button {
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgb(255 252 246 / 30%);
+}
+.od-garden .od-dock-button:not([aria-disabled='true']),
+.od-garden .od-bubble-control > .od-pill-button:not(:disabled) {
+  border-color: var(--od-gold);
+  background: var(--od-forest-deep);
+  box-shadow: inset 0 2px 0 rgb(255 252 246 / 22%), inset 0 -2px 0 var(--od-garden-ink);
+}
+.od-garden .od-bubble-panel {
+  border-radius: 6px;
+  background: var(--od-envelope);
+  border-color: var(--od-rose-edge);
+  box-shadow: inset 0 0 0 3px var(--od-paper);
+}
+.od-bubble-heading { border-bottom: 1px solid var(--od-rose-edge); }
+.od-bubble-reactions button, .od-bubble-greetings .od-pill-button { border-radius: 4px; }
+.od-bubble-panel input { border-radius: 4px; }
+.od-bubble-panel form .od-pill-button {
+  background: var(--od-forest-deep);
+  color: var(--od-paper);
+  border: 1px solid var(--od-forest-deep);
+}
+.od-bubble-panel form .od-pill-button:disabled {
+  background: var(--od-disabled-surface);
+  color: var(--od-muted);
+  border-color: var(--od-border);
+}
+.od-sheet {
+  background: var(--od-garden-paper);
+  border: 2px solid var(--od-garden-edge);
+  border-radius: 8px;
+}
+.od-sheet-header {
+  background: var(--od-garden-green);
+  border: 1px solid var(--od-garden-edge);
+  border-radius: 5px;
+  padding-inline: 10px;
+}
+.od-sheet .od-primary-button, .od-sheet .od-secondary-button {
+  border-radius: 5px;
+}
+.od-sheet .od-primary-button:not(:disabled):not([aria-disabled=true]) {
+  border: 1px solid var(--od-forest-deep);
+  box-shadow: inset 0 2px 0 rgb(255 252 246 / 20%);
+}
+.od-sheet .od-secondary-button { background: var(--od-paper); }
+.od-sheet .od-link-button { text-underline-offset: 3px; }
