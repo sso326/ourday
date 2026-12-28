@@ -1000,6 +1000,108 @@
       "usage": [
         "memory-walk"
       ]
+    },
+    {
+      "id": "GAR-015",
+      "name": "Blossom planter",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/wedding-ornaments/flower-planter.png",
+      "dimensions": {
+        "width": 32,
+        "height": 26,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "wedding",
+        "memory-walk"
+      ],
+      "notes": "Original pixel prop on existing blocked map footprint or fence; no flower spot or collision changes.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT ImageGen, original pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "garden",
+        "memory-walk"
+      ]
+    },
+    {
+      "id": "GAR-016",
+      "name": "Vintage garden lantern",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/wedding-ornaments/garden-lantern.png",
+      "dimensions": {
+        "width": 16,
+        "height": 58,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "wedding",
+        "memory-walk"
+      ],
+      "notes": "Original pixel prop on existing blocked map footprint or fence; no flower spot or collision changes.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT ImageGen, original pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "garden",
+        "memory-walk"
+      ]
+    },
+    {
+      "id": "GAR-017",
+      "name": "Floral wedding photo backdrop",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/wedding-ornaments/photo-backdrop.png",
+      "dimensions": {
+        "width": 96,
+        "height": 90,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "wedding",
+        "memory-walk"
+      ],
+      "notes": "Original pixel prop on existing blocked map footprint or fence; no flower spot or collision changes.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT ImageGen, original pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "memory-walk"
+      ]
+    },
+    {
+      "id": "GAR-018",
+      "name": "Wedding keepsake photo table",
+      "category": "pixel.garden.decorations",
+      "path": "assets/pixel/garden/wedding-ornaments/photo-table.png",
+      "dimensions": {
+        "width": 64,
+        "height": 56,
+        "layout": "single transparent prop"
+      },
+      "tags": [
+        "garden",
+        "wedding",
+        "memory-walk"
+      ],
+      "notes": "Original pixel prop on existing blocked map footprint or fence; no flower spot or collision changes.",
+      "status": "approved",
+      "format": "png",
+      "source": "AI-generated",
+      "creator": "ChatGPT ImageGen, original pixel artwork",
+      "license": "Project-original work for OUR DAY.",
+      "usage": [
+        "memory-walk"
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 // project.md Forbidden and Asset Management Rules: the U5 screen code points only at
-// assets the catalog lists as approved, and that is UI-001 only (the photo button has
-// no icon; functional design [Q4] C). Reads the source text, so a picture path written
+// assets the catalog lists as approved (status icons and empty album art).
+// Reads the source text, so a picture path written
 // straight into the code is caught too.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,10 +40,10 @@ const assetUrlCalls = sources.flatMap((text) =>
 );
 
 describe('U5 assets', () => {
-  it('names only the asset id UI-001, which the catalog lists as approved', () => {
+  it('uses only approved status icons and empty album art', () => {
     const ids = new Set(sources.flatMap((text) => [...text.matchAll(ASSET_ID)].map((m) => m[1])));
-    expect([...ids]).toEqual(['UI-001']);
-    expect(catalog.assets.find((a) => a.id === 'UI-001')?.status).toBe('approved');
+    expect([...ids].sort()).toEqual(['UI-001', 'UI-004']);
+    for (const id of ids) expect(catalog.assets.find((a) => a.id === id)?.status).toBe('approved');
   });
 
   it('every file it asks assetUrl for is a file UI-001 lists', () => {

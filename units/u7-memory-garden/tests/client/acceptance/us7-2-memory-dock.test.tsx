@@ -77,12 +77,12 @@ function setUp(list: Promise<Result<FlowerList>>) {
 const labels = (slots: FakeSlots, state = MEMORY) => visibleDock(slots, state).map((b) => b.label);
 
 describe('US7.2 Memory Garden 보기 (screen)', () => {
-  it('AC7.2.1 Given memory and a guest with a flower, Then the dock shows 전체 보기, 내 꽃 보기 and 사진 보기 and no write button', async () => {
+  it('AC7.2.1 Given memory and a guest with a flower, Then the dock shows 전체 보기, 내 꽃 보기 and no write button', async () => {
     const { slots, flowers } = setUp(
       Promise.resolve(ok({ flowers: [myFlower], myFlowerId: 'f-mine', writable: false })),
     );
     await act(() => flowers.load());
-    expect(labels(slots)).toEqual(['전체 보기', '내 꽃 보기', '사진 보기']);
+    expect(labels(slots)).toEqual(['전체 보기', '내 꽃 보기']);
     expect(labels(slots).some((l) => l.includes('심기') || l.includes('올리기'))).toBe(false);
   });
 
@@ -91,27 +91,28 @@ describe('US7.2 Memory Garden 보기 (screen)', () => {
       Promise.resolve(ok({ flowers: [myFlower], myFlowerId: null, writable: false })),
     );
     await act(() => flowers.load());
-    expect(labels(slots)).toEqual(['전체 보기', '사진 보기']);
+    expect(labels(slots)).toEqual(['전체 보기']);
   });
 
   it('AC7.2.1 Given memory, When the flower list has not arrived yet, Then 내 꽃 보기 is missing and appears once it arrives', async () => {
     const list = deferred<Result<FlowerList>>();
     const { slots, flowers } = setUp(list.promise);
     const loading = flowers.load();
-    expect(labels(slots)).toEqual(['전체 보기', '사진 보기']);
+    expect(labels(slots)).toEqual(['전체 보기']);
     list.resolve(ok({ flowers: [myFlower], myFlowerId: 'f-mine', writable: false }));
     await act(() => loading);
-    expect(labels(slots)).toEqual(['전체 보기', '내 꽃 보기', '사진 보기']);
+    expect(labels(slots)).toEqual(['전체 보기', '내 꽃 보기']);
   });
 
-  it('AC7.2.2 Given the normal garden, Then 전체 보기 is not there and the photo button reads 사진 올리기', async () => {
+  it('AC7.2.2 Given the normal garden, Then 전체 보기 is not there and the photos dock is not there', async () => {
     const { slots, flowers } = setUp(
       Promise.resolve(ok({ flowers: [], myFlowerId: null, writable: true })),
     );
     await act(() => flowers.load());
     const normal = labels(slots, NORMAL);
     expect(normal).not.toContain('전체 보기');
-    expect(normal).toContain('사진 올리기');
+    expect(normal).not.toContain('사진 올리기');
+    expect(normal).not.toContain('사진 보기');
   });
 
   it('BR2.2 When 전체 보기 is pressed, Then the garden shows whole and the button reads 내 자리로; pressed again, back to following', () => {

@@ -65,6 +65,7 @@ function setUp(
     state?: GardenState;
     collectionOnly?: boolean;
     albumView?: boolean;
+    initialAdd?: boolean;
     prepare?: (file: File) => Result<PreparedPhoto> | Promise<Result<PreparedPhoto>>;
     firstList?: () => Result<GuestPhotos>;
   } = {},
@@ -82,9 +83,13 @@ function setUp(
     makeUploadKey: () => `upload-key-${(keys += 1)}-abcdefghij`,
   });
   const view = (state: GardenState) => (
-    <PhotoSheet store={store} icons={ICONS} gardenState={state} close={() => undefined} params={{ collectionOnly: options.collectionOnly === true, albumView: options.albumView === true }} />
+    <PhotoSheet store={store} icons={ICONS} gardenState={state} close={() => undefined} params={{ collectionOnly: options.collectionOnly === true, albumView: options.albumView !== false }} />
   );
   const utils = render(view(options.state ?? OPEN));
+  if (options.initialAdd !== false) {
+    const add = screen.queryByTestId('album-add');
+    if (add) fireEvent.click(add);
+  }
   return {
     fake,
     prep,
@@ -101,13 +106,20 @@ const pickFile = (file: File) =>
 
 describe('PhotoSheet (G11)', () => {
   it('the memory walk album also enables uploads while the switch is open', async () => {
-    setUp({ albumView: true });
+    setUp({ albumView: true, initialAdd: false });
     expect(screen.queryByTestId('upload-pick')).toBeNull();
     fireEvent.click(screen.getByTestId('album-add'));
     expect(screen.getByTestId('upload-pick')).toBeTruthy();
     consent();
     expect(isDisabled('upload-pick')).toBe(false);
-    expect(screen.getByText('우리의 추억 앨범')).toBeTruthy();
+    expect(screen.getByText('하객 사진')).toBeTruthy();
+    await screen.findByTestId('photos-empty');
+  });
+
+  it('a photo sheet without the album entry is browse-only even when uploads are open', async () => {
+    setUp({ albumView: false });
+    expect(screen.queryByTestId('album-add')).toBeNull();
+    expect(screen.queryByTestId('upload-pick')).toBeNull();
     await screen.findByTestId('photos-empty');
   });
 
@@ -145,6 +157,7 @@ describe('PhotoSheet (G11)', () => {
     expect(textOf('uploads-closed')).toContain('지금은 사진 올리기가 잠시 닫혀 있어요');
     expect(screen.queryByTestId('upload-pick')).toBeNull();
     rerender(OPEN);
+    fireEvent.click(screen.getByTestId('album-add'));
     expect(screen.getByTestId('upload-pick')).toBeTruthy();
     rerender(PAUSED);
     expect(screen.getByTestId('uploads-closed')).toBeTruthy();

@@ -129,6 +129,7 @@ describe('GardenScreen (G4)', () => {
     await waitFor(() => expect(socket()).toBeDefined());
     act(() => { socket().open(); socket().receive(ready(1)); });
     expect(viewport.arrival()).toEqual(GARDEN_MAP.entryPosition);
+    expect(screen.queryByRole('button', { name: /직접 이동하기/ })).toBeNull();
     const go = await screen.findByRole('button', { name: '추억 산책로 입장' });
     await waitFor(() => expect((go as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(go);

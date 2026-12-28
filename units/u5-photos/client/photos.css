@@ -241,3 +241,15 @@
 .u5-viewer-navigation button, .u5-viewer-bar button { min-height: 44px; }
 .u5-viewer-bar, .u5-viewer-navigation { width: min(100%, 760px); margin-inline: auto; }
 .u5-own-submissions li { min-height: 44px; }
+
+
+/* Album pages: image first, names on the same warm paper as the wedding stationery. */
+.u5-album-heading { padding-bottom: 8px; border-bottom: 1px solid var(--od-line); }
+.u5-album-add { background: var(--od-forest-deep); color: var(--od-paper); border-color: var(--od-forest-deep); }
+.u5-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.u5-grid-cell { aspect-ratio: auto; min-width: 0; }
+.u5-grid-button { height: auto; background: var(--od-garden-paper); border: 1px solid var(--od-line); border-radius: 5px; padding: 6px; text-align: left; }
+.u5-grid-image { aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 2px; }
+.u5-grid-byline { display: block; margin: 5px 2px 2px; font-size: 13px; color: var(--od-forest-deep); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u5-empty { padding: 24px 12px; background: var(--od-garden-paper); border: 1px solid var(--od-line); border-radius: var(--od-radius-card); gap: 12px; }
+@media (min-width: 600px) { .u5-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }

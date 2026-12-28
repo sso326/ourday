@@ -1,9 +1,5 @@
-// U5 in Memory Garden, read only (U7 functional design BR2.2, BR2.3, [Q3] A; U7 code
-// generation plan Step 2 and 5): the dock button stays and reads "사진 보기"; its sheet shows
-// the photo collection only, with no upload part and no "지금은 사진 올리기가 잠시 닫혀 있어요". The
-// normal garden keeps "사진" and the paused-uploads line as before.
-// Written before the implementation.
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+// The memory-walk album is read-only after the wedding and has no dock shortcut.
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { GardenState } from '@contracts/garden-state';
 import type { SheetRegistration } from '@contracts/guest-app-slots';
@@ -16,7 +12,6 @@ afterEach(cleanup);
 
 const NORMAL = { mode: 'normal', photoUploadsOpen: true } as GardenState;
 const PAUSED = { ...NORMAL, photoUploadsOpen: false } as GardenState;
-const FESTIVAL = { ...NORMAL, mode: 'festival' } as GardenState;
 // Uploads are switched off for good when the garden becomes Memory Garden.
 const MEMORY = { ...NORMAL, mode: 'memory', photoUploadsOpen: false } as GardenState;
 
@@ -34,33 +29,19 @@ function setUp(fake: FakePhotosApi = createFakePhotosApi()) {
     timers: STILL_TIMERS,
   });
   if (!result.ok) throw new Error('U5 pieces did not register');
-  const button = slots.dockButtons[0];
   const sheet: SheetRegistration | undefined = slots.sheets[0];
-  if (!button || !sheet) throw new Error('U5 registered no button or sheet');
+  if (!sheet) throw new Error('U5 registered no album');
   const Body = sheet.component;
   const showSheet = (state: GardenState) =>
-    render(<Body gardenState={state} close={() => undefined} />);
-  return { slots, button, showSheet, fake };
+    render(<Body gardenState={state} params={{ albumView: true }} close={() => undefined} />);
+  return { slots, showSheet, fake };
 }
 
-describe('U5 photo button in Memory Garden', () => {
-  it('is shown in every mode, Memory Garden included', () => {
-    const { button } = setUp();
-    for (const state of [NORMAL, PAUSED, FESTIVAL, MEMORY]) {
-      expect(button.visibleWhen(state)).toBe(true);
-    }
-  });
-
-  it('reads "사진 보기" in Memory Garden and "사진" otherwise', () => {
-    const { button } = setUp();
-    expect(button.label).toBe('사진 올리기');
-    expect(button.labelWhen?.(MEMORY)).toBe('사진 보기');
-    expect(button.labelWhen?.(NORMAL)).toBe('사진 올리기');
-    expect(button.labelWhen?.(FESTIVAL)).toBe('사진 올리기');
-    expect(button.labelWhen?.(PAUSED)).toBe('사진 보기');
+describe('U5 album entry', () => {
+  it('has no dock button', () => {
+    expect(setUp().slots.dockButtons).toEqual([]);
   });
 });
-
 describe('U5 photo sheet in Memory Garden', () => {
   it('shows the approved photos only: no consent, no picking, no "지금은 사진 올리기가 잠시 닫혀 있어요"', async () => {
     const { showSheet } = setUp(createFakePhotosApi({ photos: [photo('p1'), photo('p2')] }));
@@ -87,6 +68,7 @@ describe('U5 photo sheet in Memory Garden', () => {
   it('leaves the normal garden as it was: the upload part, and the paused line while paused', async () => {
     const { showSheet } = setUp();
     const view = showSheet(NORMAL);
+    fireEvent.click(await screen.findByTestId('album-add'));
     expect(await screen.findByTestId('upload-pick')).toBeTruthy();
     view.unmount();
     showSheet(PAUSED);
@@ -96,13 +78,13 @@ describe('U5 photo sheet in Memory Garden', () => {
   });
 
   it('drops the upload part when the open sheet sees the garden become Memory Garden', async () => {
-    const { button, slots } = setUp();
-    expect(button.opensSheet).toBe(slots.sheets[0]?.id);
+    const { slots } = setUp();
     const Body = slots.sheets[0]?.component;
     if (!Body) throw new Error('no sheet');
-    const view = render(<Body gardenState={NORMAL} close={() => undefined} />);
+    const view = render(<Body gardenState={NORMAL} params={{ albumView: true }} close={() => undefined} />);
+    fireEvent.click(await screen.findByTestId('album-add'));
     expect(await screen.findByTestId('upload-pick')).toBeTruthy();
-    view.rerender(<Body gardenState={MEMORY} close={() => undefined} />);
+    view.rerender(<Body gardenState={MEMORY} params={{ albumView: true }} close={() => undefined} />);
     expect(screen.queryByTestId('upload-pick')).toBeNull();
     expect(screen.queryByTestId('uploads-closed')).toBeNull();
   });
