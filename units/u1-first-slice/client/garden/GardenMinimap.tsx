@@ -53,8 +53,7 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
     ...(hasPhotoZone ? [{ kind: 'photo' as const, point: MEMORY_PHOTO_POINT, label: '포토존' }] : []),
     ...(room === 'memory-walk' ? [{ kind: 'fountain' as const, point: MEMORY_FOUNTAIN_POINT, label: '분수' }] : []),
   ];
-  // The entrance already has a full-width button; keep its marker small so it
-  // cannot overlap the nearby album shortcut in the narrow portrait map.
+  // The full-width entrance button is the doorway action; the small marker is informational.
   const shortcutFor = (kind: Landmark) => destinations.find(destination => destination.icon === kind);
   const detailDestinations = destinations.filter(destination => destination.icon !== 'fountain');
   return (
