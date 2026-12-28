@@ -1166,9 +1166,10 @@ body {
 }
 .od-minimap-grid button.od-map-landmark:disabled { opacity: .65; cursor: default; }
 .od-minimap-grid button.od-map-landmark:focus-visible { outline-offset: -2px; z-index: 3; }
-.od-minimap-grid .od-map-landmark-photo { transform: translate(-50%, calc(-50% - 10px)); }
-.od-minimap-grid .od-map-landmark-album { transform: translate(-50%, calc(-50% + 6px)); }
-.od-minimap-grid .od-map-landmark-portal { transform: translate(-50%, -80%); }
+.od-minimap-grid .od-map-landmark-photo { transform: translate(-50%, calc(-50% - 17px)); }
+.od-minimap-grid .od-map-landmark-album { transform: translate(-50%, calc(-50% - 1px)); }
+.od-minimap-grid .od-map-landmark-portal { width: 12px; height: 12px; transform: translate(-50%, -65%); }
+.od-minimap-grid .od-map-landmark-portal .od-map-pixel-icon { width: 12px; height: 12px; }
 .od-minimap-marker { pointer-events: none; }
 .od-map-journey p { overflow-wrap: anywhere; word-break: keep-all; }
 @media (orientation: portrait) and (max-width: 600px) {
