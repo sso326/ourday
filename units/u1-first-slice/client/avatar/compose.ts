@@ -6,6 +6,7 @@
  */
 import type { AvatarSlot } from '@contracts/guest-identity';
 import { AVATAR_BASE_ASSET_IDS, avatarLayers } from '../../domain/avatar-options';
+import { pixelAssetRevision } from '../asset-files';
 
 export const FRAME_WIDTH = 32;
 export const FRAME_HEIGHT = 48;
@@ -68,5 +69,5 @@ export const loadImage: LoadLayer = (url) =>
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(`layer failed to load: ${url}`));
-    image.src = url;
+    image.src = pixelAssetRevision(url);
   });
