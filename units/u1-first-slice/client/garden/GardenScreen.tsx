@@ -26,7 +26,7 @@
  */
 import { gardenMoodAt } from './garden-atmosphere';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, nearMemoryFountain, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
 import type { Position } from '@contracts/garden-realtime';
 import type { GardenState } from '@contracts/garden-state';
@@ -156,7 +156,7 @@ export function GardenScreen({
   const showWish = () => {
     if (wishTimer.current !== null) clearTimeout(wishTimer.current);
     setWishNotice((n) => n + 1);
-    wishTimer.current = setTimeout(() => setWishNotice(0), 2500);
+    wishTimer.current = setTimeout(() => setWishNotice(0), 3400);
   };
   useEffect(() => () => { if (wishTimer.current !== null) clearTimeout(wishTimer.current); }, []);
   const hasGallery = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos');
@@ -170,7 +170,9 @@ export function GardenScreen({
     : target === 'gallery' ? MEMORY_GALLERY_POINT : target === 'letters' ? MEMORY_LETTERS_POINT : target === 'photo-zone' ? MEMORY_PHOTO_POINT : MEMORY_FOUNTAIN_POINT;
   const destinationLabel = (target: Destination) => target === 'portal' ? ROOM_LABELS[destination]
     : target === 'gallery' ? '추억 앨범' : target === 'letters' ? '축하 우체통' : target === 'photo-zone' ? '포토존' : '소원 분수';
-  const isNear = (target: Destination) => target === 'portal' ? nearRoomPortal(room, mapPosition) : nearMemoryPoint(mapPosition, pointFor(target));
+  const isNear = (target: Destination) => target === 'portal' ? nearRoomPortal(room, mapPosition)
+    : target === 'fountain' ? nearMemoryFountain(mapPosition)
+    : nearMemoryPoint(mapPosition, pointFor(target));
   const cancelJourney = () => { setJourney(null); viewport.current?.stopWalk?.(); };
   const moveDirection = (dx: number, dy: number) => {
     if (!canTravel) return;

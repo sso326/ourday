@@ -28,6 +28,7 @@ import type { AvatarConfig } from '@contracts/guest-identity';
 import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
 import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import { GardenAmbience } from './garden-ambience';
+import { WISH_DURATION_MS, wishFrame } from './wish-celebration';
 import { gardenMoodAt, type GardenMood } from './garden-atmosphere';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage, SHEET_COLUMNS, SHEET_ROWS } from '../avatar/compose';
@@ -292,6 +293,8 @@ class GardenScene {
   private readonly ambience: GardenAmbience | null;
   private readonly breezyFlowers = new Map<Phaser.GameObjects.Image, number>();
   private lastBreeze = -Infinity;
+  private wishEffect: Phaser.GameObjects.Graphics | null = null;
+  private wishTween: Phaser.Tweens.Tween | null = null;
   private breezeEnabled = true;
   private readonly reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -546,15 +549,63 @@ class GardenScene {
     }
   }
 
+  private clearWish(): void {
+    this.wishTween?.remove();
+    this.wishTween = null;
+    this.wishEffect?.destroy();
+    this.wishEffect = null;
+  }
+
   wish(): void {
     if (this.room !== 'memory-walk') return;
-    if (prefersReducedMotion()) { this.options.onWish?.(); return; }
+    this.clearWish();
     const { x, y } = MEMORY_FOUNTAIN_POINT;
-    const heart = this.phaser.add.graphics().setDepth(LAYER_LABEL_DEPTH + 1).setPosition(x, y - 38);
-    heart.fillStyle(0x8a5a61).fillRect(-7, -5, 14, 8).fillRect(-4, 3, 8, 3).fillRect(-2, 6, 4, 2);
-    heart.fillStyle(0xddaFAF).fillRect(-6,-6,5,7).fillRect(1,-6,5,7).fillRect(-5,0,10,3).fillRect(-3,3,6,3);
-    heart.fillStyle(0xffe9d5).fillRect(-5,-5,2,2);
-    this.phaser.tweens.add({ targets: heart, y: y - 87, alpha: 0, duration: 1400, ease: 'Sine.easeOut', onComplete: () => heart.destroy() });
+    // Frame the fountain and the rising hearts together, even on short landscape screens.
+    this.guestCamera?.focus({ x, y: y - 38 });
+    const effect = this.phaser.add.graphics().setDepth(LAYER_LABEL_DEPTH + 1).setPosition(x, y - 38);
+    this.wishEffect = effect;
+    const reduced = prefersReducedMotion();
+    const draw = (progress: number) => {
+      const frame = wishFrame(progress);
+      effect.clear();
+      // Soft rose-gold ripples on the water, with a bright inner reflection.
+      const { width, alpha } = frame.ripple;
+      if (alpha > 0) {
+        effect.lineStyle(2, 0xe9b88a, alpha).strokeEllipse(0, 17, width, width * .28);
+        effect.lineStyle(1, 0xfff2c9, alpha).strokeEllipse(0, 17, width - 8, (width - 8) * .28);
+      }
+      for (const spark of frame.sparks) {
+        const { x, y, size, alpha } = spark;
+        effect.fillStyle(0xf0c995, alpha).fillRect(x - size, y - size * 3, size * 2, size * 6)
+          .fillRect(x - size * 3, y - size, size * 6, size * 2);
+        effect.fillStyle(0xfff9dc, alpha).fillRect(x - size, y - size, size * 2, size * 2);
+      }
+      for (const heart of frame.hearts) {
+        const { x, y, size: u, alpha } = heart;
+        // Stepped pixel edges, warm outline and cream highlight.
+        effect.fillStyle(0xa96775, alpha)
+          .fillRect(x - 4 * u, y - 2 * u, 8 * u, 4 * u)
+          .fillRect(x - 3 * u, y - 3 * u, 2 * u, u)
+          .fillRect(x + u, y - 3 * u, 2 * u, u)
+          .fillRect(x - 3 * u, y + 2 * u, 6 * u, u)
+          .fillRect(x - 2 * u, y + 3 * u, 4 * u, u)
+          .fillRect(x - u, y + 4 * u, 2 * u, u);
+        effect.fillStyle(0xe6a2b3, alpha)
+          .fillRect(x - 3 * u, y - 2 * u, 2 * u, 3 * u)
+          .fillRect(x + u, y - 2 * u, 2 * u, 3 * u)
+          .fillRect(x - 3 * u, y - u, 6 * u, 2 * u)
+          .fillRect(x - 2 * u, y + u, 4 * u, 2 * u)
+          .fillRect(x - u, y + 3 * u, 2 * u, u);
+        effect.fillStyle(0xffe7d0, alpha).fillRect(x - 3 * u, y - 2 * u, u, u);
+      }
+    };
+    // A still celebratory frame for visitors who prefer reduced motion.
+    draw(reduced ? .42 : 0);
+    this.wishTween = this.phaser.tweens.addCounter({
+      from: 0, to: 1, duration: WISH_DURATION_MS,
+      onUpdate: (tween) => { if (!reduced) draw(tween.getValue() ?? 0); },
+      onComplete: () => { this.wishTween = null; this.clearWish(); },
+    });
     this.options.onWish?.();
   }
 
@@ -681,7 +732,7 @@ class GardenScene {
     if (this.room === 'memory-walk') {
       const tapped = (p: Position, halfWidth: number, height: number) =>
         Math.abs(worldX - p.x) <= halfWidth && worldY >= p.y - height - 23 && worldY <= p.y;
-      // Separate the backdrop from the album immediately below it.
+      // The wedding portraits remain a distinct central photo zone.
       const backdrop = tileCenter(this.map.plumTrunk);
       if (this.options.onPhotoZone && Math.abs(worldX - backdrop.x) <= 48 &&
           worldY >= backdrop.y - 100 && worldY <= backdrop.y + TILE_SIZE / 2) {
@@ -943,6 +994,7 @@ class GardenScene {
   }
 
   destroy(): void {
+    this.clearWish();
     for (const host of [...this.hosts]) host.dispose();
     this.interceptor = null;
     this.phaser.game.destroy(true);

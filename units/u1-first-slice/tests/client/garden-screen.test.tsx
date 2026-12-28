@@ -155,7 +155,9 @@ describe('GardenScreen (G4)', () => {
     expect(screen.queryByRole('button', { name: '소원 분수' })).toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: '지도에서 소원 분수 이동' }));
     expect(viewport.calls).toContain(`walk:${MEMORY_FOUNTAIN_POINT.x},${MEMORY_FOUNTAIN_POINT.y}`);
-    act(() => viewport.move(MEMORY_FOUNTAIN_POINT));
+    act(() => viewport.move({ x: MEMORY_FOUNTAIN_POINT.x - 64, y: MEMORY_FOUNTAIN_POINT.y }));
+    expect(screen.queryByText('두 사람의 행복을 응원해요 ♡')).toBeNull();
+    act(() => viewport.move({ x: MEMORY_FOUNTAIN_POINT.x - 32, y: MEMORY_FOUNTAIN_POINT.y }));
     expect(screen.getByText('두 사람의 행복을 응원해요 ♡')).toBeTruthy();
     act(() => viewport.move(roomPortal('memory-walk')));
     const back = await screen.findByRole('button', { name: '웨딩정원으로 돌아가기' });
