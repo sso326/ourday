@@ -66,7 +66,7 @@ export function makeReconnectView(controller: ReconnectController, deps: U2Clien
               style={{
                 position: 'fixed',
                 inset: 0,
-                background: 'rgba(255, 255, 255, 0.45)',
+                background: 'var(--od-disconnect-scrim)',
                 pointerEvents: 'none',
               }}
             />

@@ -76,9 +76,13 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
             />
           </div>
           <div className="od-minimap-legend">
-            <span className="od-minimap-key" /> 내 위치 {onPortal && <><span className="od-minimap-portal-key" /> 출입구</>}{hasGallery && <><span className="od-minimap-gallery-key" /> 앨범</>}{hasLetters && <><span className="od-minimap-gallery-key od-minimap-letter" /> 편지</>}{room === 'memory-walk' && <><span className="od-minimap-gallery-key od-minimap-fountain" /> 분수</>}
+            <span><i className="od-minimap-key" />내 위치</span>
+            {onPortal && <span><i className="od-minimap-portal-key" />출입구</span>}
+            {hasGallery && <span><i className="od-minimap-gallery-key" />앨범</span>}
+            {hasLetters && <span><i className="od-minimap-gallery-key od-minimap-letter" />편지</span>}
+            {room === 'memory-walk' && <span><i className="od-minimap-gallery-key od-minimap-fountain" />분수</span>}
           </div>
-          <p className="od-map-help">가고 싶은 곳을 눌러 이동해요.</p>
+          <p className="od-map-help">목적지를 누르면 이동해요.</p>
           <button className="od-map-manual-toggle" type="button" aria-expanded={manual} onClick={() => setManual(!manual)}>직접 이동하기 {manual ? "−" : "+"}</button>
           {manual && <div className="od-map-directions" role="group" aria-label="캐릭터 이동">
             {[[0,-1,"위로","↑"],[-1,0,"왼쪽으로","←"],[1,0,"오른쪽으로","→"],[0,1,"아래로","↓"]].map(([dx,dy,label,arrow]) => <button key={String(label)} type="button" aria-label={String(label) + " 이동"} disabled={!onDirection} onClick={() => onDirection?.(Number(dx), Number(dy))}>{arrow}</button>)}

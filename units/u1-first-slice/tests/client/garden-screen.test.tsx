@@ -226,6 +226,18 @@ describe('GardenScreen (G4)', () => {
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
+  it('offers a real walk back after reconnecting at the entrance', async () => {
+    const { socket, viewport } = setup();
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => { socket().open(); socket().receive(ready(1)); });
+    const previous = { x: 560, y: 464 };
+    act(() => viewport.move(previous));
+    act(() => socket().receive(ready(2)));
+    await userEvent.click(await screen.findByRole('button', { name: '이전 위치로 이동' }));
+    expect(viewport.calls).toContain('walk:560,464');
+    expect(screen.queryByRole('button', { name: '이전 위치로 이동' })).toBeNull();
+  });
+
   it('a plain drop sets the status chip, not a reload', async () => {
     const { socket, reload, slots } = setup();
     await waitFor(() => expect(socket()).toBeDefined());

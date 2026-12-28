@@ -22,20 +22,37 @@ export function PhotoViewer({
   onNavigate,
 }: PhotoViewerProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
+    return () => { if (opener?.isConnected) opener.focus(); };
   }, []);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!viewport.current?.contains(active) || (active instanceof HTMLButtonElement && active.disabled)) {
+      closeRef.current?.focus();
+    }
+  }, [index]);
   return (
     <div
+      ref={viewport}
       className="u5-viewer"
       role="dialog"
       aria-modal="true"
       aria-label={COPY.photoAlt(photo.nickname)}
       data-testid="photo-viewer"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose();
-        if (event.key === 'ArrowLeft' && index > 0) onNavigate?.(index - 1);
-        if (event.key === 'ArrowRight' && index < total - 1) onNavigate?.(index + 1);
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); }
+        if (event.key === 'Tab') {
+          event.stopPropagation();
+          const buttons = [...(viewport.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])];
+          const first = buttons[0], last = buttons.at(-1);
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        }
+        if (event.key === 'ArrowLeft' && index > 0) { event.preventDefault(); event.stopPropagation(); onNavigate?.(index - 1); }
+        if (event.key === 'ArrowRight' && index < total - 1) { event.preventDefault(); event.stopPropagation(); onNavigate?.(index + 1); }
       }}
     >
       <img className="u5-viewer-image" src={photo.url} alt={COPY.photoAlt(photo.nickname)} />

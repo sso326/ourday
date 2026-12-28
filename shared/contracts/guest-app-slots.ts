@@ -117,6 +117,8 @@ export interface SheetRegistration {
   /** Title for a sheet opened with openSheet; otherwise the opening button's label is used. */
   readonly title?: string;
   readonly component: SheetComponent;
+  /** Optional back destination when closing a detail opened from another sheet. */
+  readonly closeTo?: (params: SheetParams | undefined) => { id: string; params?: SheetParams } | null;
 }
 
 export interface TopButtonRegistration {

@@ -22,6 +22,13 @@ describe('flower browsing', () => {
     expect(screen.queryByText(/준호님의 꽃/)).toBeNull();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '행복' } });
     fireEvent.click(screen.getByRole('button', { name: /민지님의 꽃/ }));
-    expect(onOpen).toHaveBeenCalledWith(first);
+    const context = { query: '행복', onlyMessages: true, scrollTop: 0, flowerId: first.flowerId };
+    expect(onOpen).toHaveBeenCalledWith(first, context);
+    cleanup();
+    render(<FlowerBrowseSheet store={store} onOpen={onOpen} resume={context} />);
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('행복');
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('button', { name: /민지님의 꽃/ })).toBeTruthy();
+    expect(screen.queryByText(/준호님의 꽃/)).toBeNull();
   });
 });

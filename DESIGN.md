@@ -5,6 +5,27 @@ colors:
   ivory: "#F5F0E6"
   paper: "#FFFCF6"
   sage: "#A8B99A"
+  garden-paper: "#F5EFDF"
+  garden-green: "#DFE9D2"
+  garden-edge: "#6E795A"
+  garden-ink: "#344D36"
+  rose-paper: "#F4DFDB"
+  rose-edge: "#A27677"
+  rose-ink: "#654950"
+  envelope: "#F8ECDD"
+  wood: "#795E44"
+  map-gate: "#C7A06E"
+  map-album: "#B97B90"
+  map-letter: "#D39A9D"
+  map-water: "#8EB8BE"
+  pixel-sign-paper: "#FFF3D5"
+  pixel-own-paper: "#FFF5DD"
+  pixel-guest-ink: "#324B36"
+  pixel-flower-ink: "#69494C"
+  pixel-sign-fill: "#705440"
+  pixel-own-fill: "#405B43"
+  pixel-guest-fill: "#DDE8CC"
+  pixel-bubble-fill: "#F9E6DD"
   forest: "#526B50"
   rose: "#DDAFAF"
   butter: "#E8D49B"
@@ -135,6 +156,24 @@ The garden ground is Sage, a middle value. No text token reads on it: `ink` 3.82
 - **HUD dock:** game controls live on a `paper` surface separated from the world, so the primary action keeps its normal `forest` fill (5.73:1 against Paper). A control that must float on the garden uses `forest-deep` fill with a 2px `paper` edge (3.95:1 against Sage).
 - **Focus over the garden:** the same `focus` ring; it measures 3.95:1 against Sage.
 - **Rose and butter in the garden are decoration.** Rose against Sage is 1.07:1 and nearly vanishes for deuteranopia (ΔE 6.2); butter is 1.42:1. Rose and butter pixel sprites always carry their dark outline (`#8A5A61`, `#8F7038` in the pixel ramp), and anything a guest must find, such as their own flower or a selected object, is marked by shape (a marker, plate or outline), not by hue.
+
+### Garden stationery roles (implemented 2026-12-28)
+
+The implemented wood / sage / rose plates extend the original paper/ink rule without changing the Pixel Garden + Editorial Wedding identity. UI tokens live in `units/u1-first-slice/client/styles.css`; Phaser's numeric palette is grouped as `GARDEN_PLATES` in `garden-scene.ts`. Tile/sprite ramps are original art colors, not controls.
+
+| Role | Surface / text | Edge and cue |
+|---|---|---|
+| Map / recorded information | garden-paper / forest-deep | garden-edge; explicit names and map symbols |
+| Garden destination | garden-green / garden-ink | garden-edge; touch buttons, 44px minimum |
+| Temporary greeting panel | envelope / ink | rose-edge; distinguishes ephemera from saved flowers |
+| Wish / flower note | rose-paper / rose-ink | rose-edge; text label and iconic art |
+| Pixel wayfinding signs | #705440 / #FFF3D5 | wood outline #4E423B, trim #C9A57E |
+| Own nickname | #405B43 / #FFF5DD | #2D4232 outline, #ADC29A trim |
+| Other nickname | #DDE8CC / #324B36 | #657D5D outline, #F4EDD2 trim |
+| Pixel flower note | #F4DFDB / #69494C | #A27677 outline, #FFEDDB trim |
+| Pixel transient bubble | #F9E6DD / #654950 | #956A6E outline and speech tail |
+
+Editorial dialogs on desktop are centered with 584px maximum width; on mobile they remain bottom sheets and use safe-area padding. Map destination controls and greeting controls have 44px touch targets. Use the same warm paper, clear forest text, and role-specific border on new widgets. The actual on-garden font remains the readable system Korean sans fallback until a licensed, optimized self-hosted font is prepared. Transparent scrims and pixel art highlights/shadows are intentional compositing colors.
 
 ### Color is never the only cue (Proposed 2026-12-07)
 

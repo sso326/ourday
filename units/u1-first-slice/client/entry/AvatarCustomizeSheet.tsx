@@ -3,7 +3,7 @@
  * a one-line text summary, "처음 모습으로" back to the chosen preset.
  * Only options the catalog approved are offered (FR13.1).
  */
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { AvatarSlot } from '@contracts/guest-identity';
 import type { AvatarAvailability } from '../../domain/avatar-catalog';
 import { avatarLayers, optionLabel } from '../../domain/avatar-options';
@@ -48,10 +48,14 @@ export interface AvatarCustomizeSheetProps {
   readonly onChange: (slot: AvatarSlot, value: string) => void;
   readonly onReset: () => void;
   readonly onClose: () => void;
+  readonly onApply: () => void;
 }
 
 export function AvatarChoices({ availability, parts, onChange }: Pick<AvatarCustomizeSheetProps, 'availability' | 'parts' | 'onChange'>) {
   const [tab, setTab] = useState<Tab>('skin');
+  const id = useId();
+  const tabs = Object.keys(TAB_SLOTS) as Tab[];
+  const tablist = useRef<HTMLDivElement>(null);
   const approved = new Set(availability.approvedAssetIds);
   return (
     <>
@@ -59,13 +63,23 @@ export function AvatarChoices({ availability, parts, onChange }: Pick<AvatarCust
         <div className="od-look-current-avatar"><ChoiceAvatar parts={parts} approved={approved} /></div>
         <div><strong>내 모습</strong><p className="od-look-summary" aria-live="polite" data-testid="look-summary">{lookSummary(parts)}</p></div>
       </div>
-      <div role="tablist" className="od-tabs" aria-label={COPY.customizeTitle}>
-        {(Object.keys(TAB_SLOTS) as Tab[]).map((t) => (
+      <div ref={tablist} role="tablist" className="od-tabs" aria-label={COPY.customizeTitle} onKeyDown={event => {
+        const delta = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        if (!delta && event.key !== 'Home' && event.key !== 'End') return;
+        event.preventDefault();
+        const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(tab) + delta + tabs.length) % tabs.length;
+        const next = tabs[nextIndex];
+        if (next) { setTab(next); tablist.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus(); }
+      }}>
+        {tabs.map((t) => (
           <button
             key={t}
             type="button"
             role="tab"
             aria-selected={tab === t}
+            id={id + "-tab-" + t}
+            aria-controls={id + "-panel"}
+            tabIndex={tab === t ? 0 : -1}
             className="od-tab"
             data-testid={`customize-tab-${t}`}
             onClick={() => setTab(t)}
@@ -75,6 +89,7 @@ export function AvatarChoices({ availability, parts, onChange }: Pick<AvatarCust
         ))}
       </div>
 
+      <div role="tabpanel" id={id + "-panel"} aria-labelledby={id + "-tab-" + tab}>
       {TAB_SLOTS[tab].map((slot) => (
         <fieldset key={slot} className="od-option-group" data-testid={`option-group-${slot}`}>
           <legend>{COPY.slotLabels[slot]}</legend>
@@ -96,19 +111,20 @@ export function AvatarChoices({ availability, parts, onChange }: Pick<AvatarCust
           ))}
         </fieldset>
       ))}
-
+      </div>
     </>
   );
 }
 
-export function AvatarCustomizeSheet({ availability, parts, onChange, onReset, onClose }: AvatarCustomizeSheetProps) {
+export function AvatarCustomizeSheet({ availability, parts, onChange, onReset, onClose, onApply }: AvatarCustomizeSheetProps) {
   return (
     <Sheet title={COPY.customizeTitle} onClose={onClose} testId="customize-sheet"
       headerAction={<button type="button" className="od-link-button" data-testid="reset-look" onClick={onReset}>{COPY.resetLook}</button>}>
       <AvatarChoices availability={availability} parts={parts} onChange={onChange} />
-      <button type="button" className="od-primary-button" data-testid="use-look" onClick={onClose}>
-        {COPY.useLook}
-      </button>
+      <div className="od-avatar-edit-actions">
+        <button type="button" className="od-secondary-button" onClick={onClose}>취소</button>
+        <button type="button" className="od-primary-button" data-testid="use-look" onClick={onApply}>{COPY.useLook}</button>
+      </div>
     </Sheet>
   );
 }

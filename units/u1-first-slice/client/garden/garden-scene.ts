@@ -68,6 +68,15 @@ import type { GardenViewport, GardenViewportOptions, TapInterceptor } from './vi
 const WALK_PX_PER_SECOND = 112;
 const REMOTE_PX_PER_SECOND = 128;
 const SNAP_DISTANCE = 96;
+/** Pixel scene sign roles correspond to the palette documented in DESIGN.md. */
+const GARDEN_PLATES = {
+  sign: { fill: 0x705440, line: 0x4e423b, trim: 0xc9a57e, ink: '#fff3d5' },
+  own: { fill: 0x405b43, line: 0x2d4232, trim: 0xadc29a, ink: '#fff5dd' },
+  guest: { fill: 0xdde8cc, line: 0x657d5d, trim: 0xf4edd2, ink: '#324b36' },
+  flower: { fill: 0xf4dfdb, line: 0xa27677, trim: 0xffeddb, ink: '#69494c' },
+  bubble: { fill: 0xf9e6dd, line: 0x956a6e, ink: '#654950' },
+} as const;
+
 const NAME_FONT =
   '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
 
@@ -406,12 +415,7 @@ class GardenScene {
   /** Dynamic pixel-style framed labels: wood signs, sage name badges and rose flower tags. */
   private plate(x: number, y: number, text: string, kind: 'sign' | 'own' | 'guest' | 'flower'): Phaser.GameObjects.Container {
     const sign = kind === 'sign';
-    const theme = {
-      sign: { fill: 0x705440, line: 0x4e423b, trim: 0xc9a57e, ink: '#fff3d5' },
-      own: { fill: 0x405b43, line: 0x2d4232, trim: 0xadc29a, ink: '#fff5dd' },
-      guest: { fill: 0xdde8cc, line: 0x657d5d, trim: 0xf4edd2, ink: '#324b36' },
-      flower: { fill: 0xf4dfdb, line: 0xa27677, trim: 0xffeddb, ink: '#69494c' },
-    }[kind];
+    const theme = GARDEN_PLATES[kind];
     const label = this.phaser.add.text(0, -3, text, {
       fontFamily: NAME_FONT, fontSize: sign ? '10px' : '8px',
       fontStyle: sign ? 'bold' : 'normal', color: theme.ink, resolution: this.textResolution(),
@@ -489,7 +493,7 @@ class GardenScene {
       : this.phaser.add.text(0, -8, text, {
         fontFamily: NAME_FONT,
         fontSize: '10px',
-        color: '#654950',
+        color: GARDEN_PLATES.bubble.ink,
         align: 'center',
         wordWrap: { width: 104, useAdvancedWrap: true },
         resolution: this.textResolution(),
@@ -500,8 +504,8 @@ class GardenScene {
     const frame = this.phaser.add.graphics();
     frame.fillStyle(0x3e5440, 0.18);
     frame.fillRoundedRect(-width / 2 + 1, -height - 2, width, height, 5);
-    frame.fillStyle(0xf9e6dd, 1);
-    frame.lineStyle(1, 0x956a6e, 1);
+    frame.fillStyle(GARDEN_PLATES.bubble.fill, 1);
+    frame.lineStyle(1, GARDEN_PLATES.bubble.line, 1);
     frame.fillRoundedRect(-width / 2, -height - 4, width, height, 5);
     frame.strokeRoundedRect(-width / 2, -height - 4, width, height, 5);
     frame.fillTriangle(-4, -5, 4, -5, 0, 1);

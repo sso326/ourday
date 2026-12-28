@@ -57,6 +57,16 @@ describe('내 정보 (G14)', () => {
     expect(screen.queryByTestId('my-info-copied')).toBeNull();
   });
 
+  it('explains how to select the visible code when copying is blocked', async () => {
+    const deps = makeDeps({ api: fakeRecoveryApi({ current: vi.fn(async () => ({ ok: true as const, credentialId: 'cred-1' })) }) });
+    saveStoredCode(deps.localStorage, stored());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => { throw Error('blocked'); }) }, configurable: true });
+    render(<MyInfoContent deps={deps} guest={MINJI} gardenState={GARDEN_STATE} />);
+    fireEvent.click(await screen.findByTestId('my-info-copy'));
+    expect((await screen.findByTestId('my-info-copy-failed')).textContent).toContain('직접 복사');
+    expect(screen.queryByTestId('my-info-copied')).toBeNull();
+  });
+
   it('missing: nothing on this device and no live code -> "새 코드 받기" issues at once', async () => {
     const deps = makeDeps();
     render(<MyInfoContent deps={deps} guest={MINJI} gardenState={GARDEN_STATE} />);

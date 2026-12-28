@@ -18,6 +18,7 @@ export interface FlowerCardProps extends SheetProps {
   /** INT-002 tail picture URL, or undefined when not approved. */
   readonly tailUrl: string | undefined;
   readonly openEdit: () => void;
+  readonly returnLabel?: string;
 }
 
 export function FlowerCard(props: FlowerCardProps) {
@@ -78,7 +79,7 @@ export function FlowerCard(props: FlowerCardProps) {
           data-testid="flower-card-close"
           onClick={close}
         >
-          {COPY.close}
+          {props.returnLabel ?? COPY.close}
         </button>
       </div>
     </article>

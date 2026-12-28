@@ -30,6 +30,7 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
   const uploadsOpen = gardenState.photoUploadsOpen && !readOnly;
   const [adding, setAdding] = useState(!albumView);
   const panelRef = useRef<HTMLDivElement>(null);
+  const photoOpener = useRef<HTMLButtonElement | null>(null);
   const uploadActive = state.panel.kind === 'uploading' || state.panel.kind === 'preview' || state.panel.kind === 'failed';
   const showUpload = !readOnly && (!albumView || adding || uploadActive);
 
@@ -48,6 +49,7 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
 
   return (
     <div className="u5-sheet" data-testid="photo-sheet">
+      <div className="u5-sheet-content" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
       {!albumView && showUpload && (
         <div ref={panelRef}>
           <UploadPanel state={state.panel} preview={state.preview} icons={icons}
@@ -81,7 +83,7 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
           <p>{COPY.emptyCollection}</p>
         </div>
       ) : (
-        <PhotoGrid photos={state.photos} onOpen={(id) => store.view(id)} />
+        <PhotoGrid photos={state.photos} onOpen={(id, opener) => { photoOpener.current = opener; store.view(id); }} />
       )}
       {state.myPendingCount > 0 ? (
         <p className="u5-pending" data-testid="photos-pending">
@@ -107,10 +109,11 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
         </div>
       )}
       {albumView && !readOnly && !gardenState.photoUploadsOpen && !showUpload && <p className="u5-muted">{COPY.uploadsClosed}</p>}
+      </div>
       {viewing ? (
         <PhotoViewer
           photo={viewing}
-          onClose={() => store.view(null)}
+          onClose={() => { store.view(null); requestAnimationFrame(() => { if (photoOpener.current?.isConnected) photoOpener.current.focus(); }); }}
           index={state.photos.findIndex((p) => p.photoId === viewing.photoId)}
           total={state.photos.length}
           onNavigate={(index) => {

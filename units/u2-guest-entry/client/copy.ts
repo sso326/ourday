@@ -5,7 +5,7 @@
  */
 export const COPY = {
   // G5 / top button
-  invitationButton: '청첩장 보기',
+  invitationButton: '예식 정보',
   weddingInfoTitle: '예식 정보',
   openInvitation: '청첩장 열기',
   // Privacy notice (G1, G5, G14)
@@ -17,7 +17,7 @@ export const COPY = {
   privacyContact: (contact: string) => `삭제 요청: ${contact}`,
   // G2
   returningTitle: (nickname: string) => `다시 오셨네요, ${nickname}님`,
-  gardenName: '두 사람의 정원',
+  gardenName: '웨딩정원',
   enterGarden: '정원으로 들어가기',
   // G3
   recoveryOpen: '복구 코드로 입장하기',
