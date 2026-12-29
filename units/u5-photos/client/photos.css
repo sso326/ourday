@@ -245,7 +245,9 @@
 
 /* Album pages: image first, names on the same warm paper as the wedding stationery. */
 .u5-album-heading { padding-bottom: 8px; border-bottom: 1px solid var(--od-line); }
-.u5-album-add { background: var(--od-forest-deep); color: var(--od-paper); border-color: var(--od-forest-deep); }
+/* The shared sheet styles secondary buttons with paper; this is the album's primary action. */
+.u5-album-heading .od-secondary-button.u5-album-add { background: var(--od-forest-deep); color: var(--od-paper); border-color: var(--od-forest-deep); }
+.u5-album-heading .od-secondary-button.u5-album-add:hover { background: var(--od-forest); }
 .u5-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .u5-grid-cell { aspect-ratio: auto; min-width: 0; }
 .u5-grid-button { height: auto; background: var(--od-garden-paper); border: 1px solid var(--od-line); border-radius: 5px; padding: 6px; text-align: left; }
