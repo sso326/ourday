@@ -87,6 +87,8 @@ export interface ActionDockButtonRegistration {
    * dock draws the label only, with the same touch target (U5 BR7.1, [Q4] C).
    */
   readonly icon?: AssetId;
+  /** For approved folder assets, the exact listed icon filename. */
+  readonly iconFile?: string;
   /** Show only this frame of the icon sheet instead of the whole picture. Needs `icon`. */
   readonly iconFrame?: IconFrame;
   readonly opensSheet: string;

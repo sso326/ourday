@@ -775,13 +775,15 @@
         "bubble",
         "nine-slice"
       ],
-      "notes": "Draft for garden guest reactions. Transparent. Review and approve before integration.",
-      "status": "draft",
+      "notes": "Original pixel speech frame and tail; used for the avatar nameplate reaction trigger.",
+      "status": "approved",
       "format": "png",
       "source": "AI-generated",
       "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
-      "usage": []
+      "usage": [
+        "guest-ui"
+      ]
     },
     {
       "id": "INT-006",
@@ -832,13 +834,15 @@
         "icon",
         "garden"
       ],
-      "notes": "Draft for garden and memory; always pair with a Korean action label.",
-      "status": "draft",
+      "notes": "Original pixel action art for photo capture, album and flower browsing; paired with action labels.",
+      "status": "approved",
       "format": "png",
       "source": "AI-generated",
       "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
-      "usage": []
+      "usage": [
+        "guest-ui"
+      ]
     },
     {
       "id": "UI-004",
@@ -876,13 +880,16 @@
         "album",
         "cover"
       ],
-      "notes": "Draft for Memory Garden. Original composition using existing approved garden and festival sprites; no human subjects or claim of being a real wedding photograph.",
-      "status": "draft",
+      "notes": "Illustrated guest album cover; original pixel garden scene, not a guest or wedding photograph.",
+      "status": "approved",
       "format": "png",
       "source": "AI-generated",
       "creator": "ChatGPT / Impeccable, code-authored original pixel graphics using existing OUR DAY palette and approved sprites in scripts/assets/generate-engagement-kit.mjs",
       "license": "Project-original work for OUR DAY; reuse outside OUR DAY not authorized.",
-      "usage": []
+      "usage": [
+        "guest-ui",
+        "memory"
+      ]
     },
     {
       "id": "INT-007",

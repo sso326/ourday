@@ -187,7 +187,7 @@ describe('GardenScreen (G4)', () => {
     expect(viewport.arrival()).toEqual(roomPortal('garden'));
   });
 
-  it('opens a local souvenir only at the memory-walk photo zone, without opening the album', async () => {
+  it('leaves the couple visible on arrival and opens a local souvenir only after an explicit camera action', async () => {
     const { socket, slots, viewport } = setup(false, true);
     await waitFor(() => expect(socket()).toBeDefined());
     act(() => { socket().open(); socket().receive(ready(1)); });
@@ -202,11 +202,18 @@ describe('GardenScreen (G4)', () => {
     await waitFor(() => expect((photo as HTMLButtonElement).disabled).toBe(false));
     await userEvent.click(photo);
     expect(viewport.calls).toContain(`walk:${MEMORY_PHOTO_POINT.x},${MEMORY_PHOTO_POINT.y}`);
+    expect(screen.queryByRole('button', { name: '기념사진 찍기' })).toBeNull();
     act(() => viewport.move(MEMORY_PHOTO_POINT));
+    const take = await screen.findByRole('button', { name: '기념사진 찍기' });
+    expect(screen.queryByTestId('souvenir-sheet')).toBeNull();
+    await userEvent.click(take);
     expect(await screen.findByTestId('souvenir-sheet')).toBeTruthy();
     expect(slots.getSnapshot().openSheet).toBeNull();
     await userEvent.click(screen.getByTestId('souvenir-sheet-close'));
     expect(screen.queryByTestId('souvenir-sheet')).toBeNull();
+    expect(screen.getByRole('button', { name: '기념사진 찍기' })).toBeTruthy();
+    act(() => viewport.move(roomPortal('memory-walk')));
+    expect(screen.queryByRole('button', { name: '기념사진 찍기' })).toBeNull();
   });
 
   it('redraws others from sessionReady (without me) and drops older moves (BR5.8)', async () => {

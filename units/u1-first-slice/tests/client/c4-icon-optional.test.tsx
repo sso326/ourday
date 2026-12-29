@@ -15,13 +15,14 @@ import { bootWith, GARDEN_STATE } from './fixtures';
 
 vi.mock('../../client/boot', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../client/boot')>();
-  return { ...actual, assetUrl: vi.fn(actual.assetUrl) };
+  return { ...actual, approvedAssetUrl: vi.fn(actual.approvedAssetUrl) };
 });
 
 afterEach(cleanup);
-afterEach(() => vi.mocked(boot.assetUrl).mockClear());
+afterEach(() => vi.mocked(boot.approvedAssetUrl).mockClear());
 
 const FLOWERS = { id: 'INT-001', path: 'assets/pixel/interactions/flowers/guest-flowers.png' };
+const ACTIONS = { id: 'UI-003', path: 'assets/actions/', files: ['icon-flower-browse.png'] };
 const ARCH = { id: 'GAR-007', path: 'assets/pixel/garden/landmarks/wedding-arch.png' };
 
 const PHOTOS_BUTTON: ActionDockButtonRegistration = {
@@ -36,7 +37,7 @@ function renderShell(slots: SlotRegistry) {
   render(
     <GuestAppShell
       slots={slots}
-      boot={bootWith({ assets: [FLOWERS, ARCH] })}
+      boot={bootWith({ assets: [FLOWERS, ARCH, ACTIONS] })}
       gardenState={GARDEN_STATE}
     >
       <div data-testid="normal-garden">정원</div>
@@ -60,7 +61,7 @@ describe('GuestAppShell dock button without an icon', () => {
     expect(button.textContent).toBe('사진');
     expect(button.querySelector('img')).toBeNull();
     expect(button.querySelector('[data-testid="dock-icon-frame"]')).toBeNull();
-    expect(boot.assetUrl).not.toHaveBeenCalled();
+    expect(boot.approvedAssetUrl).not.toHaveBeenCalled();
   });
 
   it('opens its sheet when pressed, titled with its label', async () => {
@@ -100,10 +101,19 @@ describe('GuestAppShell dock button without an icon', () => {
     expect(screen.getByTestId('dock-button-photos').querySelector('img')).toBeNull();
     expect(
       vi
-        .mocked(boot.assetUrl)
+        .mocked(boot.approvedAssetUrl)
         .mock.calls.map((call) => call[1])
         .sort(),
     ).toEqual(['GAR-007', 'INT-001']);
+  });
+
+  it('renders only a listed file from an approved folder icon', () => {
+    const slots = createSlotRegistry();
+    slots.registerActionDockButton({ ...PHOTOS_BUTTON, id: 'listed', icon: 'UI-003', iconFile: 'icon-flower-browse.png' });
+    slots.registerActionDockButton({ ...PHOTOS_BUTTON, id: 'unlisted', icon: 'UI-003', iconFile: '../private.png' });
+    renderShell(slots);
+    expect(screen.getByTestId('dock-button-listed').querySelector('img')?.getAttribute('src')).toBe('/assets/actions/icon-flower-browse.png');
+    expect(screen.getByTestId('dock-button-unlisted').querySelector('img')).toBeNull();
   });
 
   it('lets its piece rename and disable a label-only button', () => {

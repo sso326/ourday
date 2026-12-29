@@ -486,3 +486,10 @@ The dates and shares are placeholders until the garden's opening date and the ex
 - Keep play at 2 CSS px per art pixel in portrait **and** landscape. Rotation reveals a wider window, not smaller guests or text. Use a bounded native-density backing canvas and synchronize parent-size changes; preserve world position and pointer mapping. The optional whole-garden overview and venue camera remain unchanged.
 - The five map symbols use `UI-005` transparent 16×16 native miniatures (gate, album, mailbox, fountain, camera); never downsample a complex scene prop for map navigation. Use Korean labels and 44px controls. On short landscape viewports the minimap starts in a compact map-only state; its location marker and return/portal action stay visible, while destination details expand on demand.
 - Keep the four approved ornament silhouettes, footprint and color character, but use hard transparency edges and a small non-dithered export palette. Memory-walk props share warm wood/gold, stone/ivory and sage/rose details without replacing map geometry.
+
+### 2026-12-29 — 포토존과 추억 앨범 세부 개선
+
+- 포토존 이동 완료는 자동 팝업을 열지 않는다. 신랑·신부의 인사 모션을 정원 안에서 보고, 근처에 있을 때만 카메라 아이콘과 함께 표시되는 **기념사진 찍기** 버튼으로 촬영한다.
+- 미니맵의 작은 지도용 아이콘과 행동용 픽셀 아이콘은 크기·역할을 구분한다. 꽃 구경과 앨범·사진 행동에는 UI-003의 원본을 사용한다.
+- INT-005의 프레임·꼬리를 내 이름표 말풍선 버튼에 사용한다. 말풍선의 터치 영역은 44px 이상을 유지한다.
+- 추억 앨범 표지(MEM-003)는 실제 하객 사진과 분리된 작은 일러스트로 표시한다. 모바일에서도 사진 추가와 하객 사진 수가 먼저 읽히며, 가로 저높이 화면에서는 표지 크기를 줄인다.

@@ -16,7 +16,7 @@ import type {
   IconFrame,
 } from '@contracts/guest-app-slots';
 import type { Boot } from '../boot';
-import { assetUrl } from '../boot';
+import { approvedAssetUrl } from '../boot';
 import { COPY } from '../copy';
 import { PieceBoundary, reportPieceError } from './PieceBoundary';
 import { Sheet } from './Sheet';
@@ -88,7 +88,7 @@ export function GuestAppShell({ slots, boot, gardenState, children }: GuestAppSh
               button={b}
               label={dockLabel(b, snapshot.dockButtonUpdates[b.id], gardenState)}
               change={snapshot.dockButtonUpdates[b.id]}
-              icon={b.icon === undefined ? undefined : assetUrl(boot, b.icon)}
+              icon={b.icon === undefined ? undefined : approvedAssetUrl(boot.assets, b.icon, b.iconFile)}
               onOpen={() => slots.openSheet(b.opensSheet)}
             />
           ))}

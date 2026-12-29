@@ -15,12 +15,16 @@ export function BubbleComposer({
   onOpen,
   send,
   reactionUrl,
+  frameUrl,
+  tailUrl,
 }: {
   anchor: AvatarAnchor | null;
   connected: boolean;
   onOpen?: () => void;
   send: (text: string) => void;
   reactionUrl?: (file: string) => string | undefined;
+  frameUrl?: string | undefined;
+  tailUrl?: string | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -56,7 +60,13 @@ export function BubbleComposer({
           if (!open) onOpen?.();
           setOpen((value) => !value);
         }}
-      ><span className="od-avatar-bubble-icon" aria-hidden="true">···</span></button>}
+      ><span className={`od-avatar-bubble-icon${frameUrl && tailUrl ? ' od-avatar-pixel-bubble' : ''}`} aria-hidden="true">
+          {frameUrl && tailUrl && <>
+            <img className="od-avatar-bubble-frame" src={frameUrl} alt="" />
+            <img className="od-avatar-bubble-tail" src={tailUrl} alt="" />
+          </>}
+          <span className="od-avatar-bubble-dots">···</span>
+        </span></button>}
       {open && connected && (
         <section className="od-bubble-panel" aria-label="말풍선 보내기">
           <div className="od-bubble-heading">

@@ -20,9 +20,11 @@ export interface PhotoSheetProps extends SheetProps {
   readonly store: PhotoSheetStore;
   readonly icons: StatusIcons;
   readonly emptyArt?: string;
+  readonly coverArt?: string;
+  readonly cameraIcon?: string;
 }
 
-export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: PhotoSheetProps) {
+export function PhotoSheet({ store, icons, gardenState, params, emptyArt, coverArt, cameraIcon }: PhotoSheetProps) {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const collectionOnly = params?.collectionOnly === true;
   // The upload entry belongs to the album in the memory walk only.
@@ -50,10 +52,13 @@ export function PhotoSheet({ store, icons, gardenState, params, emptyArt }: Phot
   return (
     <div className="u5-sheet" data-testid="photo-sheet">
       <div className="u5-sheet-content" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
-      <header className="u5-album-heading">
-        <h3>하객 사진</h3>
-        {state.loadState === 'ready' && <span>{state.photos.length}장</span>}
-        {uploadsOpen && !showUpload && <button type="button" className="od-secondary-button u5-album-add" data-testid="album-add" onClick={() => { setAdding(true); requestAnimationFrame(() => panelRef.current?.querySelector<HTMLInputElement>('input[type=checkbox]')?.focus({ preventScroll: true })); }}>사진 추가</button>}
+      <header className={`u5-album-heading${coverArt ? ' u5-album-heading-covered' : ''}`}>
+        {coverArt && <img className="u5-album-cover od-pixel" src={coverArt} width={112} height={84} alt="" />}
+        <div className="u5-album-summary">
+          <h3>하객 사진</h3>
+          {state.loadState === 'ready' && <span>{state.photos.length}장</span>}
+        </div>
+        {uploadsOpen && !showUpload && <button type="button" className="od-secondary-button u5-album-add" data-testid="album-add" onClick={() => { setAdding(true); requestAnimationFrame(() => panelRef.current?.querySelector<HTMLInputElement>('input[type=checkbox]')?.focus({ preventScroll: true })); }}>{cameraIcon && <img src={cameraIcon} width={24} height={24} alt="" className="od-pixel" />}사진 추가</button>}
       </header>
       {showUpload && (
         <div ref={panelRef}>

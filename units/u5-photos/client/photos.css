@@ -253,3 +253,33 @@
 .u5-grid-byline { display: block; margin: 5px 2px 2px; font-size: 13px; color: var(--od-forest-deep); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .u5-empty { padding: 24px 12px; background: var(--od-garden-paper); border: 1px solid var(--od-line); border-radius: var(--od-radius-card); gap: 12px; }
 @media (min-width: 600px) { .u5-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* A small illustrated album cover, never counted as a guest photograph. */
+.u5-album-heading { justify-content: flex-start; gap: 12px; }
+.u5-album-heading-covered {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.u5-album-cover {
+  display: block;
+  width: clamp(76px, 23vw, 112px);
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--od-garden-edge);
+  border-radius: 4px;
+  padding: 3px;
+  background: var(--od-paper);
+  object-fit: contain;
+}
+.u5-album-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.u5-album-heading-covered .u5-album-summary { flex-direction: column; gap: 2px; }
+.u5-album-add { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; white-space: nowrap; }
+.u5-album-add img { flex: none; }
+@media (max-width: 359px) {
+  .u5-album-heading-covered { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+  .u5-album-heading-covered .u5-album-add { grid-column: 1 / -1; width: 100%; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .u5-album-cover { width: 76px; }
+}
