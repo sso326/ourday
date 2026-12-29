@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GARDEN_MAP, isWalkable, reachableTiles, tileOf } from './garden-map';
-import { GARDEN_ROOMS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, nearMemoryFountain, MEMORY_WALK_MAP, nearRoomPortal, roomMap, roomPortal } from './garden-rooms';
+import { GARDEN_ROOMS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, GARDEN_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, nearGardenFountain, MEMORY_WALK_MAP, nearRoomPortal, roomMap, roomPortal } from './garden-rooms';
 
 import { TILE_SIZE } from './garden-realtime';
 
@@ -18,10 +18,10 @@ describe('connected spaces', () => {
       expect(nearRoomPortal(room, roomPortal(room))).toBe(true);
       expect(nearRoomPortal(room, { x: 10, y: 10 })).toBe(false);
     }
-    for (const point of [MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT]) expect(isWalkable(MEMORY_WALK_MAP, tileOf(point))).toBe(true);
+    for (const point of [MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT]) expect(isWalkable(MEMORY_WALK_MAP, tileOf(point))).toBe(true);
   });
-  it('spaces the three destinations and central photo zone along the reachable loop', () => {
-    const points = [MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT];
+  it('spaces the two destinations and central photo zone along the reachable loop', () => {
+    const points = [MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_PHOTO_POINT];
     const reachable = reachableTiles(MEMORY_WALK_MAP, MEMORY_WALK_MAP.entryTile);
     for (const [i, point] of points.entries()) {
       const tile = tileOf(point);
@@ -34,8 +34,14 @@ describe('connected spaces', () => {
   });
 
   it('arrives one tile from the fountain, so its celebration stays near the camera', () => {
-    expect(nearMemoryFountain(MEMORY_FOUNTAIN_POINT)).toBe(true);
-    expect(nearMemoryFountain({ x: MEMORY_FOUNTAIN_POINT.x - TILE_SIZE, y: MEMORY_FOUNTAIN_POINT.y })).toBe(true);
-    expect(nearMemoryFountain({ x: MEMORY_FOUNTAIN_POINT.x - TILE_SIZE * 2, y: MEMORY_FOUNTAIN_POINT.y })).toBe(false);
+    const fountain = tileOf(GARDEN_FOUNTAIN_POINT);
+    expect(isWalkable(GARDEN_MAP, fountain)).toBe(true);
+    // The 80x60 prop sits across the three path rows; no flower plot is reallocated.
+    for (let dy = -2; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++)
+      expect(GARDEN_MAP.rows[fountain.y + dy]?.[fountain.x + dx]).toBe('=');
+    expect(reachableTiles(GARDEN_MAP, GARDEN_MAP.entryTile).has(`${fountain.x},${fountain.y}`)).toBe(true);
+    expect(nearGardenFountain(GARDEN_FOUNTAIN_POINT)).toBe(true);
+    expect(nearGardenFountain({ x: GARDEN_FOUNTAIN_POINT.x - TILE_SIZE, y: GARDEN_FOUNTAIN_POINT.y })).toBe(true);
+    expect(nearGardenFountain({ x: GARDEN_FOUNTAIN_POINT.x - TILE_SIZE * 2, y: GARDEN_FOUNTAIN_POINT.y })).toBe(false);
   });
 });

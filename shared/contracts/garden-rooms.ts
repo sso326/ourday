@@ -46,10 +46,11 @@ export function nearRoomPortal(room: GardenRoom, position: Position): boolean {
   const portal = roomPortal(room);
   return Math.hypot(position.x - portal.x, position.y - portal.y) <= TILE_SIZE * 2;
 }
-/** Independent destinations around the walkable loop: northwest, southwest, east. */
+/** Independent destinations around the walkable memory loop. */
 export const MEMORY_GALLERY_POINT = tileCenter({ x: 10, y: 5 });
 export const MEMORY_LETTERS_POINT = tileCenter({ x: 8, y: 12 });
-export const MEMORY_FOUNTAIN_POINT = tileCenter({ x: 27, y: 8 });
+/** On the garden's existing west path; all three fountain rows remain paths. */
+export const GARDEN_FOUNTAIN_POINT = tileCenter({ x: 7, y: 10 });
 /** Walkable pose spot directly below the backdrop (the M footprint stays blocked). */
 export const MEMORY_PHOTO_POINT = tileCenter({ x: 19, y: 9 });
 export function nearMemoryPoint(position: Position, point: Position): boolean {
@@ -60,6 +61,6 @@ export function nearMemoryGallery(position: Position): boolean {
 }
 
 /** Arrive close enough that the full wish celebration is visible around the fountain. */
-export function nearMemoryFountain(position: Position): boolean {
-  return Math.hypot(position.x - MEMORY_FOUNTAIN_POINT.x, position.y - MEMORY_FOUNTAIN_POINT.y) <= TILE_SIZE;
+export function nearGardenFountain(position: Position): boolean {
+  return Math.hypot(position.x - GARDEN_FOUNTAIN_POINT.x, position.y - GARDEN_FOUNTAIN_POINT.y) <= TILE_SIZE;
 }

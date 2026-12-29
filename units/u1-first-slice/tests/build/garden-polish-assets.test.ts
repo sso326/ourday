@@ -65,3 +65,27 @@ describe('photo-zone greeting sheets', () => {
     }
   });
 });
+
+describe('couple dance and camera-only poses', () => {
+  it('ships ten distinct, crisp composed dance frames with a joined hand', async () => {
+    const dance = path('assets/pixel/characters/couple/dance/couple-dance.png');
+    const meta = await sharp(dance).metadata();
+    expect([meta.width, meta.height]).toEqual([960,56]);
+    const frames = await Promise.all(Array.from({length:10},(_,i)=>sharp(dance)
+      .extract({left:96*i,top:0,width:96,height:56}).ensureAlpha().raw().toBuffer()));
+    expect(new Set(frames.map(f=>f.toString('base64'))).size).toBe(10);
+    for (const f of frames) expect(f.every((v,i)=>i%4!==3 || v===0 || v===255)).toBe(true);
+    // Joined hands exist at the centre of the inward-facing pose.
+    expect(frames[1]![(35*96+48)*4+3]).toBe(255);
+    expect(frames[0]![(35*96+48)*4+3]).toBe(0);
+  });
+  it.each(['bride','groom'])('has two distinct camera-only poses for %s', async person => {
+    const portrait = path(`assets/pixel/characters/couple/dance/${person}-photo.png`);
+    const meta = await sharp(portrait).metadata();
+    expect([meta.width,meta.height]).toEqual([64,48]);
+    const original = await sharp(path(`assets/pixel/characters/couple/${person}.png`)).extract({left:0,top:0,width:32,height:48}).ensureAlpha().raw().toBuffer();
+    const poses = await Promise.all([0,1].map(i=>sharp(portrait).extract({left:i*32,top:0,width:32,height:48}).ensureAlpha().raw().toBuffer()));
+    expect(new Set([original,...poses].map(f=>f.toString('base64'))).size).toBe(3);
+    for (const f of poses) expect(f.subarray(34*32*4).equals(original.subarray(34*32*4))).toBe(true);
+  });
+});

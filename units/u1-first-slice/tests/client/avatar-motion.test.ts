@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avatarFrame, facingFor, walkingPose, coupleBow, coupleGreetingFrame } from '../../client/avatar/motion';
+import { avatarFrame, facingFor, walkingPose, coupleDanceFrame } from '../../client/avatar/motion';
 describe('pixel avatar motion', () => {
   it('selects each authored direction, keeping the last direction on stop', () => {
     expect(facingFor(9, 1, 'front')).toBe('right');
@@ -25,26 +25,19 @@ describe('visible movement and wedding greeting', () => {
     expect(walkingPose('front', 0, true).name).not.toBe(walkingPose('front', 14, true).name);
     expect(walkingPose('front', 14, true).offsetY).toBe(0);
   });
-  it('greets gently and returns to the original pose, including reduced motion', () => {
-    expect(coupleBow(0)).toBe(0);
-    expect(coupleBow(500)).toBeGreaterThan(.9);
-    expect(coupleBow(1150)).toBe(0);
-    expect(coupleBow(500, 800)).toBe(0);
-    expect(coupleBow(500, 0, true)).toBe(0);
-  });
 });
 
-describe('continuous photo-zone hand wave', () => {
-  it('starts immediately and keeps changing raised-hand poses even after a long stay', () => {
-    for (const start of [0, 6000, 30000, 120000]) {
-      const frames = Array.from({length: 20}, (_, i) => coupleGreetingFrame(true, start + i * 100, 170));
-      expect(new Set(frames)).toEqual(new Set([1, 2, 3]));
+describe('continuous wedding dance', () => {
+  it('starts immediately, alternates steps and turns, and keeps dancing after a long stay', () => {
+    for (const start of [0, 30000, 120000]) {
+      const frames = Array.from({length: 14}, (_, i) => coupleDanceFrame(true, start + i * 300));
+      expect(new Set(frames)).toEqual(new Set([1,2,3,4,5,6,7,8,9]));
     }
-    expect(coupleGreetingFrame(false, 120000)).toBe(0);
-    expect(coupleGreetingFrame(true, 0, 170)).toBe(1);
+    expect(coupleDanceFrame(true, 0)).toBe(1);
+    expect(coupleDanceFrame(false, 120000)).toBe(0);
   });
-  it('keeps the greeting readable in reduced motion using only two slower hand poses', () => {
-    expect([0, 400, 650, 1000, 1300].map(t => coupleGreetingFrame(true, t, 0, true))).toEqual([2,2,3,3,2]);
-    expect(coupleGreetingFrame(false, 650, 0, true)).toBe(0);
+  it('keeps a still, joined-hands portrait in reduced motion', () => {
+    expect([0, 300, 1200, 30000].map(t => coupleDanceFrame(true, t, true))).toEqual([1,1,1,1]);
+    expect(coupleDanceFrame(false, 30000, true)).toBe(0);
   });
 });

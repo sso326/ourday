@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { MEMORY_FOUNTAIN_POINT, type GardenRoom } from '@contracts/garden-rooms';
+import { GARDEN_FOUNTAIN_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import type { Position } from '@contracts/garden-realtime';
 import type { GardenMood } from './garden-atmosphere';
 
@@ -50,8 +50,8 @@ export class GardenAmbience {
     const view = this.scene.cameras.main.worldView;
     const visible = (x: number, y: number) => view.contains(x, y);
     this.graphics.clear();
-    if (this.room === 'memory-walk') {
-      const { x, y } = MEMORY_FOUNTAIN_POINT;
+    if (this.room === 'garden') {
+      const { x, y } = GARDEN_FOUNTAIN_POINT;
       // The fixed fountain has its water surface at y-23; tiny upward jets and ripples.
       if (visible(x, y - 35)) {
         for (let i = 0; i < 5; i++) {

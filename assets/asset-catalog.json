@@ -662,6 +662,66 @@
       "notes": "2026-12-29 photo-zone greeting improvement requested by product owner. Separate waving sheets preserve the original Festival and keepsake artwork. Three distinct hand poses loop continuously when guests are nearby; reduced motion uses two slower hand poses."
     },
     {
+      "id": "CHR-011",
+      "name": "Wedding Couple First Dance",
+      "category": "pixel.characters.couple",
+      "path": "assets/pixel/characters/couple/dance/couple-dance.png",
+      "status": "approved",
+      "format": "png",
+      "dimensions": {
+        "width": 960,
+        "height": 56,
+        "frame_width": 96,
+        "frame_height": 56,
+        "frames": 10,
+        "layout": "Front resting couple plus nine synchronized joined-hand step and turn poses."
+      },
+      "source": "AI-generated",
+      "creator": "ChatGPT, original code-authored poses using CHR-008 and CHR-009 (scripts/assets/generate-couple-dance.mjs)",
+      "license": "Project-original work owned by the OUR DAY couple.",
+      "usage": [
+        "memory-walk"
+      ],
+      "tags": [
+        "sprite-sheet",
+        "couple",
+        "animation"
+      ],
+      "notes": "2026-12-29 product owner requested couple dancing and distinct camera poses. Existing Festival/Memory Garden art stays unchanged."
+    },
+    {
+      "id": "CHR-012",
+      "name": "Wedding Photo Heart and Peace Poses",
+      "category": "pixel.characters.couple",
+      "path": "assets/pixel/characters/couple/dance/",
+      "files": [
+        "bride-photo.png",
+        "groom-photo.png"
+      ],
+      "status": "approved",
+      "format": "png",
+      "dimensions": {
+        "width": 64,
+        "height": 48,
+        "frame_width": 32,
+        "frame_height": 48,
+        "frames": 2,
+        "layout": "Heart and peace portrait poses; one sheet for each spouse."
+      },
+      "source": "AI-generated",
+      "creator": "ChatGPT, original code-authored poses using CHR-008 and CHR-009 (scripts/assets/generate-couple-dance.mjs)",
+      "license": "Project-original work owned by the OUR DAY couple.",
+      "usage": [
+        "memory-walk"
+      ],
+      "tags": [
+        "sprite-sheet",
+        "couple",
+        "animation"
+      ],
+      "notes": "2026-12-29 product owner requested couple dancing and distinct camera poses. Existing Festival/Memory Garden art stays unchanged."
+    },
+    {
       "id": "FES-001",
       "name": "Festival Welcome Toast Background",
       "category": "editorial.festival",
@@ -1002,7 +1062,7 @@
     },
     {
       "id": "GAR-013",
-      "name": "Memory walk wishing fountain",
+      "name": "Wedding garden wishing fountain",
       "category": "pixel.garden.decorations",
       "path": "assets/pixel/garden/memory-walk/wishing-fountain.png",
       "dimensions": {
@@ -1011,17 +1071,16 @@
         "layout": "single transparent prop"
       },
       "tags": [
-        "garden",
-        "memory-walk"
+        "garden"
       ],
-      "notes": "Original prop placed on existing map without changing the flower coordinates or collision map.",
+      "notes": "Original prop moved to the existing west path of the wedding garden without changing the flower coordinates or collision map.",
       "status": "approved",
       "format": "png",
       "source": "AI-generated",
       "creator": "ChatGPT, original procedural pixel artwork",
       "license": "Project-original work for OUR DAY.",
       "usage": [
-        "memory-walk"
+        "garden"
       ]
     },
     {

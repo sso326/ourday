@@ -19,19 +19,11 @@ export function walkingPose(facing: Facing, distance: number, reduced: boolean) 
   return { name: `pose-${row}-${column}`, flipX: facing === 'left', offsetY: reduced ? 0 : (step % 2 ? -1 : 0) };
 }
 
-/** A gentle, staggered bow at the photo zone, with feet fixed to the ground. */
-export function coupleBow(elapsed: number, stagger = 0, reduced = false) {
-  const age = (elapsed - stagger) / 1150;
-  if (reduced || age <= 0 || age >= 1) return 0;
-  const phase = Math.min(1, age / .31, (1 - age) / .39);
-  return phase * phase * (3 - 2 * phase);
-}
-
-/** Continuous, front-facing hand wave. No waiting period, no body scale or
- * position change. Reduced motion keeps a slower two-pose greeting. */
-export function coupleGreetingFrame(near: boolean, elapsed: number, stagger = 0, reduced = false) {
+/** An anchored two-person dance: inward-facing joined hands, side steps and
+ * a small turn. Reduced motion keeps a still joined-hands portrait. */
+const COUPLE_DANCE = [1, 2, 3, 4, 1, 5, 6, 7, 1, 8, 1, 9, 1] as const;
+export function coupleDanceFrame(near: boolean, elapsed: number, reduced = false): number {
   if (!near) return 0;
-  const age = Math.max(0, elapsed - stagger);
-  const frames = reduced ? [2, 3] : [1, 2, 3, 2, 3, 2];
-  return frames[Math.floor(age / (reduced ? 650 : 230)) % frames.length]!;
+  if (reduced) return 1;
+  return COUPLE_DANCE[Math.floor(Math.max(0, elapsed) / 300) % COUPLE_DANCE.length]!;
 }

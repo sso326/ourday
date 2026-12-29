@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GARDEN_ROOMS, roomMap, roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { GARDEN_ROOMS, roomMap, roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, GARDEN_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { WORLD_HEIGHT, WORLD_WIDTH, type Position } from '@contracts/garden-realtime';
 
 const TILE_COLORS: Readonly<Record<string, string>> = {
@@ -52,7 +52,7 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
     ...(hasGallery ? [{ kind: 'album' as const, point: MEMORY_GALLERY_POINT, label: '앨범' }] : []),
     ...(hasLetters ? [{ kind: 'letter' as const, point: MEMORY_LETTERS_POINT, label: '편지' }] : []),
     ...(hasPhotoZone ? [{ kind: 'photo' as const, point: MEMORY_PHOTO_POINT, label: '포토존' }] : []),
-    ...(room === 'memory-walk' ? [{ kind: 'fountain' as const, point: MEMORY_FOUNTAIN_POINT, label: '분수' }] : []),
+    ...(room === 'garden' ? [{ kind: 'fountain' as const, point: GARDEN_FOUNTAIN_POINT, label: '분수' }] : []),
   ];
   // The full-width entrance button is the doorway action; the small marker is informational.
   const shortcutFor = (kind: Landmark) => destinations.find(destination => destination.icon === kind);

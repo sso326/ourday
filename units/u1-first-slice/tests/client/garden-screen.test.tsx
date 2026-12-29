@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT } from '@contracts/garden-rooms';
+import { roomPortal, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, GARDEN_FOUNTAIN_POINT, MEMORY_PHOTO_POINT } from '@contracts/garden-rooms';
 import { GARDEN_MAP } from '@contracts/garden-map';
 import { GardenScreen } from '../../client/garden/GardenScreen';
 import type { GardenViewport, GardenViewportFactory } from '../../client/garden/viewport';
@@ -151,6 +151,16 @@ describe('GardenScreen (G4)', () => {
     await waitFor(() => expect(socket()).toBeDefined());
     act(() => { socket().open(); socket().receive(ready(1)); });
     expect(viewport.arrival()).toEqual(GARDEN_MAP.entryPosition);
+    expect(screen.queryByRole('button', { name: '소원 분수' })).toBeNull();
+    const fountain = await screen.findByRole('button', { name: '지도에서 소원 분수 이동' });
+    await waitFor(() => expect((fountain as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(fountain);
+    expect(viewport.calls).toContain(`walk:${GARDEN_FOUNTAIN_POINT.x},${GARDEN_FOUNTAIN_POINT.y}`);
+    act(() => viewport.move({ x: GARDEN_FOUNTAIN_POINT.x - 64, y: GARDEN_FOUNTAIN_POINT.y }));
+    expect(screen.queryByText('두 사람의 행복을 응원해요 ♡')).toBeNull();
+    act(() => viewport.move({ x: GARDEN_FOUNTAIN_POINT.x - 32, y: GARDEN_FOUNTAIN_POINT.y }));
+    expect(screen.getByText('두 사람의 행복을 응원해요 ♡')).toBeTruthy();
+
     expect(screen.queryByRole('button', { name: /직접 이동하기/ })).toBeNull();
     const go = await screen.findByRole('button', { name: '추억 산책로 입장' });
     await waitFor(() => expect((go as HTMLButtonElement).disabled).toBe(false));
@@ -171,13 +181,7 @@ describe('GardenScreen (G4)', () => {
     act(() => viewport.move(MEMORY_LETTERS_POINT));
     expect(slots.getSnapshot().openSheet).toMatchObject({ id: 'flower-browse', params: { messagesOnly: true } });
     slots.closeSheet();
-    expect(screen.queryByRole('button', { name: '소원 분수' })).toBeNull();
-    await userEvent.click(await screen.findByRole('button', { name: '지도에서 소원 분수 이동' }));
-    expect(viewport.calls).toContain(`walk:${MEMORY_FOUNTAIN_POINT.x},${MEMORY_FOUNTAIN_POINT.y}`);
-    act(() => viewport.move({ x: MEMORY_FOUNTAIN_POINT.x - 64, y: MEMORY_FOUNTAIN_POINT.y }));
-    expect(screen.queryByText('두 사람의 행복을 응원해요 ♡')).toBeNull();
-    act(() => viewport.move({ x: MEMORY_FOUNTAIN_POINT.x - 32, y: MEMORY_FOUNTAIN_POINT.y }));
-    expect(screen.getByText('두 사람의 행복을 응원해요 ♡')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '지도에서 소원 분수 이동' })).toBeNull();
     act(() => viewport.move(roomPortal('memory-walk')));
     const back = await screen.findByRole('button', { name: '웨딩정원으로 돌아가기' });
     await waitFor(() => expect((back as HTMLButtonElement).disabled).toBe(false));

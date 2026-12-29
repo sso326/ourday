@@ -27,7 +27,7 @@
 import { gardenMoodAt } from './garden-atmosphere';
 import { WISH_DURATION_MS } from './wish-celebration';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, nearMemoryFountain, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, nearGardenFountain, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, GARDEN_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
 import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
 import type { Position } from '@contracts/garden-realtime';
 import type { GardenState } from '@contracts/garden-state';
@@ -169,11 +169,11 @@ export function GardenScreen({
   const destination = otherRoom(room);
   const canTravel = bubbleConnected && roomViewReady && !transitioning;
   const pointFor = (target: Destination): Position => target === 'portal' ? roomPortal(room)
-    : target === 'gallery' ? MEMORY_GALLERY_POINT : target === 'letters' ? MEMORY_LETTERS_POINT : target === 'photo-zone' ? MEMORY_PHOTO_POINT : MEMORY_FOUNTAIN_POINT;
+    : target === 'gallery' ? MEMORY_GALLERY_POINT : target === 'letters' ? MEMORY_LETTERS_POINT : target === 'photo-zone' ? MEMORY_PHOTO_POINT : GARDEN_FOUNTAIN_POINT;
   const destinationLabel = (target: Destination) => target === 'portal' ? ROOM_LABELS[destination]
     : target === 'gallery' ? '추억 앨범' : target === 'letters' ? '축하 우체통' : target === 'photo-zone' ? '포토존' : '소원 분수';
   const isNear = (target: Destination) => target === 'portal' ? nearRoomPortal(room, mapPosition)
-    : target === 'fountain' ? nearMemoryFountain(mapPosition)
+    : target === 'fountain' ? room === 'garden' && nearGardenFountain(mapPosition)
     : nearMemoryPoint(mapPosition, pointFor(target));
   const canTakeSouvenir = room === 'memory-walk' && hasPhotoZone && canTravel && !journey && isNear('photo-zone');
   const photoIcon = slots.assetUrl('UI-003', 'icon-photo.png');
@@ -211,7 +211,7 @@ export function GardenScreen({
     setRoom(destination);
   };
   const startJourney = (target: Destination) => {
-    if (!canTravel) return;
+    if (!canTravel || (target === 'fountain' && room !== 'garden')) return;
     setRoomError(null);
     setPreviousPosition(null);
     setShowHint(false);
@@ -427,7 +427,7 @@ export function GardenScreen({
         onManualWalk: () => { setJourney(null); setPreviousPosition(null); setShowHint(false); },
         ...(room === 'memory-walk' && hasGallery ? { onGallery: () => openDestination.current('gallery') } : {}),
         ...(room === 'memory-walk' && hasLetters ? { onLetters: () => openDestination.current('letters') } : {}),
-        ...(room === 'memory-walk' ? { onFountain: () => openDestination.current('fountain'), onWish: showWish } : {}),
+        ...(room === 'garden' && !venue ? { onFountain: () => openDestination.current('fountain'), onWish: showWish } : {}),
         ...(room === 'memory-walk' && hasPhotoZone ? { onPhotoZone: () => openDestination.current('photo-zone') } : {}),
       })
         .then((view) => {
@@ -523,8 +523,7 @@ export function GardenScreen({
               ...(hasGallery ? [{ label: '추억 앨범', icon: 'album' as const, action: canTravel ? () => startJourney('gallery') : undefined }] : []),
               ...(hasLetters ? [{ label: '축하 우체통', icon: 'letter' as const, action: canTravel ? () => startJourney('letters') : undefined }] : []),
               ...(hasPhotoZone ? [{ label: '포토존', icon: 'photo' as const, action: canTravel ? () => startJourney('photo-zone') : undefined }] : []),
-              { label: '소원 분수', icon: 'fountain' as const, action: canTravel ? () => startJourney('fountain') : undefined },
-            ] : []}
+            ] : [{ label: '소원 분수', icon: 'fountain' as const, action: canTravel ? () => startJourney('fountain') : undefined }]}
             journeyLabel={journey ? `${destinationLabel(journey)} 이동 중…` : undefined}
             onCancelJourney={cancelJourney}
           />
@@ -539,7 +538,7 @@ export function GardenScreen({
             <button type="button" className="od-pill-button" disabled={!canTravel} onClick={() => startJourney('portal')}>다시 이동하기</button>
             <button type="button" className="od-link-button" onClick={() => setRoomError(null)}>닫기</button>
           </div>}
-          {room === 'memory-walk' && wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
+          {room === 'garden' && wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
           {canTakeSouvenir && !souvenir && (
             <button type="button" className="od-photo-zone-action" onClick={() => { cancelJourney(); setSouvenir(true); }}>
               {photoIcon && <img className="od-pixel" src={photoIcon} width={32} height={32} alt="" />}
