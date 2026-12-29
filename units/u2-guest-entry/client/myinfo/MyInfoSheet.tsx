@@ -54,6 +54,7 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
     justIssued ? { kind: 'visible', code: justIssued.code } : null,
   );
   const [confirming, setConfirming] = useState(false);
+  const [showMemories, setShowMemories] = useState(false);
   const [editingAvatar, setEditingAvatar] = useState(false);
   const [avatarSaved, setAvatarSaved] = useState(false);
   const [issuing, setIssuing] = useState(false);
@@ -137,6 +138,11 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
   const shownCode = view?.kind === 'visible' || view?.kind === 'unverified' ? view.code : null;
 
   const AvatarEditor = deps.AvatarEditor;
+  const MemoryPanel = deps.MemoryPanel;
+  if (showMemories && MemoryPanel) return <div className="od-my-memories">
+    <button type="button" className="od-link-button od-memory-back" onClick={() => setShowMemories(false)}>← 내 정보</button>
+    <MemoryPanel guest={guest} gardenState={gardenState} />
+  </div>;
   if (editingAvatar && AvatarEditor) return <AvatarEditor guest={guest} onCancel={() => setEditingAvatar(false)}
     onSaved={(updated) => { deps.guests.set(updated); setEditingAvatar(false); setAvatarSaved(true); }} />;
 
@@ -146,6 +152,9 @@ export function MyInfoContent({ deps, guest, gardenState, justIssued }: MyInfoCo
         <p className="od-my-info-name">{guest.nickname}</p>
         {AvatarEditor && <button type="button" className="od-secondary-button" onClick={() => { setAvatarSaved(false); setEditingAvatar(true); }}>모습 다시 꾸미기</button>}
       </div>
+      {MemoryPanel && !justIssued && <button type="button" className="od-memory-entry" onClick={() => setShowMemories(true)}>
+        <span aria-hidden="true">✿</span><span>나의 추억<small>정원 스탬프와 기념 카드</small></span><span aria-hidden="true">›</span>
+      </button>}
       {avatarSaved && <p role="status" className="od-field-hint">새로운 모습으로 바꿨어요!</p>}
       {justIssued && (
         <p className="od-field-hint" data-testid="my-info-first">

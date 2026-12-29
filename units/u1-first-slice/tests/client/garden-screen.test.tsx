@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,8 @@ import { GardenScreen } from '../../client/garden/GardenScreen';
 import type { GardenViewport, GardenViewportFactory } from '../../client/garden/viewport';
 import type { SocketLike } from '../../client/realtime/garden-connection';
 import { createSlotRegistry } from '../../client/shell/slots';
-import { bootWith, MINJI, OPEN_AVATARS } from './fixtures';
+import { readVisitStamps } from '../../client/garden/memory-stamps';
+import { bootWith, MINJI, OPEN_AVATARS, GARDEN_STATE } from './fixtures';
 
 afterEach(cleanup);
 
@@ -89,8 +91,9 @@ function setup(firstVisit = true, photo = false) {
   const reload = vi.fn();
   const slots = createSlotRegistry();
   const viewport = fakeViewport();
-  render(
-    <GardenScreen
+  function Harness() {
+    const [gardenState, setGardenState] = useState(GARDEN_STATE);
+    return <GardenScreen
       boot={bootWith({ guest: MINJI, ...(photo ? {
         assets: ['GAR-017', 'GAR-015', 'CHR-008', 'CHR-009'].map(id => ({ id, path: `assets/${id}.png` })),
         avatars: { ...OPEN_AVATARS, approvedAssetIds: [...OPEN_AVATARS.approvedAssetIds, 'GAR-017', 'GAR-015', 'CHR-008', 'CHR-009'] },
@@ -99,7 +102,8 @@ function setup(firstVisit = true, photo = false) {
       firstVisit={firstVisit}
       adjustedSlots={[]}
       slots={slots}
-      onGardenState={vi.fn()}
+      onGardenState={update => setGardenState(current => update(current) ?? current)}
+      gardenState={gardenState}
       viewportFactory={viewport.factory}
       connectionOptions={{
         createSocket: (url) => {
@@ -112,8 +116,9 @@ function setup(firstVisit = true, photo = false) {
         clearInterval: () => undefined,
       }}
       reload={reload}
-    />,
-  );
+    />;
+  }
+  render(<Harness />);
   return {
     sockets,
     urls,
@@ -160,6 +165,7 @@ describe('GardenScreen (G4)', () => {
     expect(screen.queryByText('두 사람의 행복을 응원해요 ♡')).toBeNull();
     act(() => viewport.move({ x: GARDEN_FOUNTAIN_POINT.x - 32, y: GARDEN_FOUNTAIN_POINT.y }));
     expect(screen.getByText('두 사람의 행복을 응원해요 ♡')).toBeTruthy();
+    expect(readVisitStamps(MINJI.guestId).has('fountain')).toBe(true);
 
     expect(screen.queryByRole('button', { name: /직접 이동하기/ })).toBeNull();
     const go = await screen.findByRole('button', { name: '추억 산책로 입장' });
@@ -176,6 +182,7 @@ describe('GardenScreen (G4)', () => {
     await userEvent.click(album);
     act(() => viewport.move(MEMORY_GALLERY_POINT));
     expect(slots.getSnapshot().openSheet).toMatchObject({ id: 'photos', params: { albumView: true } });
+    expect(readVisitStamps(MINJI.guestId).has('album')).toBe(true);
     slots.closeSheet();
     await userEvent.click(await screen.findByRole('button', { name: '축하 우체통' }));
     act(() => viewport.move(MEMORY_LETTERS_POINT));
@@ -189,6 +196,36 @@ describe('GardenScreen (G4)', () => {
     await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden\/from-memory-walk$/));
     expect(slots.getSnapshot().room).toBe('garden');
     expect(viewport.arrival()).toEqual(roomPortal('garden'));
+  });
+
+  it('announces Festival in the memory walk and returns via the existing portal', async () => {
+    const { socket, slots, viewport, urls } = setup(false);
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => { socket().open(); socket().receive(ready(1)); });
+    const go = await screen.findByRole('button', { name: '추억 산책로 입장' });
+    await waitFor(() => expect((go as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(go);
+    act(() => viewport.move(roomPortal('garden')));
+    await waitFor(() => expect(slots.getSnapshot().room).toBe('memory-walk'));
+    act(() => { socket().open(); socket().receive(ready(2)); });
+    act(() => viewport.move(MEMORY_GALLERY_POINT));
+    const mode = (mode: 'normal' | 'festival', seq: number) => ({
+      type: 'gardenStateChanged', seq, sentAt: AT, payload: {
+        mode, modeChangedAt: AT, undoableUntil: null, photoUploadsOpen: false,
+      },
+    });
+    act(() => socket().receive(mode('festival', 3)));
+    const join = await screen.findByRole('button', { name: '축제에 함께하기' });
+    await waitFor(() => expect((join as HTMLButtonElement).disabled).toBe(false));
+    act(() => socket().receive(mode('normal', 4)));
+    expect(screen.queryByRole('button', { name: '축제에 함께하기' })).toBeNull();
+    act(() => socket().receive(mode('festival', 5)));
+    await userEvent.click(await screen.findByRole('button', { name: '축제에 함께하기' }));
+    expect(viewport.calls).toContain(`walk:${roomPortal('memory-walk').x},${roomPortal('memory-walk').y}`);
+    expect(slots.getSnapshot().room).toBe('memory-walk');
+    act(() => viewport.move(roomPortal('memory-walk')));
+    await waitFor(() => expect(urls.at(-1)).toMatch(/\/ws\/garden\/from-memory-walk$/));
+    expect(screen.queryByRole('button', { name: '축제에 함께하기' })).toBeNull();
   });
 
   it('leaves the couple visible on arrival and opens a local souvenir only after an explicit camera action', async () => {

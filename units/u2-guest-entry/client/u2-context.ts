@@ -4,6 +4,7 @@
  * whose code to show). Made once by register-u2.ts.
  */
 import type { ComponentType } from 'react';
+import type { GardenState } from '@contracts/garden-state';
 import type { GuestProfile } from '@contracts/guest-identity';
 import type { RecoveryApi } from './myinfo/recovery-api';
 
@@ -15,6 +16,7 @@ export interface U2ClientDeps {
   /** Reopens the garden page (W2, W5 step 6). */
   readonly reload: () => void;
   readonly guests: CurrentGuestStore;
+  readonly MemoryPanel?: ComponentType<{ guest: GuestProfile; gardenState: GardenState | null }>;
   readonly AvatarEditor?: ComponentType<{ guest: GuestProfile; onSaved: (guest: GuestProfile) => void; onCancel: () => void }>;
 }
 

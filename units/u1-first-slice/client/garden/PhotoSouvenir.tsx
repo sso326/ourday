@@ -3,6 +3,7 @@ import type { GuestProfile } from '@contracts/guest-identity';
 import type { Boot } from '../boot';
 import { approvedAssetUrl } from '../asset-files';
 import { composeAvatar, loadImage } from '../avatar/compose';
+import { markVisit } from './memory-stamps';
 import { Sheet } from '../shell/Sheet';
 
 const PHOTO_ASSETS = ['GAR-017', 'GAR-015', 'CHR-008', 'CHR-009'] as const;
@@ -75,6 +76,7 @@ export function PhotoSouvenir({ boot, guest, close }: { boot: Boot; guest: Guest
       if (cancelled) return;
       localUrl = URL.createObjectURL(blob);
       setResult({ blob, url: localUrl });
+      markVisit(guest.guestId, 'photo');
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; if (localUrl) URL.revokeObjectURL(localUrl); };
   }, [boot, guest, attempt, pose]);

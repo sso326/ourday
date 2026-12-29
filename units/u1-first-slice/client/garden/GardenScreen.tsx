@@ -47,6 +47,7 @@ import type { SlotRegistry } from '../shell/slots';
 import { attachGardenLayers, deliverToSubscriptions, signalCatchUp } from './garden-pieces';
 import { BubbleComposer } from './BubbleComposer';
 import { PhotoSouvenir, souvenirAvailable } from './PhotoSouvenir';
+import { markVisit } from './memory-stamps';
 import { GardenMinimap } from './GardenMinimap';
 import { RemoteGuests } from './remote-guests';
 import type { GardenVariant } from './view-variant';
@@ -156,6 +157,7 @@ export function GardenScreen({
   }, []);
   const wishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showWish = () => {
+    if (self) markVisit(self.guestId, 'fountain');
     if (wishTimer.current !== null) clearTimeout(wishTimer.current);
     setWishNotice((n) => n + 1);
     wishTimer.current = setTimeout(() => setWishNotice(0), WISH_DURATION_MS + 300);
@@ -164,7 +166,9 @@ export function GardenScreen({
   const hasGallery = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos');
   const hasPhotoZone = Boolean(self && souvenirAvailable(boot));
   const hasLetters = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'flower-browse');
-  const openGallery = () => slots.openSheet('photos', { albumView: true });
+  const openGallery = () => {
+    if (slots.openSheet('photos', { albumView: true }).ok && self) markVisit(self.guestId, 'album');
+  };
   const openLetters = () => slots.openSheet('flower-browse', { messagesOnly: true });
   const destination = otherRoom(room);
   const canTravel = bubbleConnected && roomViewReady && !transitioning;
@@ -527,6 +531,13 @@ export function GardenScreen({
             journeyLabel={journey ? `${destinationLabel(journey)} 이동 중…` : undefined}
             onCancelJourney={cancelJourney}
           />
+          {room === 'memory-walk' && overlayState?.mode === 'festival' && !transitioning && !roomError && !previousPosition && (
+            <aside className="od-festival-return" aria-label="축제 안내">
+              <p role="status"><span aria-hidden="true">✦</span> 웨딩정원에서 축제가 시작됐어요!</p>
+              <button type="button" className="od-pill-button" disabled={!canTravel || journey === 'portal'}
+                onClick={() => startJourney('portal')}>{journey === 'portal' ? '웨딩정원으로 이동 중…' : '축제에 함께하기'}</button>
+            </aside>
+          )}
           {transitioning && <div className="od-room-feedback" role="status" data-testid="room-transition"> {ROOM_LABELS[transitioning]} 연결 중…</div>}
           {previousPosition && canTravel && !roomError && <div className="od-room-feedback od-return-position" role="status">
             <p>다시 연결되어 입구에서 시작했어요.</p>

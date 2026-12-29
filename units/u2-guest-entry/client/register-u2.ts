@@ -28,6 +28,7 @@ import { createReconnectController } from './status/reconnect-controller';
 import { browserStorage, createCurrentGuestStore, type U2ClientDeps } from './u2-context';
 
 export interface RegisterU2Options {
+  readonly MemoryPanel?: U2ClientDeps['MemoryPanel'];
   readonly AvatarEditor?: U2ClientDeps['AvatarEditor'];
   readonly api?: RecoveryApi;
   readonly localStorage?: Storage | null;
@@ -91,6 +92,7 @@ export function registerU2(slots: GuestAppSlots, options: RegisterU2Options = {}
         : options.sessionStorage,
     reload: options.reload ?? (() => window.location.assign('/garden')),
     guests: createCurrentGuestStore(),
+    ...(options.MemoryPanel ? { MemoryPanel: options.MemoryPanel } : {}),
     ...(options.AvatarEditor ? { AvatarEditor: options.AvatarEditor } : {}),
   };
 
