@@ -323,6 +323,33 @@ export function createModeTab(options: { timers?: FestivalTimers } = {}) {
           </p>
         </div>
 
+        <div className="admin-card u6-mode-card" aria-label="결혼식 진행 단계">
+          <h3 className="admin-card-title">결혼식 진행 단계</h3>
+          <ol className="u6-mode-timeline">
+            {[
+              ['식 전', '하객 입장 · 꽃과 사진으로 정원 꾸미기'],
+              ['예식 중', '매화 개화 · 하객 축하 액자 · 예식장 큰 화면'],
+              ['예식 종료', '감사 인사 · 활짝 핀 정원 · 사진 추가 가능'],
+              ['추억 정원', '관리자 전환 · 기록 보존 및 읽기 전용'],
+            ].map(([title, detail], index) => {
+              const current =
+                summary.mode === 'memory'
+                  ? 3
+                  : summary.mode === 'festival'
+                    ? 1
+                    : status.festivalEndedAt
+                      ? 2
+                      : 0;
+              return (
+                <li key={title} aria-current={current === index ? 'step' : undefined}>
+                  <strong>{title}</strong>
+                  <span>{detail}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
         {summary.mode === 'memory' && (
           <p className="admin-notice" data-testid="memory-note">
             {COPY.admin.memoryNote}

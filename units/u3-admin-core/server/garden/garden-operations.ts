@@ -88,6 +88,7 @@ export async function createGardenOperations(
         photoUploadsOpen: row.photoUploadsOpen,
         modeChangedAt: row.modeChangedAt.toISOString(),
         undoableUntil: iso(row.undoableUntil),
+        festivalEndedAt: iso(row.festivalEndedAt),
       });
       if (!sent.ok) {
         logger.error(

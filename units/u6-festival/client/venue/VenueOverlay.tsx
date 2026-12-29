@@ -39,15 +39,25 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
 
     return (
       <div className="u6-venue" data-testid="venue-overlay" data-view={view}>
+        {(view === 'before' || view === 'festival' || view === 'thanks') && (
+          <header className="u6-venue-heading">
+            <span>OUR DAY · {gardenState.weddingInfo.weddingDate.replaceAll('-', '.')}</span>
+            <strong>
+              진용 <span aria-hidden="true">♥</span> 소정
+            </strong>
+          </header>
+        )}
         {view === 'before' && (
-          <p className="u6-venue-card" data-testid="venue-before">
-            {COPY.venue.before}
-          </p>
+          <div className="u6-venue-card u6-venue-stage">
+            <p data-testid="venue-before">{COPY.venue.before}</p>
+            <small>두 사람의 새로운 시작을 함께 기다려요</small>
+          </div>
         )}
         {view === 'thanks' && (
-          <p className="u6-venue-card" data-testid="venue-thanks">
-            {COPY.venue.thanks}
-          </p>
+          <div className="u6-venue-card u6-venue-stage">
+            <p data-testid="venue-thanks">{COPY.venue.thanks}</p>
+            <small>여러분의 마음으로 완성된 우리의 날</small>
+          </div>
         )}
         {view === 'locked' && (
           <div className="u6-venue-card u6-venue-locked" data-testid="venue-locked" role="alert">

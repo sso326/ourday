@@ -64,7 +64,7 @@ describe('GardenOperations service', () => {
     await db.close();
   });
 
-  it('sends gardenStateChanged with the four fields after a real change only', async () => {
+  it('sends gardenStateChanged with the end time and mode fields after a real change only', async () => {
     await garden.changeMode(ADMIN_A, 'festival');
     await garden.changeMode(ADMIN_A, 'festival');
     await garden.setPhotoUploadsOpen(ADMIN_A, false);
@@ -76,6 +76,7 @@ describe('GardenOperations service', () => {
           photoUploadsOpen: false,
           modeChangedAt: '2027-02-27T05:00:00.000Z',
           undoableUntil: '2027-02-27T05:01:00.000Z',
+          festivalEndedAt: null,
         },
       },
     ]);
@@ -148,6 +149,7 @@ describe('GardenOperations service', () => {
         photoUploadsOpen: false,
         modeChangedAt: '2027-02-27T05:00:59.000Z',
         undoableUntil: null,
+        festivalEndedAt: null,
       },
     });
     const line = logger.lines.find((l) => l.obj.event === 'garden.mode_undone')?.obj;

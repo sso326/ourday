@@ -10,9 +10,10 @@ import { COPY } from './copy';
 export interface MemoryBannerProps {
   /** URL of the approved ornament, or undefined. */
   readonly ornamentUrl?: string | undefined;
+  readonly weddingDate?: string;
 }
 
-export function MemoryBanner({ ornamentUrl }: MemoryBannerProps) {
+export function MemoryBanner({ ornamentUrl, weddingDate }: MemoryBannerProps) {
   const decorated = ornamentUrl !== undefined;
   return (
     <div
@@ -21,7 +22,13 @@ export function MemoryBanner({ ornamentUrl }: MemoryBannerProps) {
       data-testid="memory-banner"
     >
       {decorated && <img className="u7-banner-art" src={ornamentUrl} alt="" aria-hidden="true" />}
+      {weddingDate && (
+        <small className="u7-banner-date">진용 ♥ 소정 · {weddingDate.replaceAll('-', '.')}</small>
+      )}
       <p className="u7-banner-text">{COPY.guest.banner}</p>
+      {weddingDate && (
+        <small className="u7-banner-note">꽃과 사진, 축하 메시지를 다시 만나보세요</small>
+      )}
     </div>
   );
 }

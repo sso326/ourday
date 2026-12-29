@@ -6,11 +6,12 @@
 import { COPY } from './copy';
 
 export interface WelcomeToastProps {
+  readonly weddingDate?: string;
   readonly background?: string | undefined;
   readonly onClose: () => void;
 }
 
-export function WelcomeToast({ background, onClose }: WelcomeToastProps) {
+export function WelcomeToast({ background, weddingDate, onClose }: WelcomeToastProps) {
   return (
     <button
       type="button"
@@ -21,7 +22,13 @@ export function WelcomeToast({ background, onClose }: WelcomeToastProps) {
       style={background ? { backgroundImage: `url("${background}")` } : undefined}
       onClick={onClose}
     >
-      <span role="status">{COPY.guest.welcome}</span>
+      <span className="u6-welcome-heading" role="status">
+        {COPY.guest.welcome}
+      </span>
+      {weddingDate && (
+        <span className="u6-welcome-date">진용 ♥ 소정 · {weddingDate.replaceAll('-', '.')}</span>
+      )}
+      <span className="u6-welcome-note">함께 피워 주신 사랑의 순간</span>
     </button>
   );
 }

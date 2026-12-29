@@ -26,6 +26,8 @@ export const filesOfPhoto = (photoId: string): readonly [string, string] => [
 export interface PhotoStorage {
   /** Stores a JPEG at `key`, replacing what was there. */
   put(key: string, bytes: Uint8Array): Promise<Result<void>>;
+  /** Reads the stored JPEG for an authenticated administrator export. */
+  get(key: string): Promise<Result<Uint8Array>>;
   /** Removes `key`; a key that is not there is not an error. */
   delete(key: string): Promise<Result<void>>;
   /** Removes every object whose key starts with `prefix`. */
@@ -34,7 +36,7 @@ export interface PhotoStorage {
   sign(key: string, signingDate: Date, expiresInSeconds: number): Promise<Result<string>>;
 }
 
-export type StoreOperation = 'put' | 'delete' | 'sign';
+export type StoreOperation = 'put' | 'get' | 'delete' | 'sign';
 
 /**
  * The failure result. With a cause, its class name and code (never its message, which
@@ -71,6 +73,7 @@ export function withStoreLogging(storage: PhotoStorage, logger: ServerLogger): P
   };
   return {
     put: (key, bytes) => logged('put', () => storage.put(key, bytes)),
+    get: (key) => logged('get', () => storage.get(key)),
     delete: (key) => logged('delete', () => storage.delete(key)),
     deletePrefix: (prefix) => logged('delete', () => storage.deletePrefix(prefix)),
     sign: (key, signingDate, expiresIn) =>

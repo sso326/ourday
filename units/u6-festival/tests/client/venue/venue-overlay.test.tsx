@@ -7,7 +7,7 @@ import type { GardenState } from '@contracts/garden-state';
 import { createU6VenuePieces } from '../../../client/venue/register-venue-pieces';
 import { readVenueBoot } from '../../../client/venue/venue-boot';
 import { assetUrlFrom } from '../../../client/asset-url';
-import { EMPTY_ART } from '../art-slots';
+import { EMPTY_ART, STAGES_ART } from '../art-slots';
 import {
   createFakeVenueApi,
   fail,
@@ -19,7 +19,8 @@ import {
   settle,
   type FakeVenueApi,
 } from '../fake-api';
-import { FESTIVAL, MEMORY, NORMAL } from '../fake-slots';
+import { createFakeHost, FESTIVAL, MEMORY, NORMAL } from '../fake-slots';
+import { createFestivalLayer } from '../../../client/festival-layer';
 
 afterEach(cleanup);
 
@@ -49,6 +50,25 @@ function setup(api: FakeVenueApi = createFakeVenueApi({ messages: [message('m1',
 const shown = () => screen.getByTestId('venue-overlay').getAttribute('data-view');
 
 describe('VenueOverlay', () => {
+  it('keeps the venue stage fully bloomed after a real end', () => {
+    const layer = createFestivalLayer({
+      art: STAGES_ART,
+      assetUrl: () => '/bloom.png',
+      store: null,
+      timers: new FakeTimers(),
+      reducedMotion: () => false,
+      welcomeMemory: null,
+      retainFinalArt: true,
+    });
+    const host = createFakeHost();
+    layer.attach(host);
+    layer.setGardenState(NORMAL);
+    layer.setGardenState(FESTIVAL);
+    layer.setGardenState({ ...NORMAL, festivalEndedAt: ENDED });
+    expect(host.history.at(-1)?.frame).toBe(2);
+    expect(layer.getView().active).toBe(false);
+  });
+
   it('starts on "곧 두 사람의 매화가 핍니다", "와 주셔서 고맙습니다" or the frame', async () => {
     setup();
     await act(settle);

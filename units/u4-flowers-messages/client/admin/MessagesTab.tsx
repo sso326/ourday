@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AdminApiClient, AdminTabProps } from '@contracts/admin-console-slots';
 import type { Result } from '@contracts/common';
 import { COPY } from '../copy';
+import { saveMessageCsv } from './export-messages';
 import { UndoToast } from './UndoToast';
 
 /** One message as GET /admin/api/messages sends it (moderation-service AdminMessageItem). */
@@ -79,6 +80,7 @@ export interface MessagesTabProps extends AdminTabProps {
 
 export function MessagesTab({ api, undoMs }: MessagesTabProps) {
   const [state, setState] = useState<ListState>({ kind: 'loading' });
+  const [exporting, setExporting] = useState(false);
   const [hiddenOnly, setHiddenOnly] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
@@ -138,6 +140,24 @@ export function MessagesTab({ api, undoMs }: MessagesTabProps) {
     }
     if (flowersOff(result)) setFailure(COPY.admin.unavailable);
     else setFailure(hide ? COPY.admin.hideFailed : COPY.admin.showFailed);
+  }
+
+  async function downloadMessages() {
+    if (exporting || busy.size) return;
+    setExporting(true);
+    setFailure(null);
+    try {
+      // Fetch the newest moderation state under the existing admin session.
+      const result = await messageRequests.list(api);
+      if (sessionEnded(result)) return setState({ kind: 'stopped' });
+      if (!result.ok) return setFailure('메시지를 다운로드하지 못했어요. 다시 시도해 주세요.');
+      setState({ kind: 'ready', messages: result.value.messages });
+      saveMessageCsv(result.value.messages);
+    } catch {
+      setFailure('메시지를 다운로드하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setExporting(false);
+    }
   }
 
   const closeUndo = useCallback(() => setUndoFor(null), []);
@@ -217,6 +237,17 @@ export function MessagesTab({ api, undoMs }: MessagesTabProps) {
             data-testid="messages-filter-hidden"
           >
             {COPY.admin.hiddenOnly}
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button-quiet"
+            disabled={
+              exporting || busy.size > 0 || !state.messages.some((message) => !message.hidden)
+            }
+            onClick={() => void downloadMessages()}
+            data-testid="messages-export"
+          >
+            {exporting ? '다운로드 준비 중…' : '공개 메시지 CSV 다운로드'}
           </button>
         </div>
       )}

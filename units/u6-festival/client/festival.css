@@ -280,3 +280,206 @@
   color: var(--od-forest-deep);
   font-size: 34px;
 }
+
+/* Wedding ceremony: the opening is a ribbon below the scene, not a blocking dialog.
+   Guests can fold the rotating frame to see the garden, including in landscape. */
+.u6-chip {
+  top: var(--od-hud-top, max(8px, env(safe-area-inset-top)));
+  background: #fff3e2;
+  border-color: #bd9e7b;
+  color: #795450;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.u6-welcome {
+  top: auto;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 4px;
+  min-height: 100px;
+  width: min(440px, calc(100% - 28px));
+  padding: 17px 30px;
+  border: 1px solid #b29c77;
+  color: #405844;
+  background-color: #fff6e8;
+  box-shadow: 0 8px 24px #3f4c3a33;
+  z-index: 10;
+}
+.u6-welcome[data-art='fes'] {
+  border: 1px solid #b29c77;
+}
+.u6-welcome-heading {
+  font-size: clamp(16px, 4vw, 21px);
+  font-weight: 700;
+  word-break: keep-all;
+}
+.u6-welcome-date {
+  color: #a06b76;
+  font-size: 13px;
+}
+.u6-welcome-note {
+  color: #53684c;
+  font-size: 12px;
+  font-weight: 400;
+}
+.u6-guest-frame-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(380px, calc(100% - 24px));
+  pointer-events: none;
+}
+.u6-guest-frame-wrap .u6-frame-guest {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: 100%;
+}
+.u6-frame-fold,
+.u6-frame-reopen {
+  pointer-events: auto;
+  border: 1px solid #b79e7e;
+  border-radius: 10px;
+  color: #415943;
+  background: #fff6e8;
+  font: 600 12px/1.4 var(--od-font);
+  min-height: 36px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.u6-frame-fold {
+  align-self: flex-end;
+}
+.u6-frame-reopen {
+  position: absolute;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 44px;
+}
+.u6-frame-guest .u6-frame-message {
+  padding: 19px 22px;
+}
+.u6-frame-guest .u6-frame-image {
+  max-height: min(26dvh, 240px);
+}
+.u6-frame-guest .u6-frame-text {
+  font-size: 16px;
+}
+.u6-frame-guest .u6-frame-card {
+  max-height: 35dvh;
+  overflow-y: auto;
+}
+.u6-venue-heading {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: min(420px, 90%);
+  padding: 12px 26px 14px;
+  color: #3b5644;
+  background: #fff6e8ee;
+  border: 1px solid #bca97b;
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 5px 16px #44583c2a;
+  display: grid;
+  gap: 5px;
+}
+.u6-venue-heading > span {
+  font:
+    700 clamp(12px, 1.3vw, 23px)/1.4 Georgia,
+    serif;
+  letter-spacing: 0.09em;
+}
+.u6-venue-heading strong {
+  font: 700 clamp(24px, 2.9vw, 55px)/1.2 var(--od-font);
+}
+.u6-venue-heading strong span {
+  color: #af7881;
+}
+.u6-venue-stage {
+  background: #fff6e8ef;
+  border-color: #bca97b;
+  padding: clamp(14px, 2.3vw, 34px) clamp(26px, 4vw, 70px);
+  max-width: 90%;
+  width: max-content;
+}
+.u6-venue-stage p {
+  margin: 0;
+  white-space: normal;
+  word-break: keep-all;
+  font-size: clamp(22px, 2.7vw, 50px);
+}
+.u6-venue-stage small {
+  display: block;
+  margin-top: 7px;
+  color: #62745a;
+  white-space: normal;
+  font-size: clamp(14px, 1.7vw, 29px);
+  font-weight: 400;
+}
+.u6-frame-venue {
+  width: min(920px, calc(100% - 80px));
+  bottom: 24px;
+}
+.u6-frame-venue .u6-frame-image {
+  max-height: 32dvh;
+}
+.u6-frame-venue .u6-frame-message {
+  padding: 24px 44px;
+}
+.u6-frame-venue .u6-frame-text {
+  font-size: clamp(20px, 2.3vw, 40px);
+}
+.u6-frame-venue .u6-frame-author {
+  font-size: clamp(16px, 1.8vw, 30px);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .u6-guest-frame-wrap {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    transform: none;
+    width: min(285px, 38vw);
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .u6-frame-reopen {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    transform: none;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .u6-frame-guest .u6-frame-card {
+    max-height: calc(100dvh - 185px);
+  }
+  .u6-frame-guest .u6-frame-image {
+    max-height: 20dvh;
+  }
+  .u6-frame-guest .u6-frame-message {
+    padding: 12px 18px;
+  }
+  .u6-frame-guest .u6-frame-text {
+    font-size: 14px;
+  }
+  .u6-welcome {
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    padding: 10px 20px;
+    width: min(365px, 50vw);
+    min-height: 80px;
+  }
+  .u6-venue-heading {
+    top: 8px;
+    padding: 6px 16px;
+    min-width: 200px;
+    gap: 2px;
+  }
+  .u6-venue-stage,
+  .u6-frame-venue {
+    bottom: 10px;
+  }
+}

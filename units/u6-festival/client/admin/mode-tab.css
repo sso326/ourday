@@ -108,3 +108,27 @@
     transition: none;
   }
 }
+
+.u6-mode-timeline {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.u6-mode-timeline li {
+  border-left: 3px solid #e6e8df;
+  padding: 0.45rem 0.65rem;
+  display: grid;
+  gap: 0.2rem;
+  color: #53605d;
+}
+.u6-mode-timeline li[aria-current='step'] {
+  background: #eaf1e5;
+  border-color: #708c70;
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: #294b34;
+}
+.u6-mode-timeline li span {
+  font-size: 0.86rem;
+}

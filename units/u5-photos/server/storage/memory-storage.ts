@@ -39,6 +39,10 @@ export function createMemoryPhotoStorage(): MemoryPhotoStorage {
       objects.set(key, Uint8Array.from(bytes));
       return ok(undefined);
     },
+    async get(key) {
+      const bytes = objects.get(key);
+      return bytes ? ok(Uint8Array.from(bytes)) : storageUnavailable('get');
+    },
     async delete(key) {
       if (storage.fail.delete?.(key)) return storageUnavailable('delete');
       objects.delete(key);

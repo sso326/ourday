@@ -80,6 +80,8 @@ export interface FestivalLayerOptions {
   readonly reducedMotion: () => boolean;
   /** null: no welcome (the venue screen). */
   readonly welcomeMemory: WelcomeMemory | null;
+  /** Retain a fully bloomed stage on the venue screen after the ceremony ends. */
+  readonly retainFinalArt?: boolean;
 }
 
 const passTap: GardenTapHandler = () => ({ handled: false, walk: true });
@@ -90,6 +92,7 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
   let view: FestivalLayerView = { active: false, welcome: false };
   let host: GardenLayerHost | null = null;
   let lastMode: GardenState['mode'] | null = null;
+  let finalArt = false;
   let cancelWelcome: (() => void) | null = null;
   let bloomTimers: Array<() => void> = [];
 
@@ -182,15 +185,23 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
     },
     setGardenState(state) {
       const festival = festivalVisible(state.mode);
-      if (festival && !view.active) enter(state);
-      else if (!festival && view.active) leave();
+      const keep = Boolean(
+        options.retainFinalArt && !festival && (state.festivalEndedAt || state.mode === 'memory'),
+      );
+      if (festival && !view.active) {
+        finalArt = false;
+        enter(state);
+      } else if (!festival && view.active) leave();
+      if (keep && !finalArt) drawArt(false);
+      else if (!keep && finalArt) host?.clear();
+      finalArt = keep;
       lastMode = state.mode;
     },
     closeWelcome,
     attach(next) {
       host = next;
       // A rebuilt garden view gets the full bloom at once, never the scene again.
-      if (view.active) drawArt(false);
+      if (view.active || finalArt) drawArt(false);
       return passTap;
     },
     detach() {

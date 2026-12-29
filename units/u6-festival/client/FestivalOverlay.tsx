@@ -4,11 +4,10 @@
  * dock, and falling petals. It draws nothing outside the Festival (BR2.3, BR2.4) and no
  * empty frame (BR1.8).
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { GardenOverlayProps } from '@contracts/guest-app-slots';
 import type { AssetUrl } from './asset-url';
 import { CelebrationFrame } from './CelebrationFrame';
-import { COPY } from './copy';
 import type { FestivalArtSlots } from './festival-art-slots';
 import type { FestivalLayer } from './festival-layer';
 import type { FrameStore } from './frame-store';
@@ -32,6 +31,10 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
     useEffect(() => {
       layer.setGardenState(gardenState);
     }, [gardenState]);
+    const [folded, setFolded] = useState(false);
+    useEffect(() => {
+      setFolded(false);
+    }, [gardenState.modeChangedAt]);
     const view = useSyncExternalStore(layer.subscribe, layer.getView);
     const frame = useSyncExternalStore(store.subscribe, store.getState);
     if (!view.active) return null;
@@ -44,29 +47,48 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
     return (
       <div className="u6-overlay" data-testid="festival-overlay">
         <p className="u6-chip" data-testid="festival-chip">
-          {COPY.guest.chip}
+          ✿ 결혼식 축제
         </p>
         {!reduced && art.fallingPetals && petalsUrl && (
           <PetalsOverlay url={petalsUrl} sheet={art.fallingPetals} />
         )}
         {view.welcome && (
-          <WelcomeToast background={urlOf(art.welcome)} onClose={layer.closeWelcome} />
-        )}
-        {!view.welcome && frame.status === 'playing' && (
-          <CelebrationFrame
-            variant="guest"
-            items={frame.items}
-            index={frame.index}
-            paused={frame.paused}
-            motion={reduced ? 'none' : 'turn'}
-            messageBackground={urlOf(art.messageMobile)}
-            photoFrames={photoFrames}
-            onPause={store.pause}
-            onResume={store.resume}
-            onNext={store.next}
-            onPrevious={store.previous}
-            onPhotoError={store.photoFailed}
+          <WelcomeToast
+            background={urlOf(art.welcome)}
+            weddingDate={gardenState.weddingInfo.weddingDate}
+            onClose={layer.closeWelcome}
           />
+        )}
+        {!view.welcome && frame.status === 'playing' && folded && (
+          <button className="u6-frame-reopen" type="button" onClick={() => setFolded(false)}>
+            축하 액자 펼치기
+          </button>
+        )}
+        {!view.welcome && frame.status === 'playing' && !folded && (
+          <div className="u6-guest-frame-wrap">
+            <button
+              className="u6-frame-fold"
+              type="button"
+              onClick={() => setFolded(true)}
+              aria-label="축하 액자 접기"
+            >
+              축하 액자 접기
+            </button>
+            <CelebrationFrame
+              variant="guest"
+              items={frame.items}
+              index={frame.index}
+              paused={frame.paused}
+              motion={reduced ? 'none' : 'turn'}
+              messageBackground={urlOf(art.messageMobile)}
+              photoFrames={photoFrames}
+              onPause={store.pause}
+              onResume={store.resume}
+              onNext={store.next}
+              onPrevious={store.previous}
+              onPhotoError={store.photoFailed}
+            />
+          </div>
         )}
       </div>
     );

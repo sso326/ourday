@@ -40,7 +40,7 @@ describe('gardenStateChanged on the garden channel', () => {
     await server.close();
   });
 
-  it('both guests get the new mode within 10 seconds, with the four fields only', async () => {
+  it('both guests get the new mode within 10 seconds, with the end time and mode fields only', async () => {
     const [a, b] = await Promise.all(guestCookies.map(connect));
     expect((await post('/admin/api/garden/mode', { to: 'festival' })).status).toBe(200);
     for (const client of [a, b]) {
@@ -50,6 +50,7 @@ describe('gardenStateChanged on the garden channel', () => {
         photoUploadsOpen: false,
         modeChangedAt: '2027-02-27T04:00:00.000Z',
         undoableUntil: '2027-02-27T04:01:00.000Z',
+        festivalEndedAt: null,
       });
     }
   });

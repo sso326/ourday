@@ -115,6 +115,8 @@ export const payloadSchemas = {
     photoUploadsOpen: z.boolean(),
     modeChangedAt: z.iso.datetime(),
     undoableUntil: z.iso.datetime().nullable(),
+    // Optional for older clients/test publishers; real mode updates carry it.
+    festivalEndedAt: z.iso.datetime().nullable().optional(),
   }),
   sessionClosed: z.object({ reason: z.enum(SESSION_CLOSED_REASONS) }),
 } as const;

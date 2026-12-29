@@ -12,6 +12,9 @@
  * A guest cookie never passes requireAdmin. `uploadsOpen` is read from C2 so the tab
  * can show the switch; U5 stores nothing for it.
  */
+import { Readable } from 'node:stream';
+import type { Result } from '@contracts/common';
+import { MAX_ARCHIVE_FILES } from '../records/approved-photo-zip';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ok } from '@contracts/common';
@@ -24,6 +27,7 @@ import type { ReviewService } from '../records/review-service';
 import type { OriginCheck } from './origin';
 import {
   forbiddenOrigin,
+  noStore,
   invalidInput,
   sendError,
   sendResult,
@@ -44,7 +48,12 @@ export interface PhotoAdminRoutesDeps {
   readonly adminAccess: AdminAccessApi;
   readonly gardenState: GardenStateReader;
   /** null while U5 is off (no photo store configured). */
-  readonly service: { readonly reads: PhotoReads; readonly review: ReviewService } | null;
+  readonly service: {
+    readonly reads: PhotoReads;
+    readonly review: ReviewService;
+    readonly listExportPhotos: () => Promise<Result<readonly { photoId: string }[]>>;
+    readonly exportZip: (ids: readonly string[]) => AsyncGenerator<Buffer>;
+  } | null;
   readonly isAllowedOrigin: OriginCheck;
   readonly logger: ServerLogger;
 }
@@ -75,6 +84,7 @@ export async function registerPhotoAdminRoutes(
     return admin.value.adminId;
   }
 
+  let exporting = false;
   await app.register(async (scope) => {
     setU5ErrorHandler(scope, deps.logger);
 
@@ -88,6 +98,50 @@ export async function registerPhotoAdminRoutes(
       const state = await deps.gardenState.getGardenState();
       if (!state.ok) return sendResult(reply, state);
       return sendResult(reply, ok({ ...list.value, uploadsOpen: state.value.photoUploadsOpen }));
+    });
+
+    scope.get(`${ADMIN_PHOTOS_PATH}/export.zip`, async (request, reply) => {
+      if ((await adminOf(request, reply, false)) === null || deps.service === null) return reply;
+      // Only the admin's own navigation is expected; block browser cross-site downloads.
+      if (request.headers['sec-fetch-site'] === 'cross-site')
+        return sendError(reply, forbiddenOrigin());
+      if (exporting)
+        return sendError(reply, {
+          code: 'UPLOAD_BUSY',
+          message: 'another archive is being downloaded',
+          retryable: true,
+        });
+      exporting = true;
+      const release = () => {
+        exporting = false;
+      };
+      try {
+        const listed = await deps.service.listExportPhotos();
+        if (!listed.ok) {
+          release();
+          return sendResult(reply, listed);
+        }
+        if (listed.value.length > MAX_ARCHIVE_FILES) {
+          release();
+          return sendError(reply, {
+            code: 'TOO_LARGE',
+            message: 'too many photos in archive',
+            retryable: false,
+          });
+        }
+        const stream = Readable.from(
+          deps.service.exportZip(listed.value.map((photo) => photo.photoId)),
+        );
+        stream.once('close', release);
+        reply.raw.once('close', () => stream.destroy());
+        return noStore(reply)
+          .header('content-disposition', 'attachment; filename="ourday-approved-photos.zip"')
+          .type('application/zip')
+          .send(stream);
+      } catch (error) {
+        release();
+        throw error;
+      }
     });
 
     scope.post(ADMIN_UPLOADS_PATH, { bodyLimit: U5_JSON_BODY_LIMIT }, async (request, reply) => {

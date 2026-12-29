@@ -16,6 +16,7 @@ import {
   PutObjectCommand,
   S3Client,
   type ListObjectsV2CommandOutput,
+  type GetObjectCommandOutput,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ok, type Result } from '@contracts/common';
@@ -32,7 +33,11 @@ export interface TigrisSettings {
 }
 
 type AnyCommand =
-  PutObjectCommand | DeleteObjectCommand | DeleteObjectsCommand | ListObjectsV2Command;
+  | PutObjectCommand
+  | GetObjectCommand
+  | DeleteObjectCommand
+  | DeleteObjectsCommand
+  | ListObjectsV2Command;
 
 /** The two SDK calls the store makes; tests replace them to check the command shapes. */
 export interface S3Calls {
@@ -90,6 +95,17 @@ export function createTigrisPhotoStorage(
             CacheControl: 'private, max-age=900',
           }),
         );
+      }),
+    get: (key) =>
+      attempt('get', async () => {
+        const response = (await calls.send(
+          new GetObjectCommand({ Bucket, Key: key }),
+        )) as GetObjectCommandOutput;
+        if (!response.Body) throw new Error('missing photo body');
+        const bytes = await response.Body.transformToByteArray();
+        if (bytes.byteLength === 0 || bytes.byteLength > 10 * 1024 * 1024)
+          throw new Error('invalid stored JPEG size');
+        return bytes;
       }),
     delete: (key) =>
       attempt('delete', async () => {

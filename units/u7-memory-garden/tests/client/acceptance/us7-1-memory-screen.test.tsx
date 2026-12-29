@@ -77,7 +77,8 @@ describe('US7.1 Memory Garden으로 바꾸기 (screen)', () => {
     const { Overlay, host } = setUp(EMPTY_MEMORY_ART);
     render(<Overlay gardenState={MEMORY} />);
     const banner = screen.getByRole('status');
-    expect(banner.textContent).toBe('함께 가꾼 정원이 남아 있어요');
+    expect(banner.textContent).toContain('함께 가꾼 정원이 남아 있어요');
+    expect(banner.textContent).toContain('2027.02.27');
     expect(banner.querySelector('img')).toBeNull();
     expect(host.drawn.size).toBe(0);
   });

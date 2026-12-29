@@ -80,6 +80,7 @@ describe('memory photo store', () => {
         put: async () => {
           throw new Error('boom');
         },
+        get: async () => ({ ok: true, value: bytes }),
         delete: async () => ({ ok: true, value: undefined }),
         deletePrefix: async () => ({ ok: true, value: { deleted: 0 } }),
         sign: async () => ({ ok: true, value: 'x' }),

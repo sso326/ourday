@@ -88,9 +88,13 @@ export function createMemoryLayer(art: MemoryArtSlots, assetUrl: AssetUrl): Memo
     }
   }
 
+  // The ceremony can finish while contributions remain open. Keep the full bloom
+  // until the explicit (read-only) Memory Garden transition; do not change server mode.
+  const artMode = (value: GardenState) =>
+    value.mode === 'normal' && value.festivalEndedAt ? 'memory' : value.mode;
   function update(next: GardenState | null) {
     state = next;
-    current = next === null ? NOTHING : memoryView(next.mode, art, approved);
+    current = next === null ? NOTHING : memoryView(artMode(next), art, approved);
     draw();
     for (const listener of [...listeners]) listener();
   }
@@ -107,7 +111,7 @@ export function createMemoryLayer(art: MemoryArtSlots, assetUrl: AssetUrl): Memo
       for (const listener of [...detachListeners]) listener();
     },
     setGardenState(next) {
-      if (state !== null && next.mode === state.mode) {
+      if (state !== null && artMode(next) === artMode(state)) {
         state = next;
         return;
       }

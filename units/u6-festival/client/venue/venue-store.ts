@@ -4,9 +4,8 @@
  *
  * - festival: the celebration frame; normal before any end: "곧 두 사람의 매화가 핍니다";
  *   normal after an end, or memory: "와 주셔서 고맙습니다" (domain venueViewOf).
- * - The garden state the venue garden hands over does not refresh festivalEndedAt on a
- *   gardenStateChanged, so on a change to normal the venue reads its frame once and picks
- *   the screen from that answer (BR3.4, BR3.5).
+ * - A mode change carries festivalEndedAt; an extra read confirms the state and supports
+ *   older event senders (BR3.4, BR3.5).
  * - Every list read (each round end, and every 30 s while the frame is not playing) also
  *   brings the mode and festivalEndedAt, so a missed notification is caught up (BR3.5).
  * - A heartbeat goes out at once and every 30 s, also while the screen is not visible
@@ -135,6 +134,7 @@ export function createVenueStore(options: {
         heartbeatLoop();
         syncLoop();
       }
+      if (garden.festivalEndedAt !== null) knownEndedAt = garden.festivalEndedAt;
       if (garden.mode === 'festival') {
         set('festival');
         frames.start();

@@ -56,6 +56,7 @@ export function createU6VenuePieces(options: U6VenueOptions): U6VenuePieces {
     timers,
     reducedMotion,
     welcomeMemory: null,
+    retainFinalArt: true,
   });
   return {
     venue,

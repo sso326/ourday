@@ -27,7 +27,22 @@
 import { gardenMoodAt } from './garden-atmosphere';
 import { WISH_DURATION_MS } from './wish-celebration';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
-import { roomMap, otherRoom, roomPortal, nearRoomPortal, nearMemoryPoint, nearGardenFountain, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, GARDEN_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, MEMORY_WALK_SOCKET_PATH, GARDEN_RETURN_SOCKET_PATH, ROOM_LABELS, type GardenRoom } from '@contracts/garden-rooms';
+import {
+  roomMap,
+  otherRoom,
+  roomPortal,
+  nearRoomPortal,
+  nearMemoryPoint,
+  nearGardenFountain,
+  MEMORY_GALLERY_POINT,
+  MEMORY_LETTERS_POINT,
+  GARDEN_FOUNTAIN_POINT,
+  MEMORY_PHOTO_POINT,
+  MEMORY_WALK_SOCKET_PATH,
+  GARDEN_RETURN_SOCKET_PATH,
+  ROOM_LABELS,
+  type GardenRoom,
+} from '@contracts/garden-rooms';
 import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
 import type { Position } from '@contracts/garden-realtime';
 import type { GardenState } from '@contracts/garden-state';
@@ -47,11 +62,17 @@ import type { SlotRegistry } from '../shell/slots';
 import { attachGardenLayers, deliverToSubscriptions, signalCatchUp } from './garden-pieces';
 import { BubbleComposer } from './BubbleComposer';
 import { PhotoSouvenir, souvenirAvailable } from './PhotoSouvenir';
+import { WeddingThankYou } from './WeddingThankYou';
 import { markVisit } from './memory-stamps';
 import { GardenMinimap } from './GardenMinimap';
 import { RemoteGuests } from './remote-guests';
 import type { GardenVariant } from './view-variant';
-import { loadPhaserViewport, type AvatarAnchor, type GardenViewport, type GardenViewportFactory } from './viewport';
+import {
+  loadPhaserViewport,
+  type AvatarAnchor,
+  type GardenViewport,
+  type GardenViewportFactory,
+} from './viewport';
 
 /** U2 BR1.6 d: the first connection must open within 10 s. */
 export const FIRST_OPEN_TIMEOUT_MS = 10_000;
@@ -134,7 +155,8 @@ export function GardenScreen({
   const [bubbleConnected, setBubbleConnected] = useState(false);
   const [room, setRoom] = useState<GardenRoom>('garden');
   const [returning, setReturning] = useState(false);
-  const initialPosition = returning && room === 'garden' ? roomPortal('garden') : roomMap(room).entryPosition;
+  const initialPosition =
+    returning && room === 'garden' ? roomPortal('garden') : roomMap(room).entryPosition;
   const [mapPosition, setMapPosition] = useState(roomMap('garden').entryPosition);
   const lastPosition = useRef(roomMap('garden').entryPosition);
   const [previousPosition, setPreviousPosition] = useState<Position | null>(null);
@@ -148,7 +170,8 @@ export function GardenScreen({
   const [wishNotice, setWishNotice] = useState(0);
   const [avatarAnchor, setAvatarAnchor] = useState<AvatarAnchor | null>(null);
   const [mood, setMood] = useState(() => gardenMoodAt(new Date()));
-  const ambienceEnabled = room === 'memory-walk' || (gardenState ?? boot.gardenState)?.mode === 'normal';
+  const ambienceEnabled =
+    room === 'memory-walk' || (gardenState ?? boot.gardenState)?.mode === 'normal';
   const ambienceEnabledRef = useRef(ambienceEnabled);
   ambienceEnabledRef.current = ambienceEnabled;
   useEffect(() => {
@@ -162,7 +185,12 @@ export function GardenScreen({
     setWishNotice((n) => n + 1);
     wishTimer.current = setTimeout(() => setWishNotice(0), WISH_DURATION_MS + 300);
   };
-  useEffect(() => () => { if (wishTimer.current !== null) clearTimeout(wishTimer.current); }, []);
+  useEffect(
+    () => () => {
+      if (wishTimer.current !== null) clearTimeout(wishTimer.current);
+    },
+    [],
+  );
   const hasGallery = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'photos');
   const hasPhotoZone = Boolean(self && souvenirAvailable(boot));
   const hasLetters = slots.getSnapshot().sheets.some((sheet) => sheet.id === 'flower-browse');
@@ -172,16 +200,39 @@ export function GardenScreen({
   const openLetters = () => slots.openSheet('flower-browse', { messagesOnly: true });
   const destination = otherRoom(room);
   const canTravel = bubbleConnected && roomViewReady && !transitioning;
-  const pointFor = (target: Destination): Position => target === 'portal' ? roomPortal(room)
-    : target === 'gallery' ? MEMORY_GALLERY_POINT : target === 'letters' ? MEMORY_LETTERS_POINT : target === 'photo-zone' ? MEMORY_PHOTO_POINT : GARDEN_FOUNTAIN_POINT;
-  const destinationLabel = (target: Destination) => target === 'portal' ? ROOM_LABELS[destination]
-    : target === 'gallery' ? '추억 앨범' : target === 'letters' ? '축하 우체통' : target === 'photo-zone' ? '포토존' : '소원 분수';
-  const isNear = (target: Destination) => target === 'portal' ? nearRoomPortal(room, mapPosition)
-    : target === 'fountain' ? room === 'garden' && nearGardenFountain(mapPosition)
-    : nearMemoryPoint(mapPosition, pointFor(target));
-  const canTakeSouvenir = room === 'memory-walk' && hasPhotoZone && canTravel && !journey && isNear('photo-zone');
+  const pointFor = (target: Destination): Position =>
+    target === 'portal'
+      ? roomPortal(room)
+      : target === 'gallery'
+        ? MEMORY_GALLERY_POINT
+        : target === 'letters'
+          ? MEMORY_LETTERS_POINT
+          : target === 'photo-zone'
+            ? MEMORY_PHOTO_POINT
+            : GARDEN_FOUNTAIN_POINT;
+  const destinationLabel = (target: Destination) =>
+    target === 'portal'
+      ? ROOM_LABELS[destination]
+      : target === 'gallery'
+        ? '추억 앨범'
+        : target === 'letters'
+          ? '축하 우체통'
+          : target === 'photo-zone'
+            ? '포토존'
+            : '소원 분수';
+  const isNear = (target: Destination) =>
+    target === 'portal'
+      ? nearRoomPortal(room, mapPosition)
+      : target === 'fountain'
+        ? room === 'garden' && nearGardenFountain(mapPosition)
+        : nearMemoryPoint(mapPosition, pointFor(target));
+  const canTakeSouvenir =
+    room === 'memory-walk' && hasPhotoZone && canTravel && !journey && isNear('photo-zone');
   const photoIcon = slots.assetUrl('UI-003', 'icon-photo.png');
-  const cancelJourney = () => { setJourney(null); viewport.current?.stopWalk?.(); };
+  const cancelJourney = () => {
+    setJourney(null);
+    viewport.current?.stopWalk?.();
+  };
   const moveDirection = (dx: number, dy: number) => {
     if (!canTravel) return;
     const tile = tileOf(mapPosition);
@@ -196,9 +247,18 @@ export function GardenScreen({
   };
   const finishJourney = (target: Destination) => {
     cancelJourney();
-    if (target === 'gallery') { openGallery(); return; }
-    if (target === 'letters') { openLetters(); return; }
-    if (target === 'fountain') { viewport.current?.wish?.(); return; }
+    if (target === 'gallery') {
+      openGallery();
+      return;
+    }
+    if (target === 'letters') {
+      openLetters();
+      return;
+    }
+    if (target === 'fountain') {
+      viewport.current?.wish?.();
+      return;
+    }
     // Arrival should leave the scene visible so guests can watch the couple greet them.
     if (target === 'photo-zone') return;
     transferFrom.current = room;
@@ -210,7 +270,9 @@ export function GardenScreen({
     setRoomViewReady(false);
     setShowHint(false);
     setReturning(destination === 'garden');
-    setMapPosition(destination === 'garden' ? roomPortal('garden') : roomMap(destination).entryPosition);
+    setMapPosition(
+      destination === 'garden' ? roomPortal('garden') : roomMap(destination).entryPosition,
+    );
     setAvatarAnchor(null);
     setRoom(destination);
   };
@@ -332,7 +394,18 @@ export function GardenScreen({
       } else if (m.type === 'presenceBubble') {
         view.showBubble?.(m.payload.guestId, m.payload.text);
       } else if (m.type === 'gardenStateChanged') {
-        onGardenState((current) => (current ? { ...current, ...m.payload } : current));
+        onGardenState((current) =>
+          current
+            ? {
+                ...current,
+                ...m.payload,
+                festivalEndedAt:
+                  m.payload.festivalEndedAt === undefined
+                    ? current.festivalEndedAt
+                    : m.payload.festivalEndedAt,
+              }
+            : current,
+        );
       }
       deliverToSubscriptions(slots.getSnapshot().realtimeSubscriptions, m);
     };
@@ -365,7 +438,11 @@ export function GardenScreen({
           const old = lastPosition.current;
           const oldTile = tileOf(old);
           const entryTile = tileOf(initialPosition);
-          if (!venue && isWalkable(roomMap(room), oldTile) && (oldTile.x !== entryTile.x || oldTile.y !== entryTile.y)) {
+          if (
+            !venue &&
+            isWalkable(roomMap(room), oldTile) &&
+            (oldTile.x !== entryTile.x || oldTile.y !== entryTile.y)
+          ) {
             setPreviousPosition(tileCenter(oldTile));
           }
           viewport.current?.resetSelf();
@@ -392,9 +469,13 @@ export function GardenScreen({
       // The venue screen uses its own path, where only the venue check runs (BR3.2).
       connection = connectGarden(
         handlerFor(connectionId),
-        venue ? { path: VENUE_SOCKET_PATH, ...connectionOptions } :
-          room === 'memory-walk' ? { ...connectionOptions, path: MEMORY_WALK_SOCKET_PATH } :
-          returning ? { ...connectionOptions, path: GARDEN_RETURN_SOCKET_PATH } : connectionOptions,
+        venue
+          ? { path: VENUE_SOCKET_PATH, ...connectionOptions }
+          : room === 'memory-walk'
+            ? { ...connectionOptions, path: MEMORY_WALK_SOCKET_PATH }
+            : returning
+              ? { ...connectionOptions, path: GARDEN_RETURN_SOCKET_PATH }
+              : connectionOptions,
       );
     };
     reconnectNow.current = () => {
@@ -424,15 +505,32 @@ export function GardenScreen({
         // While reconnecting the own avatar still moves; nothing is sent (U2 BR7.1).
         onMove: (position) => {
           connection?.sendMove(position);
-          if (!cancelled) { lastPosition.current = position; setMapPosition(position); }
+          if (!cancelled) {
+            lastPosition.current = position;
+            setMapPosition(position);
+          }
         },
         onFirstTap: () => setShowHint(false),
-        onAvatarAnchor: (anchor) => { if (!cancelled) setAvatarAnchor(anchor); },
-        onManualWalk: () => { setJourney(null); setPreviousPosition(null); setShowHint(false); },
-        ...(room === 'memory-walk' && hasGallery ? { onGallery: () => openDestination.current('gallery') } : {}),
-        ...(room === 'memory-walk' && hasLetters ? { onLetters: () => openDestination.current('letters') } : {}),
-        ...(room === 'garden' && !venue ? { onFountain: () => openDestination.current('fountain'), onWish: showWish } : {}),
-        ...(room === 'memory-walk' && hasPhotoZone ? { onPhotoZone: () => openDestination.current('photo-zone') } : {}),
+        onAvatarAnchor: (anchor) => {
+          if (!cancelled) setAvatarAnchor(anchor);
+        },
+        onManualWalk: () => {
+          setJourney(null);
+          setPreviousPosition(null);
+          setShowHint(false);
+        },
+        ...(room === 'memory-walk' && hasGallery
+          ? { onGallery: () => openDestination.current('gallery') }
+          : {}),
+        ...(room === 'memory-walk' && hasLetters
+          ? { onLetters: () => openDestination.current('letters') }
+          : {}),
+        ...(room === 'garden' && !venue
+          ? { onFountain: () => openDestination.current('fountain'), onWish: showWish }
+          : {}),
+        ...(room === 'memory-walk' && hasPhotoZone
+          ? { onPhotoZone: () => openDestination.current('photo-zone') }
+          : {}),
       })
         .then((view) => {
           if (cancelled) {
@@ -445,7 +543,8 @@ export function GardenScreen({
           }
           viewport.current = view;
           view.setMood?.(gardenMoodAt(new Date()), ambienceEnabledRef.current);
-          if (room === 'garden') detachLayers = attachGardenLayers(view, slots.getSnapshot().gardenLayers);
+          if (room === 'garden')
+            detachLayers = attachGardenLayers(view, slots.getSnapshot().gardenLayers);
           viewReady = true;
           clearFirstTimerIfReady();
           setRoomViewReady(true);
@@ -475,7 +574,9 @@ export function GardenScreen({
     // Reconnect only on purpose ("여기서 다시 열기", G7 retry); props are fixed for the page's life.
   }, [attempt, openedElsewhere, gardenFull, room, returning]);
 
-  useEffect(() => { viewport.current?.setMood?.(mood, ambienceEnabled); }, [mood, ambienceEnabled]);
+  useEffect(() => {
+    viewport.current?.setMood?.(mood, ambienceEnabled);
+  }, [mood, ambienceEnabled]);
   const ReconnectView = reconnectRef.current?.View;
   // Overlays need a garden state; until one is known (no boot state yet) they wait.
   const overlayState = gardenState ?? boot.gardenState;
@@ -507,9 +608,17 @@ export function GardenScreen({
         tabIndex={venue ? undefined : 0}
         onKeyDown={(event) => {
           if (venue) return;
-          const directions: Record<string, [number, number]> = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+          const directions: Record<string, [number, number]> = {
+            ArrowUp: [0, -1],
+            ArrowDown: [0, 1],
+            ArrowLeft: [-1, 0],
+            ArrowRight: [1, 0],
+          };
           const step = directions[event.key];
-          if (step) { event.preventDefault(); moveDirection(...step); }
+          if (step) {
+            event.preventDefault();
+            moveDirection(...step);
+          }
         }}
       />
       {!venue && !openedElsewhere && !gardenFull && !viewFailed && (
@@ -522,45 +631,167 @@ export function GardenScreen({
             hasGallery={room === 'memory-walk' && hasGallery}
             hasLetters={room === 'memory-walk' && hasLetters}
             hasPhotoZone={room === 'memory-walk' && hasPhotoZone}
-            assetUrl={(id, file) => boot.assets.some(a => a.id === id) ? slots.assetUrl(id, file) : undefined}
-            destinations={room === 'memory-walk' ? [
-              ...(hasGallery ? [{ label: '추억 앨범', icon: 'album' as const, action: canTravel ? () => startJourney('gallery') : undefined }] : []),
-              ...(hasLetters ? [{ label: '축하 우체통', icon: 'letter' as const, action: canTravel ? () => startJourney('letters') : undefined }] : []),
-              ...(hasPhotoZone ? [{ label: '포토존', icon: 'photo' as const, action: canTravel ? () => startJourney('photo-zone') : undefined }] : []),
-            ] : [{ label: '소원 분수', icon: 'fountain' as const, action: canTravel ? () => startJourney('fountain') : undefined }]}
+            assetUrl={(id, file) =>
+              boot.assets.some((a) => a.id === id) ? slots.assetUrl(id, file) : undefined
+            }
+            destinations={
+              room === 'memory-walk'
+                ? [
+                    ...(hasGallery
+                      ? [
+                          {
+                            label: '추억 앨범',
+                            icon: 'album' as const,
+                            action: canTravel ? () => startJourney('gallery') : undefined,
+                          },
+                        ]
+                      : []),
+                    ...(hasLetters
+                      ? [
+                          {
+                            label: '축하 우체통',
+                            icon: 'letter' as const,
+                            action: canTravel ? () => startJourney('letters') : undefined,
+                          },
+                        ]
+                      : []),
+                    ...(hasPhotoZone
+                      ? [
+                          {
+                            label: '포토존',
+                            icon: 'photo' as const,
+                            action: canTravel ? () => startJourney('photo-zone') : undefined,
+                          },
+                        ]
+                      : []),
+                  ]
+                : [
+                    {
+                      label: '소원 분수',
+                      icon: 'fountain' as const,
+                      action: canTravel ? () => startJourney('fountain') : undefined,
+                    },
+                  ]
+            }
             journeyLabel={journey ? `${destinationLabel(journey)} 이동 중…` : undefined}
             onCancelJourney={cancelJourney}
           />
-          {room === 'memory-walk' && overlayState?.mode === 'festival' && !transitioning && !roomError && !previousPosition && (
-            <aside className="od-festival-return" aria-label="축제 안내">
-              <p role="status"><span aria-hidden="true">✦</span> 웨딩정원에서 축제가 시작됐어요!</p>
-              <button type="button" className="od-pill-button" disabled={!canTravel || journey === 'portal'}
-                onClick={() => startJourney('portal')}>{journey === 'portal' ? '웨딩정원으로 이동 중…' : '축제에 함께하기'}</button>
-            </aside>
+          {room === 'memory-walk' &&
+            overlayState?.mode === 'festival' &&
+            !transitioning &&
+            !roomError &&
+            !previousPosition && (
+              <aside className="od-festival-return" aria-label="축제 안내">
+                <p role="status">
+                  <span aria-hidden="true">✦</span> 웨딩정원에서 축제가 시작됐어요!
+                </p>
+                <button
+                  type="button"
+                  className="od-pill-button"
+                  disabled={!canTravel || journey === 'portal'}
+                  onClick={() => startJourney('portal')}
+                >
+                  {journey === 'portal' ? '웨딩정원으로 이동 중…' : '축제에 함께하기'}
+                </button>
+              </aside>
+            )}
+          {overlayState?.mode === 'normal' &&
+            overlayState.festivalEndedAt &&
+            self &&
+            !transitioning &&
+            !roomError &&
+            !previousPosition && (
+              <WeddingThankYou
+                key={`${self.guestId}:${overlayState.festivalEndedAt}`}
+                guestId={self.guestId}
+                endedAt={overlayState.festivalEndedAt}
+              />
+            )}
+          {transitioning && (
+            <div className="od-room-feedback" role="status" data-testid="room-transition">
+              {' '}
+              {ROOM_LABELS[transitioning]} 연결 중…
+            </div>
           )}
-          {transitioning && <div className="od-room-feedback" role="status" data-testid="room-transition"> {ROOM_LABELS[transitioning]} 연결 중…</div>}
-          {previousPosition && canTravel && !roomError && <div className="od-room-feedback od-return-position" role="status">
-            <p>다시 연결되어 입구에서 시작했어요.</p>
-            <button type="button" className="od-pill-button" onClick={() => { cancelJourney(); viewport.current?.walkTo?.(previousPosition); setPreviousPosition(null); }}>이전 위치로 이동</button>
-            <button type="button" className="od-link-button" onClick={() => setPreviousPosition(null)}>닫기</button>
-          </div>}
-          {roomError && <div className="od-room-feedback od-room-feedback-error" role="alert" data-testid="room-error">
-            <p>{roomError}</p>
-            <button type="button" className="od-pill-button" disabled={!canTravel} onClick={() => startJourney('portal')}>다시 이동하기</button>
-            <button type="button" className="od-link-button" onClick={() => setRoomError(null)}>닫기</button>
-          </div>}
-          {room === 'garden' && wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
+          {previousPosition && canTravel && !roomError && (
+            <div className="od-room-feedback od-return-position" role="status">
+              <p>다시 연결되어 입구에서 시작했어요.</p>
+              <button
+                type="button"
+                className="od-pill-button"
+                onClick={() => {
+                  cancelJourney();
+                  viewport.current?.walkTo?.(previousPosition);
+                  setPreviousPosition(null);
+                }}
+              >
+                이전 위치로 이동
+              </button>
+              <button
+                type="button"
+                className="od-link-button"
+                onClick={() => setPreviousPosition(null)}
+              >
+                닫기
+              </button>
+            </div>
+          )}
+          {roomError && (
+            <div
+              className="od-room-feedback od-room-feedback-error"
+              role="alert"
+              data-testid="room-error"
+            >
+              <p>{roomError}</p>
+              <button
+                type="button"
+                className="od-pill-button"
+                disabled={!canTravel}
+                onClick={() => startJourney('portal')}
+              >
+                다시 이동하기
+              </button>
+              <button type="button" className="od-link-button" onClick={() => setRoomError(null)}>
+                닫기
+              </button>
+            </div>
+          )}
+          {room === 'garden' && wishNotice > 0 && (
+            <p key={wishNotice} className="od-wish-notice" role="status">
+              두 사람의 행복을 응원해요 ♡
+            </p>
+          )}
           {canTakeSouvenir && !souvenir && (
-            <button type="button" className="od-photo-zone-action" onClick={() => { cancelJourney(); setSouvenir(true); }}>
-              {photoIcon && <img className="od-pixel" src={photoIcon} width={32} height={32} alt="" />}
+            <button
+              type="button"
+              className="od-photo-zone-action"
+              onClick={() => {
+                cancelJourney();
+                setSouvenir(true);
+              }}
+            >
+              {photoIcon && (
+                <img className="od-pixel" src={photoIcon} width={32} height={32} alt="" />
+              )}
               기념사진 찍기
             </button>
           )}
-          {souvenir && self && room === 'memory-walk' && <PhotoSouvenir boot={boot} guest={self} close={() => setSouvenir(false)} />}
-          <BubbleComposer anchor={avatarAnchor} connected={bubbleConnected} onOpen={cancelJourney} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} frameUrl={slots.assetUrl('INT-005', 'bubble-frame.png')} tailUrl={slots.assetUrl('INT-005', 'bubble-tail.png')} />
+          {souvenir && self && room === 'memory-walk' && (
+            <PhotoSouvenir boot={boot} guest={self} close={() => setSouvenir(false)} />
+          )}
+          <BubbleComposer
+            anchor={avatarAnchor}
+            connected={bubbleConnected}
+            onOpen={cancelJourney}
+            send={(text) => sendBubble.current(text)}
+            reactionUrl={(file) => slots.assetUrl('INT-006', file)}
+            frameUrl={slots.assetUrl('INT-005', 'bubble-frame.png')}
+            tailUrl={slots.assetUrl('INT-005', 'bubble-tail.png')}
+          />
         </>
       )}
-      {overlayState && room === 'garden' &&
+      {overlayState &&
+        room === 'garden' &&
         gardenLayers.map((layer) => {
           const Overlay = layer.overlay;
           return Overlay ? (

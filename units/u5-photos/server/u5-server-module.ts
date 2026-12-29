@@ -14,6 +14,7 @@
  * - recordCount (C5 column 사진) for U3's guest list,
  * - registerRoutes: the guest API (/api/photos) and the admin API (/admin/api/photos).
  */
+import { approvedPhotoZip } from './records/approved-photo-zip';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { AdminAccessApi } from '@contracts/admin-access';
@@ -98,6 +99,8 @@ export function createU5ServerModule(options: U5ServerModuleOptions): U5ServerMo
           });
           return {
             reads,
+            listExportPhotos: () => repo.listApproved(),
+            exportZip: (ids: readonly string[]) => approvedPhotoZip(ids, repo, storage),
             upload: createUploadService({
               repo,
               storage,

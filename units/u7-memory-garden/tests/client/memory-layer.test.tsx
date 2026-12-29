@@ -26,6 +26,17 @@ function layerWith(approved = APPROVED_ASSETS) {
 }
 
 describe('memory layer', () => {
+  it('keeps the full bloom after a real end without requiring read-only memory mode', () => {
+    const layer = layerWith();
+    const host = createFakeHost();
+    layer.attach(host);
+    layer.setGardenState(FESTIVAL);
+    expect(host.drawn.has('bloom')).toBe(false);
+    layer.setGardenState({ ...NORMAL, festivalEndedAt: '2027-02-27T05:00:00.000Z' });
+    expect(host.drawn.get('bloom')?.frame).toBe(2);
+    layer.setGardenState(NORMAL);
+    expect(host.drawn.has('bloom')).toBe(false);
+  });
   it('in memory draws the full bloom on the trunk and a petal on every path tile', () => {
     const layer = layerWith();
     const host = createFakeHost();

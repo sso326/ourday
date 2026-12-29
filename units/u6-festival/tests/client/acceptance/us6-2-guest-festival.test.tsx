@@ -48,7 +48,7 @@ describe('US6.2 하객 Festival 화면 (screen)', () => {
     expect(screen.queryByTestId('festival-chip')).toBeNull();
     view.rerender(<Overlay gardenState={FESTIVAL} />);
     await act(settle);
-    expect(screen.getByTestId('festival-chip').textContent).toContain('Festival 진행 중');
+    expect(screen.getByTestId('festival-chip').textContent).toContain('결혼식 축제');
     expect(screen.getByTestId('festival-welcome').textContent).toContain(
       '지금 두 사람의 매화가 피었어요',
     );

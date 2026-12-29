@@ -27,7 +27,7 @@ export function createMemoryOverlay(
       view.ornament === null ? undefined : assetUrl(view.ornament.asset, view.ornament.file);
     return (
       <div className="u7-overlay" data-testid="memory-overlay">
-        <MemoryBanner ornamentUrl={ornamentUrl} />
+        <MemoryBanner ornamentUrl={ornamentUrl} weddingDate={gardenState.weddingInfo.weddingDate} />
       </div>
     );
   };

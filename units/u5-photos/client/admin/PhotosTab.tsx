@@ -177,6 +177,23 @@ export function PhotosTab({ api }: AdminTabProps) {
             </button>
           ))}
         </div>
+        <div className="u5-admin-switch">
+          <span className="admin-muted">승인된 사진 {list.counts.approved}장 · JPEG ZIP</span>
+          {list.counts.approved > 0 ? (
+            <a
+              className="admin-button admin-button-quiet"
+              href="/admin/api/photos/export.zip"
+              download="ourday-approved-photos.zip"
+              data-testid="photos-admin-export"
+            >
+              승인 사진 전체 다운로드
+            </a>
+          ) : (
+            <button type="button" className="admin-button admin-button-quiet" disabled>
+              승인 사진 전체 다운로드
+            </button>
+          )}
+        </div>
         {list.photos.length === 0 ? (
           <p className="admin-muted" data-testid="photos-admin-empty">
             {status === 'pending' ? COPY.admin.emptyPending : COPY.admin.emptyOther}
