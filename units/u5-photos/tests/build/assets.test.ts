@@ -40,18 +40,19 @@ const assetUrlCalls = sources.flatMap((text) =>
 );
 
 describe('U5 assets', () => {
-  it('uses only approved status icons and empty album art', () => {
+  it('uses only approved status, action and album art', () => {
     const ids = new Set(sources.flatMap((text) => [...text.matchAll(ASSET_ID)].map((m) => m[1])));
-    expect([...ids].sort()).toEqual(['UI-001', 'UI-004']);
+    expect([...ids].sort()).toEqual(['MEM-003', 'UI-001', 'UI-003', 'UI-004']);
     for (const id of ids) expect(catalog.assets.find((a) => a.id === id)?.status).toBe('approved');
   });
 
-  it('every file it asks assetUrl for is a file UI-001 lists', () => {
-    const listed = catalog.assets.find((a) => a.id === 'UI-001')?.files ?? [];
+  it('every file it asks assetUrl for is a listed approved catalog file', () => {
     expect(assetUrlCalls.length).toBeGreaterThan(0);
     for (const call of assetUrlCalls) {
-      expect(call.id).toBe('STATUS_ICON_ASSET');
-      expect(listed).toContain(call.file);
+      const id = call.id === 'STATUS_ICON_ASSET' ? 'UI-001' : call.id.replace(/['"]/g, '');
+      const asset = catalog.assets.find(a => a.id === id);
+      expect(asset?.status).toBe('approved');
+      expect(asset?.files).toContain(call.file);
     }
   });
 
@@ -61,7 +62,7 @@ describe('U5 assets', () => {
     ]);
     const direct = paths
       .map((m) => m[0])
-      .filter((p) => !/^['"](status-success|status-warning|status-error|restart)\.svg['"]$/.test(p))
+      .filter((p) => !assetUrlCalls.some(call => p === `'${call.file}'` || p === `"${call.file}"`))
       // The multipart filename of the guest's own photo (photo-sheet-store), not an asset.
       .filter((p) => p !== "'photo.jpg'");
     expect(direct).toEqual([]);

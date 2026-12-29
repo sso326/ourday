@@ -154,8 +154,9 @@ export function registerU4GuestPieces(
         id: BROWSE_DOCK_BUTTON_ID,
         order: DOCK_BUTTON_ORDER + 1,
         label: '꽃 구경',
-        icon: FLOWER_ASSET,
-        iconFrame: { index: FLOWER_FRAME.daisy, size: 32 },
+        ...(slots.assetUrl('UI-003', 'icon-flower-browse.png')
+          ? { icon: 'UI-003', iconFile: 'icon-flower-browse.png' }
+          : { icon: FLOWER_ASSET, iconFrame: { index: FLOWER_FRAME.daisy, size: 32 } }),
         opensSheet: BROWSE_SHEET_ID,
         rooms: ['garden'],
         visibleWhen: () => true,

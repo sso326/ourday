@@ -40,6 +40,8 @@ export function registerU5GuestPieces(
     restart: slots.assetUrl(STATUS_ICON_ASSET, 'restart.svg'),
   };
   const emptyArt = slots.assetUrl('UI-004');
+  const coverArt = slots.assetUrl('MEM-003');
+  const cameraIcon = slots.assetUrl('UI-003', 'icon-photo.png');
   let closeSheet: (() => void) | null = null;
   const store = createPhotoSheetStore({
     api: options.api ?? createPhotosApi(),
@@ -50,7 +52,7 @@ export function registerU5GuestPieces(
 
   function PhotoSheetPiece(props: SheetProps) {
     closeSheet = props.close;
-    return createElement(PhotoSheet, { ...props, store, icons, ...(emptyArt ? { emptyArt } : {}) });
+    return createElement(PhotoSheet, { ...props, store, icons, ...(emptyArt ? { emptyArt } : {}), ...(coverArt ? { coverArt } : {}), ...(cameraIcon ? { cameraIcon } : {}) });
   }
 
   const registered = slots.registerSheet({ id: SHEET_ID, title: COPY.sheetTitle, component: PhotoSheetPiece });

@@ -175,6 +175,8 @@ export function GardenScreen({
   const isNear = (target: Destination) => target === 'portal' ? nearRoomPortal(room, mapPosition)
     : target === 'fountain' ? nearMemoryFountain(mapPosition)
     : nearMemoryPoint(mapPosition, pointFor(target));
+  const canTakeSouvenir = room === 'memory-walk' && hasPhotoZone && canTravel && !journey && isNear('photo-zone');
+  const photoIcon = slots.assetUrl('UI-003', 'icon-photo.png');
   const cancelJourney = () => { setJourney(null); viewport.current?.stopWalk?.(); };
   const moveDirection = (dx: number, dy: number) => {
     if (!canTravel) return;
@@ -193,7 +195,8 @@ export function GardenScreen({
     if (target === 'gallery') { openGallery(); return; }
     if (target === 'letters') { openLetters(); return; }
     if (target === 'fountain') { viewport.current?.wish?.(); return; }
-    if (target === 'photo-zone') { setSouvenir(true); return; }
+    // Arrival should leave the scene visible so guests can watch the couple greet them.
+    if (target === 'photo-zone') return;
     transferFrom.current = room;
     setTransitioning(destination);
     setRoomError(null);
@@ -537,8 +540,14 @@ export function GardenScreen({
             <button type="button" className="od-link-button" onClick={() => setRoomError(null)}>닫기</button>
           </div>}
           {room === 'memory-walk' && wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
+          {canTakeSouvenir && !souvenir && (
+            <button type="button" className="od-photo-zone-action" onClick={() => { cancelJourney(); setSouvenir(true); }}>
+              {photoIcon && <img className="od-pixel" src={photoIcon} width={32} height={32} alt="" />}
+              기념사진 찍기
+            </button>
+          )}
           {souvenir && self && room === 'memory-walk' && <PhotoSouvenir boot={boot} guest={self} close={() => setSouvenir(false)} />}
-          <BubbleComposer anchor={avatarAnchor} connected={bubbleConnected} onOpen={cancelJourney} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} />
+          <BubbleComposer anchor={avatarAnchor} connected={bubbleConnected} onOpen={cancelJourney} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} frameUrl={slots.assetUrl('INT-005', 'bubble-frame.png')} tailUrl={slots.assetUrl('INT-005', 'bubble-tail.png')} />
         </>
       )}
       {overlayState && room === 'garden' &&

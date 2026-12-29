@@ -1369,3 +1369,43 @@ body {
   .od-entry { max-width: 560px; }
   .od-entry .od-welcome, .od-entry .od-entry-sheet, .od-entry .od-entry-locked { max-width: 480px; }
 }
+
+/* The photo zone is a place to visit, not an automatic modal. The explicit
+   camera action stays clear of the couple and appears only within reach. */
+.od-photo-zone-action {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 2px solid var(--od-garden-paper);
+  border-radius: 10px;
+  background: var(--od-forest-deep);
+  color: var(--od-paper);
+  font: 700 15px/1.4 var(--od-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.od-photo-zone-action img { flex: none; }
+.od-photo-zone-action:hover { background: var(--od-forest); }
+.od-photo-zone-action:focus-visible { outline: 2px solid var(--od-forest-deep); outline-offset: 3px; }
+.od-map-destinations .od-map-action-icon { width: 24px; height: 24px; }
+.od-avatar-bubble-icon.od-avatar-pixel-bubble {
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.od-avatar-pixel-bubble::after { display: none; }
+.od-avatar-bubble-frame { position: absolute; inset: 0; width: 24px; height: 24px; image-rendering: pixelated; }
+.od-avatar-bubble-tail { position: absolute; top: 22px; left: 7px; width: 10px; height: 7px; image-rendering: pixelated; }
+.od-avatar-bubble-dots { position: relative; }

@@ -28,8 +28,10 @@ describe('C4 pieces registered by U5', () => {
     expect(slots.sheets).toHaveLength(1);
   });
 
-  it('uses approved status icons and decorative empty-album art', () => {
+  it('uses approved status icons, action icons and decorative album art', () => {
     const { slots } = register();
-    expect(slots.assetCalls.every((c) => ['UI-001', 'UI-004'].includes(c.id))).toBe(true);
+    expect(slots.assetCalls).toContainEqual({ id: 'UI-003', file: 'icon-photo.png' });
+    expect(slots.assetCalls.some(c => c.id === 'MEM-003')).toBe(true);
+    expect(slots.assetCalls.every((c) => ['UI-001', 'UI-003', 'UI-004', 'MEM-003'].includes(c.id))).toBe(true);
   });
 });

@@ -24,7 +24,8 @@ describe('garden minimap', () => {
     render(<GardenMinimap position={GARDEN_MAP.entryPosition} room="memory-walk" hasPhotoZone
       assetUrl={(id, file) => `/assets/${id}/${file}`} destinations={[{ label: '포토존', icon: 'photo', action }]} />);
     const button = screen.getByRole('button', { name: '포토존' });
-    expect(button.querySelector('img')?.getAttribute('src')).toBe('/assets/UI-005/photo.png');
+    expect(button.querySelector('img')?.getAttribute('src')).toBe('/assets/UI-003/icon-photo.png');
+    expect(screen.getByRole('button', { name: '지도에서 포토존 이동' }).querySelector('img')?.getAttribute('src')).toBe('/assets/UI-005/photo.png');
     expect(screen.getByText('포토존', { selector: '.od-minimap-legend span' })).toBeTruthy();
   });
 

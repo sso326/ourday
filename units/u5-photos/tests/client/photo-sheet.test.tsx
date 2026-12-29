@@ -66,6 +66,7 @@ function setUp(
     collectionOnly?: boolean;
     albumView?: boolean;
     initialAdd?: boolean;
+    coverArt?: string;
     prepare?: (file: File) => Result<PreparedPhoto> | Promise<Result<PreparedPhoto>>;
     firstList?: () => Result<GuestPhotos>;
   } = {},
@@ -83,7 +84,7 @@ function setUp(
     makeUploadKey: () => `upload-key-${(keys += 1)}-abcdefghij`,
   });
   const view = (state: GardenState) => (
-    <PhotoSheet store={store} icons={ICONS} gardenState={state} close={() => undefined} params={{ collectionOnly: options.collectionOnly === true, albumView: options.albumView !== false }} />
+    <PhotoSheet store={store} icons={ICONS} {...(options.coverArt ? { coverArt: options.coverArt } : {})} gardenState={state} close={() => undefined} params={{ collectionOnly: options.collectionOnly === true, albumView: options.albumView !== false }} />
   );
   const utils = render(view(options.state ?? OPEN));
   if (options.initialAdd !== false) {
@@ -114,6 +115,16 @@ describe('PhotoSheet (G11)', () => {
     expect(isDisabled('upload-pick')).toBe(false);
     expect(screen.getByText('하객 사진')).toBeTruthy();
     await screen.findByTestId('photos-empty');
+  });
+
+  it('shows the illustration as decorative album cover without counting it as a guest photo', async () => {
+    setUp({ albumView: true, initialAdd: false, coverArt: '/assets/album-cover.png' });
+    await screen.findByTestId('photos-empty');
+    const cover = screen.getByTestId('photo-sheet').querySelector('.u5-album-cover');
+    expect(cover?.getAttribute('src')).toBe('/assets/album-cover.png');
+    expect(cover?.getAttribute('alt')).toBe('');
+    expect(screen.getByText('0장')).toBeTruthy();
+    expect(screen.getByTestId('album-add')).toBeTruthy();
   });
 
   it('a photo sheet without the album entry is browse-only even when uploads are open', async () => {

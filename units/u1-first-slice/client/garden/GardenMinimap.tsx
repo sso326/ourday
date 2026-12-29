@@ -17,9 +17,10 @@ const ICONS = { portal: 'portal.png', album: 'album.png', letter: 'letter.png', 
 type Landmark = keyof typeof ICONS;
 type AssetUrl = (id: string, file?: string) => string | undefined;
 
-function LandmarkIcon({ kind, assetUrl }: { kind: Landmark; assetUrl?: AssetUrl | undefined }) {
-  const src = assetUrl?.('UI-005', ICONS[kind]);
-  return src ? <img className="od-map-pixel-icon" src={src} alt="" draggable={false} /> : <i className={`od-map-icon-fallback od-map-${kind}`} aria-hidden="true" />;
+function LandmarkIcon({ kind, assetUrl, action = false }: { kind: Landmark; assetUrl?: AssetUrl | undefined; action?: boolean }) {
+  const actionArt = action && (kind === 'album' || kind === 'photo') ? assetUrl?.('UI-003', `icon-${kind}.png`) : undefined;
+  const src = actionArt ?? assetUrl?.('UI-005', ICONS[kind]);
+  return src ? <img className={actionArt ? "od-map-pixel-icon od-map-action-icon" : "od-map-pixel-icon"} src={src} alt="" draggable={false} /> : <i className={`od-map-icon-fallback od-map-${kind}`} aria-hidden="true" />;
 }
 const location = ({ x, y }: Position) => ({ left: `${x / WORLD_WIDTH * 100}%`, top: `${y / WORLD_HEIGHT * 100}%` });
 
@@ -80,7 +81,7 @@ export function GardenMinimap({ position, room = 'garden', onPortal, portalLabel
             {landmarks.map(({ kind, label }) => <span key={kind}><LandmarkIcon kind={kind} assetUrl={assetUrl} />{label}</span>)}
           </div>
           {detailDestinations.length > 0 && <nav className="od-map-destinations" aria-label="산책로 목적지">
-            {detailDestinations.map(({label, icon, action}) => <button key={label} type="button" className="od-map-portal-button" onClick={action} disabled={!action}>{icon && <LandmarkIcon kind={icon} assetUrl={assetUrl} />}{label}</button>)}
+            {detailDestinations.map(({label, icon, action}) => <button key={label} type="button" className="od-map-portal-button" onClick={action} disabled={!action}>{icon && <LandmarkIcon kind={icon} assetUrl={assetUrl} action />}{label}</button>)}
           </nav>}</div>
         </div>
       )}
