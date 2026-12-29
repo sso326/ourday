@@ -37,6 +37,12 @@ const FLOWER_LABELS: Record<FlowerStyle, string> = {
   'hydrangea-pink': '분홍 수국',
 };
 
+/** Curated palette for new plantings; retain all stable frame IDs for existing flowers. */
+const SELECTABLE_FLOWERS = [
+  'tulip', 'tulip-ivory', 'daisy', 'daisy-pink', 'freesia',
+  'rose-pink', 'rose-red', 'lavender', 'hydrangea-blue', 'hydrangea-pink',
+] as const satisfies readonly FlowerStyle[];
+
 const FIELD_ERRORS = new Set([
   'MESSAGE_BLANK',
   'MESSAGE_INVALID',
@@ -66,7 +72,6 @@ export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
   const spotId = typeof props.params?.spotId === 'string' ? props.params.spotId : null;
   const spot = spotId ? store.spotById(spotId) : undefined;
   const mine = store.myFlower();
-  const [expandedFlowers, setExpandedFlowers] = useState(false);
   const [chosen, setChosen] = useState<FlowerStyle | undefined>(undefined);
   const selected = chosen ?? spot?.kind ?? 'tulip';
   const [text, setText] = useState(() =>
@@ -154,7 +159,7 @@ export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
         <fieldset className="u4-flower-picker" disabled={sending}>
           <legend>심을 꽃을 골라 주세요</legend>
           <div className="u4-flower-options">
-            {FLOWER_STYLES.slice(0, props.extended && expandedFlowers ? undefined : 3).map((style) => (
+            {(props.extended ? SELECTABLE_FLOWERS : FLOWER_STYLES.slice(0, 3)).map((style) => (
               <label className="u4-flower-option" key={style}>
                 <input
                   type="radio"
@@ -168,8 +173,6 @@ export function PlantFlowerSheet(props: PlantFlowerSheetProps) {
               </label>
             ))}
           </div>
-          {props.extended && <button type="button" className="od-secondary-button u4-more-flowers" aria-expanded={expandedFlowers} onClick={() => setExpandedFlowers(value => !value)}>{expandedFlowers ? '추천 꽃만 보기' : '다른 꽃 보기 (18종)'}</button>}
-          {!expandedFlowers && chosen && FLOWER_STYLES.indexOf(chosen) >= 3 && <p className="od-field-hint">선택한 꽃: {FLOWER_LABELS[chosen]}</p>}
         </fieldset>
       )}
       {mode === 'edit' && <p className="u4-sheet-question">{COPY.editMessage}</p>}

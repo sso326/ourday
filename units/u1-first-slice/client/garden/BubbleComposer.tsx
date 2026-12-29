@@ -6,14 +6,19 @@ import {
 } from '@contracts/garden-realtime';
 
 import { GARDEN_REACTIONS } from './reaction-art';
+import type { AvatarAnchor } from './viewport';
 const GREETINGS = ['결혼 축하해요!', '두 분 행복하세요!', '반가워요!'];
 
 export function BubbleComposer({
+  anchor,
   connected,
+  onOpen,
   send,
   reactionUrl,
 }: {
+  anchor: AvatarAnchor | null;
   connected: boolean;
+  onOpen?: () => void;
   send: (text: string) => void;
   reactionUrl?: (file: string) => string | undefined;
 }) {
@@ -38,16 +43,20 @@ export function BubbleComposer({
     timer.current = setTimeout(() => setCooldown(false), BUBBLE_COOLDOWN_MS);
   };
   return (
-    <div className="od-bubble-control">
-      <button
+    <div className="od-bubble-control od-avatar-bubble-control">
+      {anchor && <button
         type="button"
-        className="od-pill-button"
+        className="od-avatar-bubble-trigger"
+        style={{ left: anchor.x, top: anchor.y, width: anchor.width }}
+        aria-label="말풍선"
         aria-expanded={open}
+        title="내 캐릭터에게 말풍선 띄우기"
         disabled={!connected || cooldown}
-        onClick={() => setOpen((value) => !value)}
-      >
-        말풍선
-      </button>
+        onClick={() => {
+          if (!open) onOpen?.();
+          setOpen((value) => !value);
+        }}
+      ><span className="od-avatar-bubble-icon" aria-hidden="true">···</span></button>}
       {open && connected && (
         <section className="od-bubble-panel" aria-label="말풍선 보내기">
           <div className="od-bubble-heading">

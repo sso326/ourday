@@ -13,10 +13,11 @@ const NORMAL = { mode: 'normal' } as Parameters<
 const MEMORY = { ...NORMAL, mode: 'memory' } as typeof NORMAL;
 
 describe('C4 pieces registered by U4', () => {
-  it('registers one dock button, the plant sheet and flower card, one garden layer and one subscription', () => {
+  it('registers adjacent planting and browsing dock buttons, the plant sheet and flower card, one garden layer and one subscription', () => {
     const slots = createFakeSlots();
     expect(registerU4GuestPieces(slots, { api: createFakeFlowersApi().api }).ok).toBe(true);
-    expect(slots.dockButtons.map((b) => b.id)).toEqual(['flowers']);
+    expect(slots.dockButtons.map((b) => b.id)).toEqual(['flowers', 'flower-browse']);
+    expect(slots.dockButtons[1]).toMatchObject({ label: '꽃 구경', order: 41, opensSheet: 'flower-browse', rooms: ['garden'] });
     expect(slots.sheets.map((s) => s.id).sort()).toEqual([
       'flower-browse',
       'flower-card',
@@ -64,7 +65,7 @@ describe('C4 pieces registered by U4', () => {
       ok: false,
       error: { code: 'DUPLICATE_ID' },
     });
-    expect(slots.dockButtons).toHaveLength(1);
+    expect(slots.dockButtons).toHaveLength(2);
     expect(slots.layers).toHaveLength(1);
   });
 

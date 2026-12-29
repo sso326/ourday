@@ -56,7 +56,7 @@ function fakeViewport() {
     options = o;
     return view;
   };
-  return { calls, factory, tap: () => options?.onFirstTap(), move: (p: { x: number; y: number }) => options?.onMove(p), arrival: () => options?.initialPosition };
+  return { calls, factory, tap: () => options?.onFirstTap(), move: (p: { x: number; y: number }) => options?.onMove(p), arrival: () => options?.initialPosition, anchor: (a: {x:number;y:number;width:number} | null) => options?.onAvatarAnchor?.(a) };
 }
 
 const AT = '2027-01-05T03:00:00.000Z';
@@ -125,6 +125,25 @@ function setup(firstVisit = true, photo = false) {
 }
 
 describe('GardenScreen (G4)', () => {
+  it('anchors the reaction control to my name and sends a greeting without a dock button', async () => {
+    const { socket, viewport } = setup();
+    await waitFor(() => expect(socket()).toBeDefined());
+    act(() => { socket().open(); socket().receive(ready(1)); });
+    expect(screen.queryByRole('button', { name: '말풍선' })).toBeNull();
+    act(() => viewport.anchor({x:195,y:380,width:102}));
+    const trigger = await screen.findByRole('button', { name: '말풍선' });
+    expect(trigger.style.left).toBe('195px');
+    expect(trigger.style.top).toBe('380px');
+    await waitFor(() => expect((trigger as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole('button', { name: '결혼 축하해요!' }));
+    expect(socket().sent.map(message => JSON.parse(message))).toContainEqual({
+      type: 'presenceSpeak', payload: { text: '결혼 축하해요!' },
+    });
+    act(() => viewport.anchor(null));
+    expect(screen.queryByRole('button', { name: '말풍선' })).toBeNull();
+  });
+
   it('travels through the arch to the second map and back with one guest session', async () => {
     const { socket, urls, slots, viewport } = setup();
     slots.registerSheet({ id: 'photos', title: '사진', component: () => null });

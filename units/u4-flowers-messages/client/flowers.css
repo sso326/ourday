@@ -201,12 +201,6 @@
   }
 }
 
-.u4-browse-button {
-  position: absolute;
-  right: 12px;
-  bottom: calc(94px + env(safe-area-inset-bottom));
-  pointer-events: auto;
-}
 .u4-browse {
   display: grid;
   gap: 12px;
@@ -305,7 +299,7 @@
 .u4-flower-option { background: var(--od-paper); border-radius: 5px; font-size: 13px; min-height: 70px; }
 .u4-flower-option:has(input:checked) { background: var(--od-garden-green); border-color: var(--od-forest-deep); }
 @media (orientation: landscape) and (max-height: 500px) {
-  .u4-flower-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .u4-flower-options { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 /* Planting is a contextual instruction, not a competing top-of-map banner.
@@ -347,4 +341,12 @@
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .u4-choose-banner { bottom: calc(60px + env(safe-area-inset-bottom)); }
+}
+
+/* Ten hand-picked flower styles: four across on typical phones, five on landscape/tablets. */
+@media (min-width: 360px) {
+  .u4-flower-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (min-width: 600px), (min-width: 720px) {
+  .u4-flower-options { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }

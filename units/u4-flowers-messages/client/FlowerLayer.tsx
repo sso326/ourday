@@ -209,10 +209,6 @@ export function createFlowerLayer(
                 store.chooseSpot(spot.spotId);
                 openSheet(PLANT_SHEET_ID, { spotId: spot.spotId });
               }}
-              onBrowse={() => {
-                store.cancelChoosing();
-                openSheet(BROWSE_SHEET_ID);
-              }}
             />
           );
         },
@@ -240,11 +236,9 @@ export function createFlowerLayer(
 
 export function FlowerOverlay({
   store,
-  onBrowse,
   onRecommended,
 }: {
   readonly store: FlowerStore;
-  readonly onBrowse?: () => void;
   readonly onRecommended?: () => void;
 }) {
   const state = useFlowerState(store);
@@ -270,11 +264,6 @@ export function FlowerOverlay({
         <div className="u4-notice" role="status" data-testid="flower-notice" key={state.notice.id}>
           {state.notice.text}
         </div>
-      )}
-      {onBrowse && state.phase.kind === 'idle' && (
-        <button type="button" className="od-pill-button u4-browse-button" onClick={onBrowse}>
-          꽃 구경
-        </button>
       )}
       <PlantedFlowerList store={store} />
     </div>
