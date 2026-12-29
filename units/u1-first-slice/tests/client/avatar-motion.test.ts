@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avatarFrame, facingFor, walkingPose, coupleBow } from '../../client/avatar/motion';
+import { avatarFrame, facingFor, walkingPose, coupleBow, coupleGreetingFrame } from '../../client/avatar/motion';
 describe('pixel avatar motion', () => {
   it('selects each authored direction, keeping the last direction on stop', () => {
     expect(facingFor(9, 1, 'front')).toBe('right');
@@ -31,5 +31,20 @@ describe('visible movement and wedding greeting', () => {
     expect(coupleBow(1150)).toBe(0);
     expect(coupleBow(500, 800)).toBe(0);
     expect(coupleBow(500, 0, true)).toBe(0);
+  });
+});
+
+describe('continuous photo-zone hand wave', () => {
+  it('starts immediately and keeps changing raised-hand poses even after a long stay', () => {
+    for (const start of [0, 6000, 30000, 120000]) {
+      const frames = Array.from({length: 20}, (_, i) => coupleGreetingFrame(true, start + i * 100, 170));
+      expect(new Set(frames)).toEqual(new Set([1, 2, 3]));
+    }
+    expect(coupleGreetingFrame(false, 120000)).toBe(0);
+    expect(coupleGreetingFrame(true, 0, 170)).toBe(1);
+  });
+  it('keeps the greeting readable in reduced motion using only two slower hand poses', () => {
+    expect([0, 400, 650, 1000, 1300].map(t => coupleGreetingFrame(true, t, 0, true))).toEqual([2,2,3,3,2]);
+    expect(coupleGreetingFrame(false, 650, 0, true)).toBe(0);
   });
 });

@@ -629,6 +629,39 @@
       "notes": "Batch 04, approved 2026-12-16 (docs/asset-review/batch-04/README.md). New ID. Skin 2, dark-brown bowl cut (chosen at approval over the inward parted fringe, which stays in docs/asset-review/batch-04/drafts/groom-hair-inward.png), the approved suit cut recoloured navy with satin lapels, white tie and a small plum boutonniere on the left chest (front and side views; decided 2026-12-16, garden-avatar.md). Memory usage approved by both owners 2026-12-22: stands beside the plum tree in the Memory Garden, on the same tile as in Festival (U7 BR3.1)."
     },
     {
+      "id": "CHR-010",
+      "name": "Wedding Couple Greeting Poses",
+      "category": "pixel.characters.couple",
+      "path": "assets/pixel/characters/couple/greetings/",
+      "files": [
+        "bride-wave.png",
+        "groom-wave.png"
+      ],
+      "status": "approved",
+      "format": "png",
+      "dimensions": {
+        "width": 128,
+        "height": 48,
+        "frame_width": 32,
+        "frame_height": 48,
+        "frames": 4,
+        "layout": "Front row only: original idle, outward arm lifted, upright wave, inward wave. All frames maintain the base pose foot anchor."
+      },
+      "source": "AI-generated",
+      "creator": "ChatGPT, project-original code-authored additions in scripts/assets/generate-couple-wave.mjs using CHR-008 and CHR-009 as bases.",
+      "license": "Project-original work owned by the OUR DAY couple; permission for reuse outside OUR DAY not yet decided.",
+      "usage": [
+        "memory-walk"
+      ],
+      "tags": [
+        "sprite-sheet",
+        "avatar",
+        "couple",
+        "animation"
+      ],
+      "notes": "2026-12-29 photo-zone greeting improvement requested by product owner. Separate waving sheets preserve the original Festival and keepsake artwork. Three distinct hand poses loop continuously when guests are nearby; reduced motion uses two slower hand poses."
+    },
+    {
       "id": "FES-001",
       "name": "Festival Welcome Toast Background",
       "category": "editorial.festival",

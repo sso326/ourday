@@ -26,3 +26,12 @@ export function coupleBow(elapsed: number, stagger = 0, reduced = false) {
   const phase = Math.min(1, age / .31, (1 - age) / .39);
   return phase * phase * (3 - 2 * phase);
 }
+
+/** Continuous, front-facing hand wave. No waiting period, no body scale or
+ * position change. Reduced motion keeps a slower two-pose greeting. */
+export function coupleGreetingFrame(near: boolean, elapsed: number, stagger = 0, reduced = false) {
+  if (!near) return 0;
+  const age = Math.max(0, elapsed - stagger);
+  const frames = reduced ? [2, 3] : [1, 2, 3, 2, 3, 2];
+  return frames[Math.floor(age / (reduced ? 650 : 230)) % frames.length]!;
+}

@@ -47,3 +47,21 @@ describe('garden polish pixel sheets', () => {
     expect([metadata.width,metadata.height,metadata.hasAlpha]).toEqual([64,48,true]);
   });
 });
+
+describe('photo-zone greeting sheets', () => {
+  it.each(['bride', 'groom'])('keeps the original %s idle and lower body with three distinct waving poses', async person => {
+    const original = await sharp(path(`assets/pixel/characters/couple/${person}.png`))
+      .extract({left:0,top:0,width:32,height:48}).ensureAlpha().raw().toBuffer();
+    const sheet = path(`assets/pixel/characters/couple/greetings/${person}-wave.png`);
+    const meta = await sharp(sheet).metadata();
+    expect([meta.width, meta.height]).toEqual([128,48]);
+    const frames = await Promise.all(Array.from({length:4}, (_, i) => sharp(sheet)
+      .extract({left:i*32,top:0,width:32,height:48}).ensureAlpha().raw().toBuffer()));
+    expect(frames[0]!.equals(original)).toBe(true);
+    expect(new Set(frames.map(frame => frame.toString('base64'))).size).toBe(4);
+    for (const frame of frames) {
+      expect(frame.subarray(34*32*4).equals(original.subarray(34*32*4))).toBe(true);
+      expect(frame.every((value, index) => index % 4 !== 3 || value === 0 || value === 255)).toBe(true);
+    }
+  });
+});

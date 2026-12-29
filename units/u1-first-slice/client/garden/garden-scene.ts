@@ -26,13 +26,13 @@ import {
 import type { GardenMarkKind } from '@contracts/guest-app-slots';
 import type { AvatarConfig } from '@contracts/guest-identity';
 import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
-import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, type GardenRoom } from '@contracts/garden-rooms';
+import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, MEMORY_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import { GardenAmbience } from './garden-ambience';
 import { WISH_DURATION_MS, WISH_WATER_Y, wishFrame } from './wish-celebration';
 import { gardenMoodAt, type GardenMood } from './garden-atmosphere';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage, SHEET_COLUMNS, SHEET_ROWS } from '../avatar/compose';
-import { avatarFrame, facingFor, walkingPose, coupleBow, type Facing } from '../avatar/motion';
+import { avatarFrame, facingFor, walkingPose, coupleBow, coupleGreetingFrame, type Facing } from '../avatar/motion';
 import { FLOWER_STYLES } from '@contracts/flower-style';
 import {
   BUSH_FRAMES,
@@ -199,6 +199,9 @@ export async function createGardenViewport(
           for (const key of ['bride', 'groom'] as const) {
             const url = urlOf(SHEETS[key]);
             if (url) this.load.spritesheet(key, url, { frameWidth: FRAME_WIDTH, frameHeight: FRAME_HEIGHT });
+            const greeting = approvedAssetUrl(options.assets, 'CHR-010', `${key}-wave.png`);
+            if (greeting && approved.has('CHR-010'))
+              this.load.spritesheet(`${key}Wave`, greeting, { frameWidth: FRAME_WIDTH, frameHeight: FRAME_HEIGHT });
           }
         }
         if (options.variant !== 'venue' && approved.has('GAR-010')) {
@@ -985,16 +988,25 @@ class GardenScene {
       }
     }
     if (this.coupleSprites.length && this.self) {
-      const point = tileCenter(this.map.plumTrunk);
-      const near = Math.hypot(this.self.container.x - point.x, this.self.container.y - point.y) < TILE_SIZE * 4.5;
-      if (near && (!this.coupleNear || time - this.greetingStarted >= 6000)) this.greetingStarted = time;
+      // The greeting follows the walkable photo destination, not the blocked backdrop.
+      const point = MEMORY_PHOTO_POINT;
+      const near = Math.hypot(this.self.container.x - point.x, this.self.container.y - point.y) <= TILE_SIZE * 3.5;
+      if (near && !this.coupleNear) this.greetingStarted = time;
       this.coupleNear = near;
       this.coupleSprites.forEach((sprite, i) => {
-        const bow = near ? coupleBow(time - this.greetingStarted, i * 170, reduced) : 0;
-        // Keep the feet in place: a little bow rather than moving the wedding couple.
+        const key = i === 0 ? 'bride' : 'groom';
+        const waveKey = `${key}Wave`;
+        const elapsed = time - this.greetingStarted;
+        const waving = near && this.hasTexture(waveKey);
+        // The anchored authored hand poses are visible without shifting the couple.
+        // Keep a repeated bow as a graceful fallback only if the new sheet failed.
+        const bow = near && !waving ? coupleBow(elapsed % 1800, i * 170, reduced) : 0;
         sprite.setScale(1, 1 - .18 * bow);
-        const frame = reduced || bow > 0 ? 0 : Math.floor(time / 800 + i) % 2;
-        if (String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame);
+        const texture = waving ? waveKey : key;
+        const frame = waving ? coupleGreetingFrame(near, elapsed, i * 170, reduced)
+          : reduced || bow > 0 ? 0 : Math.floor(time / 800 + i) % 2;
+        if (sprite.texture.key !== texture) sprite.setTexture(texture, frame);
+        else if (String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame);
       });
     }
   }
