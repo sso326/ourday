@@ -32,7 +32,7 @@ import { WISH_DURATION_MS, WISH_WATER_Y, wishFrame } from './wish-celebration';
 import { gardenMoodAt, type GardenMood } from './garden-atmosphere';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage, SHEET_COLUMNS, SHEET_ROWS } from '../avatar/compose';
-import { avatarFrame, facingFor, type Facing } from '../avatar/motion';
+import { avatarFrame, facingFor, walkingPose, coupleBow, type Facing } from '../avatar/motion';
 import { FLOWER_STYLES } from '@contracts/flower-style';
 import {
   BUSH_FRAMES,
@@ -67,7 +67,7 @@ import {
   type CameraDriver,
   type GardenVariant,
 } from './view-variant';
-import type { GardenViewport, GardenViewportOptions, TapInterceptor } from './viewport';
+import type { AvatarAnchor, GardenViewport, GardenViewportOptions, TapInterceptor } from './viewport';
 import { guestRenderScale, observeGardenSize, renderSize } from './render-size';
 
 /** Slightly under the server's 128 px/s so moves are never "too fast" (BR5.7). */
@@ -94,6 +94,8 @@ interface Actor {
   facing: Facing;
   moving: boolean;
   motionSince: number;
+  walkedDistance: number;
+  namePlate: Phaser.GameObjects.Container;
   avatarRevision?: number;
   avatarSignature?: string;
   /** Set once the avatar is drawn and CHR-007 is approved. */
@@ -296,6 +298,13 @@ class GardenScene {
   private wishEffect: Phaser.GameObjects.Graphics | null = null;
   private wishTween: Phaser.Tweens.Tween | null = null;
   private wishCameraFocused = false;
+  private portalGlow: { graphics: Phaser.GameObjects.Graphics; x: number; y: number; halfWidth: number } | null = null;
+  private coupleSprites: Phaser.GameObjects.Sprite[] = [];
+  private coupleNear = false;
+  private greetingStarted = -Infinity;
+  private lastDecor = -Infinity;
+  private lastAnchorKey = '';
+  private lastAnchorUpdate = -Infinity;
   private breezeEnabled = true;
   private readonly reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -528,14 +537,21 @@ class GardenScene {
       this.plate(entry.x, entry.y - 65, ROOM_LABELS.garden, 'sign').setDepth(LAYER_LABEL_DEPTH);
       if (this.hasTexture('gate')) this.phaser.add.image(x, y + 12, 'gate').setOrigin(0.5, 1).setDepth(y + 12);
     }
-    this.plate(x, y - (this.room === 'garden' ? 84 : 80), ROOM_LABELS[otherRoom(this.room)] + '  ↔', 'sign').setDepth(LAYER_LABEL_DEPTH);
+    const signY = y - (this.room === 'garden' ? 84 : 80);
+    const sign = this.plate(x, signY, ROOM_LABELS[otherRoom(this.room)], 'sign').setDepth(LAYER_LABEL_DEPTH);
+    this.portalGlow = {
+      graphics: this.phaser.add.graphics().setDepth(LAYER_LABEL_DEPTH + 1),
+      x, y: signY - 9, halfWidth: sign.getBounds().width / 2 + 5,
+    };
     if (this.room === 'memory-walk') {
       if (this.options.onPhotoZone && this.hasTexture('backdrop') && this.hasTexture('bride') && this.hasTexture('groom')) {
         const backdrop = tileCenter(this.map.plumTrunk);
         const bottom = backdrop.y + TILE_SIZE / 2;
         // Decorative wedding portraits, never connected/present guests.
-        this.phaser.add.sprite(backdrop.x - 24, bottom - 3, 'bride', 0).setOrigin(0.5, 0.875).setDepth(bottom + 1);
-        this.phaser.add.sprite(backdrop.x + 24, bottom - 3, 'groom', 0).setOrigin(0.5, 0.875).setDepth(bottom + 1);
+        this.coupleSprites = [
+          this.phaser.add.sprite(backdrop.x - 24, bottom - 3, 'bride', 0).setOrigin(0.5, 0.875).setDepth(bottom + 1),
+          this.phaser.add.sprite(backdrop.x + 24, bottom - 3, 'groom', 0).setOrigin(0.5, 0.875).setDepth(bottom + 1),
+        ];
         this.plate(backdrop.x, bottom - 96, '진용 · 소정 포토존', 'sign').setDepth(LAYER_LABEL_DEPTH);
       }
       const props = [
@@ -629,7 +645,7 @@ class GardenScene {
     const label = this.plate(0, -FRAME_HEIGHT + 6, nickname, own ? 'own' : 'guest');
     const container = this.phaser.add.container(position.x, position.y, [label]);
     container.setDepth(position.y);
-    const actor: Actor = { container, target: position, facing: 'front', moving: false, motionSince: 0 };
+    const actor: Actor = { container, target: position, facing: 'front', moving: false, motionSince: 0, walkedDistance: 0, namePlate: label };
     void this.attachAvatar(actor, avatar);
     return actor;
   }
@@ -910,7 +926,9 @@ class GardenScene {
       this.walkSelf(this.self, delta);
       this.updatePose(this.self, this.self.container.x - x, this.self.container.y - y, time, reduced);
       this.sender.update({ x: this.self.container.x, y: this.self.container.y }, time);
+      this.updateAvatarAnchor(time);
     }
+    this.updateDecor(time, reduced);
     for (const actor of this.others.values()) {
       const { x, y } = actor.container;
       this.walkRemote(actor, delta);
@@ -924,10 +942,61 @@ class GardenScene {
     if (moving !== actor.moving || facing !== actor.facing) actor.motionSince = time;
     actor.moving = moving;
     actor.facing = facing;
-    const pose = avatarFrame(facing, moving, time - actor.motionSince, reduced);
+    if (moving) actor.walkedDistance = (actor.walkedDistance + Math.hypot(dx, dy)) % 28;
+    const pose = moving
+      ? walkingPose(facing, actor.walkedDistance, reduced)
+      : { ...avatarFrame(facing, false, time - actor.motionSince, reduced), offsetY: 0 };
     const sprite = actor.avatarSprite;
     if (sprite && sprite.frame.name !== pose.name) sprite.setFrame(pose.name);
     if (sprite && sprite.flipX !== pose.flipX) sprite.setFlipX(pose.flipX);
+    if (sprite && sprite.y !== pose.offsetY) sprite.setY(pose.offsetY);
+  }
+
+  private updateAvatarAnchor(time: number): void {
+    if (!this.self || !this.options.onAvatarAnchor || time - this.lastAnchorUpdate < 70) return;
+    this.lastAnchorUpdate = time;
+    const camera = this.phaser.cameras.main;
+    const zoom = camera.zoom / this.density;
+    const { width, height } = this.cssScreen();
+    const x = Math.round((this.self.container.x - camera.worldView.x) * zoom);
+    const y = Math.round((this.self.container.y - 52 - camera.worldView.y) * zoom);
+    const nameWidth = Math.round(this.self.namePlate.getBounds().width * zoom);
+    const anchor: AvatarAnchor | null = x >= 24 && x <= width - 24 && y >= 22 && y <= height - 22
+      ? { x, y, width: Math.max(60, Math.min(width - 16, nameWidth + 48)) } : null;
+    const key = anchor ? `${anchor.x}:${anchor.y}:${anchor.width}` : 'hidden';
+    if (key !== this.lastAnchorKey) {
+      this.lastAnchorKey = key;
+      this.options.onAvatarAnchor(anchor);
+    }
+  }
+
+  private updateDecor(time: number, reduced: boolean): void {
+    if (time - this.lastDecor < 70) return;
+    this.lastDecor = time;
+    if (this.portalGlow) {
+      const { graphics, x, y, halfWidth } = this.portalGlow;
+      graphics.clear();
+      for (const [side, phase] of [[-1, 0], [1, 1.7]] as const) {
+        const alpha = reduced ? .72 : .34 + .48 * (.5 + .5 * Math.sin(time / 600 + phase));
+        const sx = Math.round(x + side * halfWidth), sy = y + side * 2;
+        graphics.fillStyle(0xe7b96d, alpha)
+          .fillRect(sx - 1, sy - 4, 2, 8).fillRect(sx - 4, sy - 1, 8, 2);
+        graphics.fillStyle(0xfff5d9, alpha).fillRect(sx - 1, sy - 1, 2, 2);
+      }
+    }
+    if (this.coupleSprites.length && this.self) {
+      const point = tileCenter(this.map.plumTrunk);
+      const near = Math.hypot(this.self.container.x - point.x, this.self.container.y - point.y) < TILE_SIZE * 4.5;
+      if (near && (!this.coupleNear || time - this.greetingStarted >= 6000)) this.greetingStarted = time;
+      this.coupleNear = near;
+      this.coupleSprites.forEach((sprite, i) => {
+        const bow = near ? coupleBow(time - this.greetingStarted, i * 170, reduced) : 0;
+        // Keep the feet in place: a little bow rather than moving the wedding couple.
+        sprite.setScale(1, 1 - .18 * bow);
+        const frame = reduced || bow > 0 ? 0 : Math.floor(time / 800 + i) % 2;
+        if (String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame);
+      });
+    }
   }
 
   private walkSelf(self: Actor, delta: number): void {

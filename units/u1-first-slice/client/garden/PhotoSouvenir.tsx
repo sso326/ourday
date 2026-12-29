@@ -86,7 +86,6 @@ export function PhotoSouvenir({ boot, guest, close }: { boot: Boot; guest: Guest
         {result ? <img className="od-souvenir-photo" src={result.url} alt="진용, 소정 캐릭터와 내 아바타가 함께 찍은 웨딩 기념사진" />
           : <div className="od-souvenir-placeholder" role="status">{failed ? '기념사진을 만들지 못했어요.' : '기념사진을 만들고 있어요…'}</div>}
         <div className="od-souvenir-actions">
-          <p>내 아바타와 두 사람의 캐릭터를 담은 기념사진이에요. 앨범에는 자동으로 올라가지 않아요.</p>
           {failed ? <button type="button" className="od-primary-button" onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>다시 만들기</button>
             : <button type="button" className="od-primary-button" disabled={!result} onClick={() => void save()}>사진 저장하기</button>}
           {shareError && <p role="alert">저장하지 못했어요. 다시 시도해 주세요.</p>}

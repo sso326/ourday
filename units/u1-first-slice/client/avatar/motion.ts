@@ -9,3 +9,20 @@ export function avatarFrame(facing: Facing, moving: boolean, elapsed: number, re
   const column = reduced ? 0 : moving ? 2 + Math.floor(elapsed / 150) % 4 : Math.floor(elapsed / 500) % 2;
   return { name: `pose-${row}-${column}`, flipX: facing === 'left' };
 }
+
+/** Walking is tied to distance, not frame timing: short steps and slow devices
+ * still show a stride. Reduced motion keeps two functional poses without bobbing. */
+export function walkingPose(facing: Facing, distance: number, reduced: boolean) {
+  const step = Math.floor(Math.max(0, distance) / 7) % 4;
+  const row = facing === 'front' ? 0 : facing === 'back' ? 1 : 2;
+  const column = reduced ? 2 + (Math.floor(step / 2) * 2) : 2 + step;
+  return { name: `pose-${row}-${column}`, flipX: facing === 'left', offsetY: reduced ? 0 : (step % 2 ? -1 : 0) };
+}
+
+/** A gentle, staggered bow at the photo zone, with feet fixed to the ground. */
+export function coupleBow(elapsed: number, stagger = 0, reduced = false) {
+  const age = (elapsed - stagger) / 1150;
+  if (reduced || age <= 0 || age >= 1) return 0;
+  const phase = Math.min(1, age / .31, (1 - age) / .39);
+  return phase * phase * (3 - 2 * phase);
+}

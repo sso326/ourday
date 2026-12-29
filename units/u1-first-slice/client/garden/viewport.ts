@@ -27,6 +27,13 @@ export {
   type GardenVariant,
 } from './view-variant';
 
+/** Own nameplate position in CSS pixels, not backing-store device pixels. */
+export interface AvatarAnchor {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+}
+
 export interface GardenViewportOptions {
   /** 'guest' when left out. */
   readonly variant?: GardenVariant;
@@ -42,6 +49,7 @@ export interface GardenViewportOptions {
   /** First tap on the garden (hides "눌러서 움직여요", BR7.3). Not called on the venue screen. */
   readonly onFirstTap: () => void;
   readonly onManualWalk?: () => void;
+  readonly onAvatarAnchor?: (anchor: AvatarAnchor | null) => void;
   /** Open the approved guest gallery from the in-world display. */
   readonly onGallery?: () => void;
   readonly onLetters?: () => void;

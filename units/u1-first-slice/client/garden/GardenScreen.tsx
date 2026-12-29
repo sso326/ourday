@@ -50,7 +50,7 @@ import { PhotoSouvenir, souvenirAvailable } from './PhotoSouvenir';
 import { GardenMinimap } from './GardenMinimap';
 import { RemoteGuests } from './remote-guests';
 import type { GardenVariant } from './view-variant';
-import { loadPhaserViewport, type GardenViewport, type GardenViewportFactory } from './viewport';
+import { loadPhaserViewport, type AvatarAnchor, type GardenViewport, type GardenViewportFactory } from './viewport';
 
 /** U2 BR1.6 d: the first connection must open within 10 s. */
 export const FIRST_OPEN_TIMEOUT_MS = 10_000;
@@ -145,6 +145,7 @@ export function GardenScreen({
   const [roomError, setRoomError] = useState<string | null>(null);
   const transferFrom = useRef<GardenRoom | null>(null);
   const [wishNotice, setWishNotice] = useState(0);
+  const [avatarAnchor, setAvatarAnchor] = useState<AvatarAnchor | null>(null);
   const [mood, setMood] = useState(() => gardenMoodAt(new Date()));
   const ambienceEnabled = room === 'memory-walk' || (gardenState ?? boot.gardenState)?.mode === 'normal';
   const ambienceEnabledRef = useRef(ambienceEnabled);
@@ -203,6 +204,7 @@ export function GardenScreen({
     setShowHint(false);
     setReturning(destination === 'garden');
     setMapPosition(destination === 'garden' ? roomPortal('garden') : roomMap(destination).entryPosition);
+    setAvatarAnchor(null);
     setRoom(destination);
   };
   const startJourney = (target: Destination) => {
@@ -418,6 +420,7 @@ export function GardenScreen({
           if (!cancelled) { lastPosition.current = position; setMapPosition(position); }
         },
         onFirstTap: () => setShowHint(false),
+        onAvatarAnchor: (anchor) => { if (!cancelled) setAvatarAnchor(anchor); },
         onManualWalk: () => { setJourney(null); setPreviousPosition(null); setShowHint(false); },
         ...(room === 'memory-walk' && hasGallery ? { onGallery: () => openDestination.current('gallery') } : {}),
         ...(room === 'memory-walk' && hasLetters ? { onLetters: () => openDestination.current('letters') } : {}),
@@ -535,7 +538,7 @@ export function GardenScreen({
           </div>}
           {room === 'memory-walk' && wishNotice > 0 && <p key={wishNotice} className="od-wish-notice" role="status">두 사람의 행복을 응원해요 ♡</p>}
           {souvenir && self && room === 'memory-walk' && <PhotoSouvenir boot={boot} guest={self} close={() => setSouvenir(false)} />}
-          <BubbleComposer connected={bubbleConnected} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} />
+          <BubbleComposer anchor={avatarAnchor} connected={bubbleConnected} onOpen={cancelJourney} send={(text) => sendBubble.current(text)} reactionUrl={(file) => slots.assetUrl('INT-006', file)} />
         </>
       )}
       {overlayState && room === 'garden' &&

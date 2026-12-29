@@ -331,14 +331,12 @@ describe('flower choice', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByRole('radio', { name: '분홍 튤립' })).toBeTruthy();
   });
-  it('offers eighteen approved styles and sends the selected choice', async () => {
+  it('offers ten curated approved styles and sends the selected choice', async () => {
     const harness = await renderGuestPieces({
       approved: { 'INT-001': '/flowers.png', 'INT-007': '/flower-selection.png' },
     });
     const first = await chooseFirstSpot(harness);
-    expect(screen.getAllByRole('radio')).toHaveLength(3);
-    await userEvent.click(screen.getByRole('button', { name: '다른 꽃 보기 (18종)' }));
-    expect(screen.getAllByRole('radio')).toHaveLength(18);
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
     await userEvent.click(screen.getByRole('radio', { name: '분홍 수국' }));
     await userEvent.click(screen.getByTestId('plant-flower-submit'));
     await waitFor(() =>

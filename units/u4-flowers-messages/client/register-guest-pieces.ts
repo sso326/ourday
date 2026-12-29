@@ -36,6 +36,7 @@ import { PlantFlowerSheet } from './PlantFlowerSheet';
 import './flowers.css';
 
 export const DOCK_BUTTON_ID = 'flowers';
+export const BROWSE_DOCK_BUTTON_ID = 'flower-browse';
 export const SUBSCRIPTION_ID = 'flowers';
 /** Leaves room for other Units' dock buttons (U5 photos) on either side. */
 export const DOCK_BUTTON_ORDER = 40;
@@ -147,6 +148,21 @@ export function registerU4GuestPieces(
         // again then (keepDockButtonInStep).
         visibleWhen: (gardenState) =>
           gardenState.mode !== 'memory' || store.getState().myFlowerId !== null,
+      }),
+    () =>
+      slots.registerActionDockButton({
+        id: BROWSE_DOCK_BUTTON_ID,
+        order: DOCK_BUTTON_ORDER + 1,
+        label: '꽃 구경',
+        icon: FLOWER_ASSET,
+        iconFrame: { index: FLOWER_FRAME.daisy, size: 32 },
+        opensSheet: BROWSE_SHEET_ID,
+        rooms: ['garden'],
+        visibleWhen: () => true,
+        onPress: () => {
+          store.cancelChoosing();
+          openSheet(BROWSE_SHEET_ID);
+        },
       }),
     () =>
       slots.registerSheet({
