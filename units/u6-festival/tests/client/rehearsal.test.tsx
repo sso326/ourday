@@ -29,7 +29,12 @@ it('plays through the ceremony, resets and replays locally without a live heartb
   const Overlay = layer.overlay!;
   const host = createFakeHost(approved);
   layer.attach(host);
-  render(<Overlay gardenState={{ ...NORMAL, mode: 'memory' }} />);
+  render(
+    <Overlay
+      gardenState={{ ...NORMAL, mode: 'memory' }}
+      portrait={(demo) => <span>{demo ? '예시 단체사진' : '실제 단체사진'}</span>}
+    />,
+  );
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   const advance = (ms: number) =>
     act(() => {
@@ -53,6 +58,11 @@ it('plays through the ceremony, resets and replays locally without a live heartb
   expect(screen.getByTestId('frame-message')).toBeTruthy();
   expect(screen.getByTestId('frame-message').parentElement?.style.backgroundImage).toBe('');
   advance(8500);
+  expect(screen.getByRole('button', { name: '단체사진' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  );
+  expect(screen.getByText('예시 단체사진')).toBeTruthy();
+  advance(6500);
   expect(screen.getByTestId('venue-thanks')).toBeTruthy();
   advance(5200);
   expect(screen.getByText('함께 가꾼 정원이 남아 있어요')).toBeTruthy();

@@ -46,6 +46,7 @@ import {
 import { tileOf, tileCenter, isWalkable } from '@contracts/garden-map';
 import type { Position } from '@contracts/garden-realtime';
 import type { GardenState } from '@contracts/garden-state';
+import { GroupPortrait, rehearsalAvatars } from './GroupPortrait';
 import type { StatusChipState } from '@contracts/guest-app-slots';
 import type { AvatarConfig, GuestProfile } from '@contracts/guest-identity';
 import type { Boot } from '../boot';
@@ -152,6 +153,8 @@ export function GardenScreen({
   const [attempt, setAttempt] = useState(0);
   const [viewFailed, setViewFailed] = useState(false);
   const readyCount = useRef(0);
+  const [heartPulse, pulse] = useState(0);
+  const roster = useRef<RemoteGuests | null>(null);
   const [bubbleConnected, setBubbleConnected] = useState(false);
   const [room, setRoom] = useState<GardenRoom>('garden');
   const [returning, setReturning] = useState(false);
@@ -322,6 +325,9 @@ export function GardenScreen({
     const reconnect = reconnectRef.current;
     const selfId = venue ? null : (self?.guestId ?? null);
     const remote = new RemoteGuests(selfId);
+    roster.current = remote;
+    const rehearsal = venue && ['localhost','127.0.0.1','ourday-preview.fly.dev'].includes(location.hostname) &&
+      new URLSearchParams(location.search).get('rehearsal') === '1';
     setRoomViewReady(false);
     lastPosition.current = initialPosition;
     setPreviousPosition(null);
@@ -365,7 +371,10 @@ export function GardenScreen({
       if (event.type === 'ready') {
         // Catch-up after (re)connecting: redraw others from the snapshot (C3, U2 BR7.4).
         remote.reset(event.snapshot, event.seq);
-        view.showGuests(remote.list());
+        view.showGuests(rehearsal ? rehearsalAvatars.map((avatar,i)=>({
+            guestId:'sample-'+i,nickname:'하객 '+(i+1),avatar,seq:0,
+            position:{x:roomMap('garden').entryPosition.x+(i%2?1:-1)*(72+Math.floor(i/2)*35),y:roomMap('garden').entryPosition.y-48}
+          })) : remote.list());
         const own = event.snapshot.guests.find((guest) => guest.guestId === selfId);
         if (own) {
           view.updateAvatar?.(own.guestId, own.avatar);
@@ -375,6 +384,7 @@ export function GardenScreen({
       }
       if (event.type !== 'message') return;
       const m = event.message;
+      if (rehearsal && m.type.startsWith('presence')) return;
       if (m.type === 'presenceJoined') {
         const change = remote.joined(m.payload, m.seq);
         if (change.type === 'joined') view.addGuest(change.guest);
@@ -392,7 +402,8 @@ export function GardenScreen({
       } else if (m.type === 'presenceLeft') {
         if (remote.left(m.payload.guestId).type === 'left') view.removeGuest(m.payload.guestId);
       } else if (m.type === 'presenceBubble') {
-        view.showBubble?.(m.payload.guestId, m.payload.text);
+        if (m.payload.text === '💗') pulse(n => n + 1);
+        if (!venue) view.showBubble?.(m.payload.guestId, m.payload.text);
       } else if (m.type === 'gardenStateChanged') {
         onGardenState((current) =>
           current
@@ -796,7 +807,11 @@ export function GardenScreen({
           const Overlay = layer.overlay;
           return Overlay ? (
             <PieceBoundary key={layer.id} name={`garden layer ${layer.id} overlay`}>
-              <Overlay gardenState={overlayState} />
+              <Overlay gardenState={overlayState} heartPulse={heartPulse}
+                {...(bubbleConnected && self ? { sendHeart: () => sendBubble.current('💗') } : {})}
+                portrait={(demo) => <GroupPortrait boot={boot} demo={demo} venue={venue}
+                  avatars={[...(self ? [self.avatar] : []), ...(roster.current?.list() ?? []).map(g => g.avatar)]} />}
+              />
             </PieceBoundary>
           ) : null;
         })}

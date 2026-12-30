@@ -7,6 +7,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { GardenOverlayProps } from '@contracts/guest-app-slots';
+import { Hearts, Finale } from '../CelebrationEffects';
 import { isRehearsal } from '../rehearsal';
 import { PetalsOverlay } from '../PetalsOverlay';
 import type { AssetUrl } from '../asset-url';
@@ -31,7 +32,7 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
   const frames = venue.frames;
 
   const demo = typeof window !== 'undefined' && isRehearsal(window.location);
-  const stages = ['식 전', '개화와 춤', '축하 액자', '감사 인사', '추억 정원'];
+  const stages = ['식 전', '개화와 춤', '축하 액자', '단체사진', '감사 인사', '추억 정원'];
   const samples = [
     {
       kind: 'message' as const,
@@ -46,7 +47,7 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
       text: '두 사람의 봄을 함께 맞이할 수 있어서 참 행복해요.',
     },
   ];
-  return function VenueOverlay({ gardenState }: GardenOverlayProps) {
+  return function VenueOverlay({ gardenState, portrait, heartPulse }: GardenOverlayProps) {
     const [stage, setStage] = useState(0);
     const [replay, setReplay] = useState(0);
     const [running, setRunning] = useState(false);
@@ -63,19 +64,19 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
       layer.setGardenState(
         {
           ...gardenState,
-          mode: stage === 4 ? 'memory' : stage === 1 || stage === 2 ? 'festival' : 'normal',
-          festivalEndedAt: stage >= 3 ? '2027-02-27T05:00:00.000Z' : null,
+          mode: stage === 5 ? 'memory' : stage > 0 && stage < 4 ? 'festival' : 'normal',
+          festivalEndedAt: stage >= 4 ? '2027-02-27T05:00:00.000Z' : null,
         },
-        stage === 1 || stage === 2,
+        stage > 0 && stage < 4,
       );
     }, [gardenState, stage, replay]);
     useEffect(() => {
       if (!demo || !running) return;
-      if (stage === 4) {
+      if (stage === 5) {
         setRunning(false);
         return;
       }
-      const timer = setTimeout(() => setStage(stage + 1), [2500, 6200, 8500, 5200][stage]);
+      const timer = setTimeout(() => setStage(stage + 1), [2500, 6200, 8500, 6500, 5200][stage]);
       return () => clearTimeout(timer);
     }, [stage, running]);
     useEffect(() => {
@@ -86,9 +87,29 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
     }, [stage]);
     const live = useSyncExternalStore(venue.subscribe, venue.getState);
     const frame = useSyncExternalStore(frames.subscribe, frames.getState);
-    const view = demo ? (stage === 0 ? 'before' : stage < 3 ? 'festival' : 'thanks') : live.view;
+    const view = demo ? (stage === 0 ? 'before' : stage < 4 ? 'festival' : 'thanks') : live.view;
     const petals = art.fallingPetals && assetUrl(art.fallingPetals.asset, art.fallingPetals.file);
-    const memory = demo ? stage === 4 : gardenState.mode === 'memory';
+    const memory = demo ? stage === 5 : gardenState.mode === 'memory';
+    const [livePhoto, setPhoto] = useState(false);
+    const [demoPulse, beat] = useState(0);
+    useEffect(() => {
+      if (!demo || stage < 1 || stage > 2) return;
+      const timer = setInterval(() => beat((n) => n + 2), 1300);
+      return () => clearInterval(timer);
+    }, [stage]);
+    useEffect(() => {
+      setPhoto(false);
+      if (demo || view !== 'festival' || !gardenState.modeChangedAt) return;
+      const delay = Date.parse(gardenState.modeChangedAt) + 30000 - Date.now();
+      if (!Number.isFinite(delay) || delay <= -9000 || delay > 60000) return;
+      const start = setTimeout(() => setPhoto(true), Math.max(delay, 0));
+      const end = setTimeout(() => setPhoto(false), delay + 9000);
+      return () => {
+        clearTimeout(start);
+        clearTimeout(end);
+      };
+    }, [view, gardenState.modeChangedAt]);
+    const picture = portrait && (demo ? stage === 3 : livePhoto);
     if (view === null) return null;
 
     return (
@@ -99,6 +120,9 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
         {view === 'festival' && !deps.reducedMotion() && petals && art.fallingPetals && (
           <PetalsOverlay url={petals} sheet={art.fallingPetals} />
         )}
+        {view === 'festival' && !picture && <Hearts pulse={demo ? demoPulse : (heartPulse ?? 0)} />}
+        {view === 'festival' && picture && <div className="u6-picture">{portrait?.(demo)}</div>}
+        {view === 'thanks' && !memory && <Finale />}
         {demo && (
           <nav className="u6-rehearsal" aria-label="리허설 장면">
             <strong>리허설</strong>
@@ -119,7 +143,7 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
             <button
               type="button"
               onClick={() => {
-                if (stage === 4) setStage(0);
+                if (stage === 5) setStage(0);
                 setRunning(!running);
               }}
             >
@@ -168,7 +192,7 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
             <a href={VENUE_PAGE_PATH}>{COPY.venue.relogin}</a>
           </div>
         )}
-        {view === 'festival' && (demo ? stage === 2 : frame.status === 'playing') && (
+        {view === 'festival' && !picture && (demo ? stage === 2 : frame.status === 'playing') && (
           <CelebrationFrame
             variant="venue"
             items={demo ? samples : frame.items}

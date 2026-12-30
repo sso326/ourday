@@ -18,7 +18,12 @@ const noTap: GardenTapHandler = () => ({ handled: false, walk: true });
 
 describe('C4 GardenLayerRegistration.overlay receives the garden state', () => {
   it('passes the C2 garden state (read only) to the overlay', () => {
-    expectTypeOf<GardenOverlayProps>().toEqualTypeOf<{ readonly gardenState: GardenState }>();
+    expectTypeOf<GardenOverlayProps>().toEqualTypeOf<{
+      readonly gardenState: GardenState;
+      readonly sendHeart?: () => void;
+      readonly heartPulse?: number;
+      readonly portrait?: (demo: boolean) => import('react').ReactNode;
+    }>();
     expectTypeOf<NonNullable<GardenLayerRegistration['overlay']>>().toEqualTypeOf<
       ComponentType<GardenOverlayProps>
     >();

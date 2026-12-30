@@ -218,6 +218,9 @@ export type GardenTapHandler = (tile: Tile) => GardenTapResult;
 
 /** What a garden layer overlay receives: the current C2 garden state, read only. */
 export interface GardenOverlayProps {
+  readonly heartPulse?: number;
+  readonly sendHeart?: () => void;
+  readonly portrait?: (demo: boolean) => import('react').ReactNode;
   readonly gardenState: GardenState;
 }
 

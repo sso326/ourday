@@ -68,6 +68,7 @@ export interface Session {
   readonly room: GardenRoom;
   readonly returning: boolean;
   readonly connection: HubConnection;
+  festival?: boolean;
   state: SessionState;
   role: ChannelRole | null;
   guestId: string | null;
@@ -182,6 +183,7 @@ export class PresenceHub {
       session.role = input.role;
       session.state = 'active';
     }
+    session.festival = input.gardenState?.mode === 'festival';
     const snapshot = this.snapshot(session.room);
     this.send(session, 'sessionReady', {
       self: { role: session.role, guestId: session.guestId },
@@ -261,7 +263,7 @@ export class PresenceHub {
     );
   }
 
-  /** Ephemeral, guest-only speech. No persistence, logging, or venue broadcast. */
+  /** Only the exact festival heart can reach a venue. No free text or persistence. */
   speak(session: Session, text: unknown): void {
     if (session.state !== 'active' || session.role !== 'guest' || !session.guestId) return;
     const presence = this.guests.get(session.guestId);
@@ -275,7 +277,8 @@ export class PresenceHub {
     const packet = this.encode('presenceBubble', { guestId: session.guestId, text: parsed.data });
     if (!packet) return;
     for (const recipient of this.sessions) {
-      if (recipient.state === 'active' && recipient.role === 'guest' && recipient.room === session.room)
+      const venueHeart = recipient.role === 'venue' && recipient.festival && session.room === 'garden' && parsed.data === '💗';
+      if (recipient.state === 'active' && (recipient.role === 'guest' || venueHeart) && recipient.room === session.room)
         this.write(recipient, packet);
     }
   }
@@ -349,6 +352,9 @@ export class PresenceHub {
       }
       const parsed = payloadSchemas[type].safeParse(payload);
       if (!parsed.success) return err('INVALID_MESSAGE', `invalid ${type} payload`);
+      if (type === 'gardenStateChanged' && 'mode' in parsed.data) {
+        for (const session of this.sessions) session.festival = parsed.data.mode === 'festival';
+      }
       return ok({ sent: this.broadcast(type, parsed.data, null) });
     } catch {
       return internalError('publish');

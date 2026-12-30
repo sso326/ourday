@@ -63,6 +63,26 @@ describe('PresenceHub', () => {
     return { connection, session };
   }
 
+  it('only relays the garden heart to the venue during the festival', () => {
+    const venue = new FakeConnection();
+    hub.activate(hub.open(venue), {role:'venue',profile:null,gardenState:null});
+    const guest=join('a');
+    const outside=join('b','memory-walk');
+    const change=(mode:'normal'|'festival')=>hub.publish('gardenStateChanged',{
+      mode,modeChangedAt:clock.now().toISOString(),undoableUntil:null,photoUploadsOpen:true});
+    const say=(text:string)=>{clock.advance(3100);hub.speak(guest.session,text)};
+    say('💗');
+    change('festival');
+    say('💗 비공개');
+    hub.speak(outside.session,'💗');
+    expect(venue.types()).not.toContain('presenceBubble');
+    say('💗');
+    hub.speak(guest.session,'💗');
+    change('normal');
+    say('💗');
+    expect(venue.frames.filter(x=>x.type==='presenceBubble').map(x=>x.payload.text)).toEqual(['💗']);
+  });
+
   it('isolates movement, snapshots and bubbles by room but counts guests globally', () => {
     const garden = join('garden');
     const a = join('a', 'memory-walk');

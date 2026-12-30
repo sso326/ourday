@@ -274,6 +274,7 @@ export async function createGardenViewport(
 type LayerSheetState = 'loading' | 'loaded' | 'failed';
 
 class GardenScene {
+  private gathering: Position | null = null;
   private readonly others = new Map<string, Actor>();
   /** The own avatar; null on the venue screen. */
   private readonly self: Actor | null;
@@ -809,6 +810,8 @@ class GardenScene {
   private createCanvas(): LayerCanvas {
     const world = this.phaser;
     let previousStep = { x: 0, y: 0 };
+    let entrance = -1;
+    let dancing = false;
     const drawn = (object: Phaser.GameObjects.GameObject): LayerDrawing => ({
       destroy: () => object.destroy(),
     });
@@ -818,15 +821,26 @@ class GardenScene {
       image: (key, frame, x, y, depth) => {
         const sprite = world.add.image(x, y, key, frame).setOrigin(0).setDepth(depth);
         if (key.startsWith('layer-CHR-011-')) {
+          if (this.variant === 'venue' && frame) this.gathering = { x: x + 48, y: y + 56 };
+          dancing = frame !== 0;
+          if (frame === 1 && entrance < 0 && !this.reduceMotion?.matches) {
+            entrance = 0;
+            previousStep = {x:0, y:84};
+          }
           // Slide between the authored steps. A still portrait never starts a tween.
           const dx = [0, 0, -5, -10, -5, 5, 10, 5, -4, 4][frame] ?? 0;
-          const dy = [0, 0, -2, 0, -2, -2, 0, -2, -3, -3][frame] ?? 0;
+          const dy = entrance >= 0 && entrance < 5 && frame
+            ? [67,50,33,16,0][entrance++]!
+            : [0, 0, -2, 0, -2, -2, 0, -2, -3, -3][frame] ?? 0;
           if (frame && (dx || dy || previousStep.x || previousStep.y)) {
             sprite.setPosition(x + previousStep.x, y + previousStep.y);
-            world.tweens.add({ targets: sprite, x: x + dx, y: y + dy, duration: 290, ease: 'Sine.easeInOut' });
+            world.tweens.add({ targets: sprite, x: x + dx, y: y + dy, duration: previousStep.y > 10 ? 285 : 290, ease: 'Sine.easeInOut' });
           }
           previousStep = {x:dx, y:dy};
-          return { destroy: () => { world.tweens.killTweensOf(sprite); sprite.destroy(); } };
+          return { destroy: () => { world.tweens.killTweensOf(sprite); sprite.destroy();
+            this.gathering = null;
+            dancing=false;
+            queueMicrotask(() => { if(!dancing){entrance=-1;previousStep={x:0,y:0}} }); } };
         }
         if (this.variant === 'guest' && key === 'layer-INT-007' && frame < FLOWER_STYLES.length) {
           this.breezyFlowers.set(sprite, frame);
@@ -951,8 +965,22 @@ class GardenScene {
       this.updateAvatarAnchor(time);
     }
     this.updateDecor(time, reduced);
+    let seat = 0;
     for (const actor of this.others.values()) {
       const { x, y } = actor.container;
+      actor.namePlate.setVisible(!this.gathering);
+      if (this.gathering) {
+        const i = seat++;
+        const column = Math.floor(i / 2) % 5;
+        const row = Math.floor(i / 10);
+        const tx = this.gathering.x + (i % 2 ? 1 : -1) * (62 + column * 30);
+        const ty = this.gathering.y - 18 + row * 33 - column * 6;
+        const amount = reduced ? 1 : Math.min(1, delta * 0.004 + 1 / Math.max(1, Math.hypot(tx-x,ty-y)));
+        actor.container.setPosition(x+(tx-x)*amount, y+(ty-y)*amount).setDepth(ty);
+        if (amount === 1) actor.facing = 'front';
+        this.updatePose(actor,actor.container.x-x,actor.container.y-y,time,reduced);
+        continue;
+      }
       this.walkRemote(actor, delta);
       this.updatePose(actor, actor.container.x - x, actor.container.y - y, time, reduced);
     }

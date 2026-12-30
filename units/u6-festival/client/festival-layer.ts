@@ -125,6 +125,7 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
       reducedMotion: !explicitMotion && options.reducedMotion(),
       watchedStart,
     });
+    if (plan.kind === 'scene' && !options.retainFinalArt) host.focusTile(PLUM_TRUNK_TILE);
     if (plan.kind === 'full') drawSprite('bloom', PLUM_TRUNK_TILE, full);
     if (plan.kind === 'scene') {
       drawSprite('bloom', PLUM_TRUNK_TILE, bud);
