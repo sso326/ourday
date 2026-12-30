@@ -46,6 +46,7 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
 
     return (
       <div className="u6-overlay" data-testid="festival-overlay">
+        {view.welcome && !reduced && <div className="u6-ceremony-light" aria-hidden="true" />}
         <p className="u6-chip" data-testid="festival-chip">
           ✿ 결혼식 축제
         </p>

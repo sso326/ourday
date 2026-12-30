@@ -100,7 +100,10 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
     view = { ...view, ...next };
     for (const listener of [...listeners]) listener();
   };
+  let cancelDance: (() => void) | undefined;
   const stopBloom = () => {
+    cancelDance?.();
+    cancelDance = undefined;
     for (const cancel of bloomTimers) cancel();
     bloomTimers = [];
   };
@@ -129,8 +132,29 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
         timers.schedule(() => drawSprite('bloom', PLUM_TRUNK_TILE, full), plan.stepMs * 2),
       ];
     }
-    drawSprite('bride', BRIDE_TILE, art.bride);
-    drawSprite('groom', GROOM_TILE, art.groom);
+    const danceTile = { x: PLUM_TRUNK_TILE.x, y: BRIDE_TILE.y };
+    const pose = (frame: number) =>
+      host?.showLargeSprite?.('dance', danceTile, 'CHR-011', frame, { width: 96, height: 56 });
+    if (
+      approved(art.bride) &&
+      approved(art.groom) &&
+      options.assetUrl('CHR-011') &&
+      pose(view.active ? 1 : 0)
+    ) {
+      if (view.active && !options.reducedMotion()) {
+        const steps = [2, 3, 4, 1, 5, 6, 7, 1, 8, 1, 9, 1];
+        let beat = 0;
+        const step = () => {
+          if (!host || !view.active) return;
+          pose(steps[beat++ % steps.length]!);
+          cancelDance = timers.schedule(step, 320);
+        };
+        cancelDance = timers.schedule(step, plan.kind === 'scene' ? plan.stepMs * 2 + 180 : 320);
+      }
+    } else {
+      drawSprite('bride', BRIDE_TILE, art.bride);
+      drawSprite('groom', GROOM_TILE, art.groom);
+    }
     drawPathPetals();
   }
 

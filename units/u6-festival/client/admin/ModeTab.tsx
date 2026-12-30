@@ -33,6 +33,7 @@ import {
   type ModeAction,
   type ModeTabNotice,
 } from '../../domain/mode-tab-state';
+import { isPreview } from '../rehearsal';
 import { COPY } from '../copy';
 import { browserTimers, type FestivalTimers } from '../timers';
 import {
@@ -325,6 +326,19 @@ export function createModeTab(options: { timers?: FestivalTimers } = {}) {
 
         <div className="admin-card u6-mode-card" aria-label="결혼식 진행 단계">
           <h3 className="admin-card-title">결혼식 진행 단계</h3>
+          {isPreview(window.location.hostname) && (
+            <div className="u6-rehearse-link">
+              <a
+                className="u6-mode-venue-link"
+                href="/admin/venue?rehearsal=1"
+                target="_blank"
+                rel="noopener"
+              >
+                리허설 열기
+              </a>
+              <span>새 창에서만 재생돼요. 정원 기록과 실제 모드는 그대로예요.</span>
+            </div>
+          )}
           <ol className="u6-mode-timeline">
             {[
               ['식 전', '하객 입장 · 꽃과 사진으로 정원 꾸미기'],

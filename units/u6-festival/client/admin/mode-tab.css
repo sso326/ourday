@@ -132,3 +132,12 @@
 .u6-mode-timeline li span {
   font-size: 0.86rem;
 }
+.u6-rehearse-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #425945;
+}

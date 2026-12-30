@@ -5,8 +5,10 @@
  * to show during the Festival, only the garden shows (BR1.8). It keeps what it shows when
  * the connection drops.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { GardenOverlayProps } from '@contracts/guest-app-slots';
+import { isRehearsal } from '../rehearsal';
+import { PetalsOverlay } from '../PetalsOverlay';
 import type { AssetUrl } from '../asset-url';
 import { CelebrationFrame } from '../CelebrationFrame';
 import { COPY } from '../copy';
@@ -28,17 +30,102 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
   const { venue, layer, art, assetUrl } = deps;
   const frames = venue.frames;
 
+  const demo = typeof window !== 'undefined' && isRehearsal(window.location);
+  const stages = ['식 전', '개화와 춤', '축하 액자', '감사 인사', '추억 정원'];
+  const samples = [
+    {
+      kind: 'message' as const,
+      messageId: 'demo1',
+      nickname: '하객 예시',
+      text: '진용아, 소정아! 오늘처럼 서로를 보며 오래오래 웃길 바라.',
+    },
+    {
+      kind: 'message' as const,
+      messageId: 'demo2',
+      nickname: '하객 예시',
+      text: '두 사람의 봄을 함께 맞이할 수 있어서 참 행복해요.',
+    },
+  ];
   return function VenueOverlay({ gardenState }: GardenOverlayProps) {
+    const [stage, setStage] = useState(0);
+    const [running, setRunning] = useState(false);
+    const [sample, setSample] = useState(0);
     useEffect(() => {
-      venue.setGardenState(gardenState);
-      layer.setGardenState(gardenState);
-    }, [gardenState]);
-    const { view } = useSyncExternalStore(venue.subscribe, venue.getState);
+      if (!demo) {
+        venue.setGardenState(gardenState);
+        layer.setGardenState(gardenState);
+        return;
+      }
+      layer.setGardenState({
+        ...gardenState,
+        mode: stage === 4 ? 'memory' : stage === 1 || stage === 2 ? 'festival' : 'normal',
+        festivalEndedAt: stage >= 3 ? '2027-02-27T05:00:00.000Z' : null,
+      });
+    }, [gardenState, stage]);
+    useEffect(() => {
+      if (!demo || !running) return;
+      if (stage === 4) {
+        setRunning(false);
+        return;
+      }
+      const timer = setTimeout(() => setStage(stage + 1), [2500, 6200, 8500, 5200][stage]);
+      return () => clearTimeout(timer);
+    }, [stage, running]);
+    useEffect(() => {
+      if (!demo || stage !== 2) return;
+      setSample(0);
+      const timer = setInterval(() => setSample((i) => (i + 1) % samples.length), 4200);
+      return () => clearInterval(timer);
+    }, [stage]);
+    const live = useSyncExternalStore(venue.subscribe, venue.getState);
     const frame = useSyncExternalStore(frames.subscribe, frames.getState);
+    const view = demo ? (stage === 0 ? 'before' : stage < 3 ? 'festival' : 'thanks') : live.view;
+    const petals = art.fallingPetals && assetUrl(art.fallingPetals.asset, art.fallingPetals.file);
+    const memory = demo ? stage === 4 : gardenState.mode === 'memory';
     if (view === null) return null;
 
     return (
-      <div className="u6-venue" data-testid="venue-overlay" data-view={view}>
+      <div className="u6-venue" data-testid="venue-overlay" data-view={view} data-demo={demo}>
+        {view === 'festival' && <div className="u6-ceremony-light" aria-hidden="true" />}
+        {view === 'festival' && !deps.reducedMotion() && petals && art.fallingPetals && (
+          <PetalsOverlay url={petals} sheet={art.fallingPetals} />
+        )}
+        {demo && (
+          <nav className="u6-rehearsal" aria-label="리허설 장면">
+            <strong>리허설</strong>
+            {stages.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={stage === i}
+                onClick={() => {
+                  setRunning(false);
+                  setStage(i);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                if (stage === 4) setStage(0);
+                setRunning(!running);
+              }}
+            >
+              {running ? '자동 진행 끄기' : '자동 재생'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRunning(false);
+                setStage(0);
+              }}
+            >
+              처음으로
+            </button>
+          </nav>
+        )}
         {(view === 'before' || view === 'festival' || view === 'thanks') && (
           <header className="u6-venue-heading">
             <span>OUR DAY · {gardenState.weddingInfo.weddingDate.replaceAll('-', '.')}</span>
@@ -53,7 +140,13 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
             <small>두 사람의 새로운 시작을 함께 기다려요</small>
           </div>
         )}
-        {view === 'thanks' && (
+        {view === 'thanks' && demo && memory && (
+          <div className="u6-venue-card u6-venue-stage">
+            <p>함께 가꾼 정원이 남아 있어요</p>
+            <small>꽃과 사진, 축하 메시지를 다시 만나보세요</small>
+          </div>
+        )}
+        {view === 'thanks' && !(demo && memory) && (
           <div className="u6-venue-card u6-venue-stage">
             <p data-testid="venue-thanks">{COPY.venue.thanks}</p>
             <small>여러분의 마음으로 완성된 우리의 날</small>
@@ -65,11 +158,11 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
             <a href={VENUE_PAGE_PATH}>{COPY.venue.relogin}</a>
           </div>
         )}
-        {view === 'festival' && frame.status === 'playing' && (
+        {view === 'festival' && (demo ? stage === 2 : frame.status === 'playing') && (
           <CelebrationFrame
             variant="venue"
-            items={frame.items}
-            index={frame.index}
+            items={demo ? samples : frame.items}
+            index={demo ? sample : frame.index}
             paused={false}
             motion={deps.reducedMotion() ? 'none' : 'turn'}
             messageBackground={
