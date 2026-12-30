@@ -48,6 +48,7 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
   ];
   return function VenueOverlay({ gardenState }: GardenOverlayProps) {
     const [stage, setStage] = useState(0);
+    const [replay, setReplay] = useState(0);
     const [running, setRunning] = useState(false);
     const [sample, setSample] = useState(0);
     useEffect(() => {
@@ -56,12 +57,18 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
         layer.setGardenState(gardenState);
         return;
       }
-      layer.setGardenState({
-        ...gardenState,
-        mode: stage === 4 ? 'memory' : stage === 1 || stage === 2 ? 'festival' : 'normal',
-        festivalEndedAt: stage >= 3 ? '2027-02-27T05:00:00.000Z' : null,
-      });
-    }, [gardenState, stage]);
+      // Both scenes use Festival mode. A fresh entrance must restart the tree and dance.
+      if (stage === 1)
+        layer.setGardenState({ ...gardenState, mode: 'normal', festivalEndedAt: null });
+      layer.setGardenState(
+        {
+          ...gardenState,
+          mode: stage === 4 ? 'memory' : stage === 1 || stage === 2 ? 'festival' : 'normal',
+          festivalEndedAt: stage >= 3 ? '2027-02-27T05:00:00.000Z' : null,
+        },
+        stage === 1 || stage === 2,
+      );
+    }, [gardenState, stage, replay]);
     useEffect(() => {
       if (!demo || !running) return;
       if (stage === 4) {
@@ -86,7 +93,9 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
 
     return (
       <div className="u6-venue" data-testid="venue-overlay" data-view={view} data-demo={demo}>
-        {view === 'festival' && <div className="u6-ceremony-light" aria-hidden="true" />}
+        {view === 'festival' && (
+          <div key={replay} className="u6-ceremony-light" aria-hidden="true" />
+        )}
         {view === 'festival' && !deps.reducedMotion() && petals && art.fallingPetals && (
           <PetalsOverlay url={petals} sheet={art.fallingPetals} />
         )}
@@ -100,6 +109,7 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
                 aria-pressed={stage === i}
                 onClick={() => {
                   setRunning(false);
+                  if (i === 1) setReplay((n) => n + 1);
                   setStage(i);
                 }}
               >

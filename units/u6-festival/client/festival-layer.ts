@@ -65,7 +65,7 @@ export interface FestivalLayerView {
 export interface FestivalLayer {
   getView(): FestivalLayerView;
   subscribe(listener: () => void): () => void;
-  setGardenState(state: GardenState): void;
+  setGardenState(state: GardenState, playMotion?: boolean): void;
   closeWelcome(): void;
   attach(host: GardenLayerHost): GardenTapHandler;
   detach(): void;
@@ -93,6 +93,7 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
   let host: GardenLayerHost | null = null;
   let lastMode: GardenState['mode'] | null = null;
   let finalArt = false;
+  let explicitMotion = false;
   let cancelWelcome: (() => void) | null = null;
   let bloomTimers: Array<() => void> = [];
 
@@ -121,7 +122,7 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
     const [bud, half, full] = art.bloomStages;
     const plan = bloomPlan({
       stagesApproved: [approved(bud), approved(half), approved(full)],
-      reducedMotion: options.reducedMotion(),
+      reducedMotion: !explicitMotion && options.reducedMotion(),
       watchedStart,
     });
     if (plan.kind === 'full') drawSprite('bloom', PLUM_TRUNK_TILE, full);
@@ -135,26 +136,37 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
     const danceTile = { x: PLUM_TRUNK_TILE.x, y: BRIDE_TILE.y };
     const pose = (frame: number) =>
       host?.showLargeSprite?.('dance', danceTile, 'CHR-011', frame, { width: 96, height: 56 });
-    if (
-      approved(art.bride) &&
-      approved(art.groom) &&
-      options.assetUrl('CHR-011') &&
-      pose(view.active ? 1 : 0)
-    ) {
-      if (view.active && !options.reducedMotion()) {
-        const steps = [2, 3, 4, 1, 5, 6, 7, 1, 8, 1, 9, 1];
-        let beat = 0;
-        const step = () => {
-          if (!host || !view.active) return;
-          pose(steps[beat++ % steps.length]!);
+    function revealCouple() {
+      if (
+        approved(art.bride) &&
+        approved(art.groom) &&
+        options.assetUrl('CHR-011') &&
+        pose(view.active ? 1 : 0)
+      ) {
+        if (view.active && (explicitMotion || !options.reducedMotion())) {
+          const steps = [2, 3, 4, 1, 5, 6, 7, 1, 8, 1, 9, 1];
+          let beat = 0;
+          const step = () => {
+            if (!host || !view.active) return;
+            pose(steps[beat++ % steps.length]!);
+            cancelDance = timers.schedule(step, 320);
+          };
           cancelDance = timers.schedule(step, 320);
-        };
-        cancelDance = timers.schedule(step, plan.kind === 'scene' ? plan.stepMs * 2 + 180 : 320);
+        }
+      } else {
+        drawSprite('bride', BRIDE_TILE, art.bride);
+        drawSprite('groom', GROOM_TILE, art.groom);
       }
-    } else {
-      drawSprite('bride', BRIDE_TILE, art.bride);
-      drawSprite('groom', GROOM_TILE, art.groom);
     }
+    if (
+      plan.kind === 'scene' &&
+      options.assetUrl('CHR-011') &&
+      approved(art.bride) &&
+      approved(art.groom)
+    ) {
+      host.remove('dance');
+      bloomTimers.push(timers.schedule(revealCouple, plan.stepMs * 2 + 350));
+    } else revealCouple();
     drawPathPetals();
   }
 
@@ -207,7 +219,8 @@ export function createFestivalLayer(options: FestivalLayerOptions): FestivalLaye
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    setGardenState(state) {
+    setGardenState(state, playMotion = false) {
+      explicitMotion = playMotion;
       const festival = festivalVisible(state.mode);
       const keep = Boolean(
         options.retainFinalArt && !festival && (state.festivalEndedAt || state.mode === 'memory'),

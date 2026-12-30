@@ -808,6 +808,7 @@ class GardenScene {
   /** The Phaser side of every layer host (layer-host.ts). */
   private createCanvas(): LayerCanvas {
     const world = this.phaser;
+    let previousStep = { x: 0, y: 0 };
     const drawn = (object: Phaser.GameObjects.GameObject): LayerDrawing => ({
       destroy: () => object.destroy(),
     });
@@ -816,6 +817,17 @@ class GardenScene {
       hasFrame: (key, frame) => world.textures.get(key).has(String(frame)),
       image: (key, frame, x, y, depth) => {
         const sprite = world.add.image(x, y, key, frame).setOrigin(0).setDepth(depth);
+        if (key.startsWith('layer-CHR-011-')) {
+          // Slide between the authored steps. A still portrait never starts a tween.
+          const dx = [0, 0, -5, -10, -5, 5, 10, 5, -4, 4][frame] ?? 0;
+          const dy = [0, 0, -2, 0, -2, -2, 0, -2, -3, -3][frame] ?? 0;
+          if (frame && (dx || dy || previousStep.x || previousStep.y)) {
+            sprite.setPosition(x + previousStep.x, y + previousStep.y);
+            world.tweens.add({ targets: sprite, x: x + dx, y: y + dy, duration: 290, ease: 'Sine.easeInOut' });
+          }
+          previousStep = {x:dx, y:dy};
+          return { destroy: () => { world.tweens.killTweensOf(sprite); sprite.destroy(); } };
+        }
         if (this.variant === 'guest' && key === 'layer-INT-007' && frame < FLOWER_STYLES.length) {
           this.breezyFlowers.set(sprite, frame);
           return { destroy: () => { this.breezyFlowers.delete(sprite); sprite.destroy(); } };

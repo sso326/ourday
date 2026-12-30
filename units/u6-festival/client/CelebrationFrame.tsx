@@ -75,18 +75,15 @@ export function CelebrationFrame(props: CelebrationFrameProps) {
     >
       <div
         key={`${item.kind}-${item.kind === 'message' ? item.messageId : item.photoId}-${props.index}`}
+        data-kind={item.kind}
         className={`u6-frame-card${props.motion === 'turn' ? ' u6-frame-turn' : ''}`}
         aria-live="off"
       >
         {item.kind === 'message' ? (
-          <div
-            className="u6-frame-message"
-            style={
-              props.messageBackground
-                ? { backgroundImage: `url("${props.messageBackground}")` }
-                : undefined
-            }
-          >
+          <div className="u6-frame-message">
+            <span aria-hidden="true" className="u6-letter-flower">
+              ✿
+            </span>
             <p className="u6-frame-text" data-testid="frame-message">
               {item.text}
             </p>
