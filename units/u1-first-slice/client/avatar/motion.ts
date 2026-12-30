@@ -20,10 +20,10 @@ export function walkingPose(facing: Facing, distance: number, reduced: boolean) 
 }
 
 /** An anchored two-person dance: inward-facing joined hands, side steps and
- * a small turn. Reduced motion keeps a still joined-hands portrait. */
+ * a small turn. Reduced motion uses slow poses without translation. */
 const COUPLE_DANCE = [1, 2, 3, 4, 1, 5, 6, 7, 1, 8, 1, 9, 1] as const;
 export function coupleDanceFrame(near: boolean, elapsed: number, reduced = false): number {
   if (!near) return 0;
-  if (reduced) return 1;
+  if (reduced) return [1, 3, 1, 6, 8, 9][Math.floor(Math.max(0, elapsed) / 720) % 6]!;
   return COUPLE_DANCE[Math.floor(Math.max(0, elapsed) / 300) % COUPLE_DANCE.length]!;
 }

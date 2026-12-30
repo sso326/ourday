@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { WISH_CAMERA_SETTLE_MS, WISH_DURATION_MS, wishFrame } from '../../client/garden/wish-celebration';
+import { WISH_CAMERA_SETTLE_MS, WISH_DURATION_MS, fountainDrops, wishFrame } from '../../client/garden/wish-celebration';
 
 describe('fountain wish celebration', () => {
+  it('animates water continuously and keeps reduced feedback local', () => {
+    expect(fountainDrops(0,false)[0]?.y).not.toBe(fountainDrops(800,false)[0]?.y);
+    expect(fountainDrops(0,true)[0]?.y).toBe(fountainDrops(800,true)[0]?.y);
+    expect(fountainDrops(0,true)[0]?.alpha).not.toBe(fountainDrops(800,true)[0]?.alpha);
+    expect(wishFrame(.2,true).hearts[0]!.alpha).toBeLessThan(wishFrame(.5,true).hearts[0]!.alpha);
+    expect(wishFrame(1,true).hearts[0]!.alpha).toBe(0);
+  });
+
   it('waits for the camera, builds a visible celebration, then fades completely', () => {
     expect(WISH_DURATION_MS).toBe(3500);
     const settling = wishFrame(WISH_CAMERA_SETTLE_MS / WISH_DURATION_MS);

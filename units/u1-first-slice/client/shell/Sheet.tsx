@@ -69,7 +69,6 @@ export function Sheet({ title, onClose, children, testId = 'sheet', headerAction
         onKeyDown={onKeyDown}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="od-sheet-handle" aria-hidden="true" />
         <div className="od-sheet-header">
           <h2 id={titleId} className="od-sheet-title">
             {title}
@@ -77,11 +76,13 @@ export function Sheet({ title, onClose, children, testId = 'sheet', headerAction
           {headerAction}
           <button
             type="button"
-            className="od-link-button"
+            className="od-sheet-close" aria-label={COPY.closeSheet}
             data-testid={`${testId}-close`}
             onClick={onClose}
           >
-            {COPY.closeSheet}
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
         {children}

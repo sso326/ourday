@@ -159,7 +159,8 @@ export function registerU4GuestPieces(
           : { icon: FLOWER_ASSET, iconFrame: { index: FLOWER_FRAME.daisy, size: 32 } }),
         opensSheet: BROWSE_SHEET_ID,
         rooms: ['garden'],
-        visibleWhen: () => true,
+        // The promenade mailbox opens the same list while travel is available.
+        visibleWhen: state => state.mode === 'memory',
         onPress: () => {
           store.cancelChoosing();
           openSheet(BROWSE_SHEET_ID);

@@ -13,11 +13,14 @@ const NORMAL = { mode: 'normal' } as Parameters<
 const MEMORY = { ...NORMAL, mode: 'memory' } as typeof NORMAL;
 
 describe('C4 pieces registered by U4', () => {
-  it('registers adjacent planting and browsing dock buttons, the plant sheet and flower card, one garden layer and one subscription', () => {
+  it('reserves the browse shortcut for memory mode, the plant sheet and flower card, one garden layer and one subscription', () => {
     const slots = createFakeSlots();
     expect(registerU4GuestPieces(slots, { api: createFakeFlowersApi().api }).ok).toBe(true);
     expect(slots.dockButtons.map((b) => b.id)).toEqual(['flowers', 'flower-browse']);
     expect(slots.dockButtons[1]).toMatchObject({ label: '꽃 구경', order: 41, opensSheet: 'flower-browse', rooms: ['garden'] });
+    expect(slots.dockButtons[1]?.visibleWhen(NORMAL)).toBe(false);
+    expect(slots.dockButtons[1]?.visibleWhen({...NORMAL,mode:'festival'})).toBe(false);
+    expect(slots.dockButtons[1]?.visibleWhen(MEMORY)).toBe(true);
     expect(slots.sheets.map((s) => s.id).sort()).toEqual([
       'flower-browse',
       'flower-card',

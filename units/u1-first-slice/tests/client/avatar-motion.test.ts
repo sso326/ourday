@@ -36,8 +36,8 @@ describe('continuous wedding dance', () => {
     expect(coupleDanceFrame(true, 0)).toBe(1);
     expect(coupleDanceFrame(false, 120000)).toBe(0);
   });
-  it('keeps a still, joined-hands portrait in reduced motion', () => {
-    expect([0, 300, 1200, 30000].map(t => coupleDanceFrame(true, t, true))).toEqual([1,1,1,1]);
+  it('cycles slower poses without freezing in reduced motion', () => {
+    expect([0, 300, 720, 2160].map(t => coupleDanceFrame(true, t, true))).toEqual([1,1,3,6]);
     expect(coupleDanceFrame(false, 30000, true)).toBe(0);
   });
 });

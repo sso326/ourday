@@ -28,7 +28,7 @@ import type { AvatarConfig } from '@contracts/guest-identity';
 import { tileCenter, tileOf, type Tile, type GardenMap } from '../../domain/garden-map';
 import { roomMap, roomPortal, otherRoom, ROOM_LABELS, MEMORY_GALLERY_POINT, MEMORY_LETTERS_POINT, GARDEN_FOUNTAIN_POINT, MEMORY_PHOTO_POINT, type GardenRoom } from '@contracts/garden-rooms';
 import { GardenAmbience } from './garden-ambience';
-import { WISH_DURATION_MS, WISH_WATER_Y, wishFrame } from './wish-celebration';
+import { WISH_DURATION_MS, WISH_WATER_Y, fountainDrops, wishFrame } from './wish-celebration';
 import { gardenMoodAt, type GardenMood } from './garden-atmosphere';
 import { findPath } from '../../domain/pathfinding';
 import { composeAvatar, FRAME_HEIGHT, FRAME_WIDTH, loadImage, SHEET_COLUMNS, SHEET_ROWS } from '../avatar/compose';
@@ -298,6 +298,8 @@ class GardenScene {
   private readonly ambience: GardenAmbience | null;
   private readonly breezyFlowers = new Map<Phaser.GameObjects.Image, number>();
   private lastBreeze = -Infinity;
+  private fountainWater?: Phaser.GameObjects.Graphics;
+  private waterTick = -Infinity;
   private wishEffect: Phaser.GameObjects.Graphics | null = null;
   private wishTween: Phaser.Tweens.Tween | null = null;
   private wishCameraFocused = false;
@@ -540,7 +542,10 @@ class GardenScene {
       this.plate(entry.x, entry.y - 65, ROOM_LABELS.garden, 'sign').setDepth(LAYER_LABEL_DEPTH);
       if (this.hasTexture('gate')) this.phaser.add.image(x, y + 12, 'gate').setOrigin(0.5, 1).setDepth(y + 12);
       const fountain = GARDEN_FOUNTAIN_POINT;
-      if (this.hasTexture('fountain')) this.phaser.add.image(fountain.x, fountain.y - 8, 'fountain').setOrigin(0.5, 1).setDepth(fountain.y - 8);
+      if (this.hasTexture('fountain')) {
+        this.phaser.add.image(fountain.x, fountain.y - 8, 'fountain').setOrigin(0.5, 1).setDepth(fountain.y - 8);
+        this.fountainWater = this.phaser.add.graphics().setPosition(fountain.x,fountain.y - 68).setDepth(fountain.y - 7);
+      }
       this.plate(fountain.x, fountain.y - 72, '소원 분수', 'sign').setDepth(LAYER_LABEL_DEPTH);
     }
     const signY = y - (this.room === 'garden' ? 84 : 80);
@@ -593,7 +598,7 @@ class GardenScene {
     this.wishEffect = effect;
     const reduced = prefersReducedMotion();
     const draw = (progress: number) => {
-      const frame = wishFrame(progress);
+      const frame = wishFrame(progress, reduced);
       effect.clear();
       // Soft rose-gold ripples on the water, with a bright inner reflection.
       for (const { width, alpha } of frame.ripples) {
@@ -625,11 +630,10 @@ class GardenScene {
         effect.fillStyle(0xffe7d0, alpha).fillRect(x - 3 * u, y - 2 * u, u, u);
       }
     };
-    // A still celebratory frame for visitors who prefer reduced motion.
-    draw(reduced ? .50 : 0);
+    draw(0);
     this.wishTween = this.phaser.tweens.addCounter({
       from: 0, to: 1, duration: WISH_DURATION_MS,
-      onUpdate: (tween) => { if (!reduced) draw(tween.getValue() ?? 0); },
+      onUpdate: (tween) => { draw(tween.getValue() ?? 0); },
       onComplete: () => {
         this.wishTween = null;
         this.clearWish();
@@ -1021,6 +1025,20 @@ class GardenScene {
   }
 
   private updateDecor(time: number, reduced: boolean): void {
+    const water = this.fountainWater;
+    if (water && !document.hidden && time - this.waterTick >= 65) {
+      this.waterTick = time;
+      water.clear();
+      for (const drop of fountainDrops(time, reduced)) {
+        water.fillStyle(0x7dbbc3, drop.alpha).fillRect(drop.x-1, drop.y, 3, 4);
+        water.fillStyle(0xe6ffff, drop.alpha).fillRect(drop.x, drop.y, 2, 3);
+      }
+      for (const side of [-1,1]) {
+        const t = (time / 1120 + (side > 0 ? .4 : 0)) % 1;
+        water.lineStyle(1, 0xf2ffff, Math.sin(t*Math.PI)*.95)
+          .strokeEllipse(20*side, 38, reduced ? 10 : 5 + 12*t, 4);
+      }
+    }
     if (time - this.lastDecor < 70) return;
     this.lastDecor = time;
     if (this.portalGlow) {
@@ -1040,6 +1058,11 @@ class GardenScene {
       if (near && !this.coupleNear) this.danceStarted = time;
       this.coupleNear = near;
       const frame = coupleDanceFrame(near, time - this.danceStarted, reduced);
+      const center = tileCenter(this.map.plumTrunk);
+      const angle = (time - this.danceStarted) * Math.PI / 1200;
+      const sway = near && !reduced ? Math.sin(angle) : 0;
+      this.coupleDance.setPosition(center.x + Math.round(sway * 10),
+        center.y + TILE_SIZE / 2 - 3 - Math.round(3 * Math.abs(sway)));
       if (String(this.coupleDance.frame.name) !== String(frame)) this.coupleDance.setFrame(frame);
     }
   }

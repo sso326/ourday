@@ -719,33 +719,18 @@
 }
 .u6-hearts span {
   position: absolute;
-  bottom: 16%;
-  color: #db7587;
-  font: bold clamp(24px, 4vw, 68px) serif;
-  text-shadow:
-    0 2px #fff7ee,
-    0 0 12px #fff9;
-  animation: u6-rise 2s ease-out both;
+  bottom: 34%;
+  width: clamp(15px, 1.65vw, 26px);
+  color: #f0a4ac;
+  animation: u6-rise 3s ease-out both;
 }
-.u6-hearts span:nth-child(even) {
-  color: #ffe6d5;
-}
+.u6-hearts span:nth-child(even) { color: #f6b7b5; }
+.u6-hearts svg { display: block; width: 100%; }
 @keyframes u6-rise {
-  0% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  15%,
-  70% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(12px, -32vh);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-12px, -66vh) scale(0.7);
-  }
+  0% {opacity:0; transform:translate(-50%,0) scale(.7)}
+  20%,65% {opacity:.94}
+  50% {transform:translate(calc(-50% + 6px),-18vh)}
+  100% {opacity:0;transform:translate(-50%,-37vh) scale(.82)}
 }
 .u6-finale i {
   position: absolute;

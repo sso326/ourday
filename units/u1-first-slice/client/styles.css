@@ -1483,28 +1483,6 @@ body {
 .od-souvenir-actions {
   width: 100%;
 }
-.od-souvenir-poses {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.od-souvenir-poses .od-pill-button {
-  min-height: 44px;
-  width: 100%;
-  padding: 6px 10px;
-  background: var(--od-paper);
-  color: var(--od-forest-deep);
-  border: 1px solid var(--od-forest-deep);
-}
-.od-souvenir-poses .od-pill-button:hover {
-  background: var(--od-garden-green, #dfe9d2);
-}
-.od-souvenir-poses .od-pill-button[aria-pressed='true'] {
-  background: var(--od-forest-deep);
-  color: var(--od-paper);
-  border-color: var(--od-forest-deep);
-}
 .od-souvenir-actions p {
   margin: 0 0 10px;
   font-size: 14px;
@@ -1703,16 +1681,67 @@ body {
   color: var(--od-muted);
   border-color: var(--od-border);
 }
+/* A single ivory surface with a pressed blossom beside the title. */
 .od-sheet {
-  background: var(--od-garden-paper);
-  border: 2px solid var(--od-garden-edge);
-  border-radius: 8px;
+  background: #fffaf0;
+  border: 1px solid #dfd3ba;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -4px 28px #283c3021;
 }
 .od-sheet-header {
-  background: var(--od-garden-green);
-  border: 1px solid var(--od-garden-edge);
-  border-radius: 5px;
-  padding-inline: 10px;
+  position: sticky;
+  top: -1px;
+  z-index: 4;
+  background: #fffaf0;
+  min-height: 54px;
+  margin: 0 0 14px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #e7dcc7;
+}
+.od-sheet-header .od-sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 700 clamp(17px, 4.5vw, 20px)/1.35 'Apple SD Gothic Neo', var(--od-font);
+  letter-spacing: -.035em;
+  word-break: keep-all;
+}
+.od-sheet-header .od-sheet-title::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin: 0 8px 0 7px;
+  border-radius: 50%;
+  background: #d19c49;
+  box-shadow: 0 -6px #e8a9ad, 6px -2px #edb8b7, 4px 5px #d78b96,
+    -4px 5px #e8a9ad, -6px -2px #edb8b7;
+}
+.od-sheet-header .od-link-button {
+  padding-inline: 3px;
+  font-size: 13px;
+  color: #576b59;
+}
+.od-sheet-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #365745;
+  background: radial-gradient(circle closest-side,#edf0e5 79%,#d8dfd0 80% 83%, transparent 85%);
+  cursor: pointer;
+}
+.od-sheet-close:active { background: #e0e9d9; }
+.od-sheet-close:focus-visible { outline: 2px solid #42634c; }
+@media (min-width:720px), (orientation:landscape) {
+  .od-sheet { border-radius: 20px; box-shadow: 0 14px 54px #24342136; }
+}
+@media (max-height:500px) {
+  .od-sheet-header { min-height:44px; padding:0; margin-bottom:8px; }
 }
 .od-sheet .od-primary-button,
 .od-sheet .od-secondary-button {

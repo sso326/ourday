@@ -94,7 +94,7 @@ export function createVenueOverlay(deps: VenueOverlayDeps) {
     const [demoPulse, beat] = useState(0);
     useEffect(() => {
       if (!demo || stage < 1 || stage > 2) return;
-      const timer = setInterval(() => beat((n) => n + 2), 1300);
+      const timer = setInterval(() => beat((n) => n + 1), 1900);
       return () => clearInterval(timer);
     }, [stage]);
     useEffect(() => {

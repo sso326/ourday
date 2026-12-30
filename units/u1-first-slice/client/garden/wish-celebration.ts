@@ -18,9 +18,28 @@ const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
 const opacity = (age: number) => smooth(age / .20) * smooth((1 - age) / .32);
 
-export function wishFrame(progress: number) {
+/** The jets start at the upper bowl and land in the lower pool. */
+export function fountainDrops(time: number, reduced: boolean) {
+  return Array.from({length: 12}, (_,i) => {
+    const side = i % 2 ? 1 : -1;
+    const phase = (time / (reduced ? 2000 : 950) + Math.floor(i/2)/6 + (side > 0 ? .12 : 0)) % 1;
+    const t = reduced ? (Math.floor(i/2)+.5)/6 : phase;
+    return { x: side * Math.round(10 + 11*t), y: Math.round(19 - 18*t + 36*t*t),
+      alpha: .55 + .42 * Math.sin(phase*Math.PI) ** 2 };
+  });
+}
+
+export function wishFrame(progress: number, reduced = false) {
   // The first 300 ms are reserved for the camera to settle at the fountain.
   const p = clamp((clamp(progress) * WISH_DURATION_MS - WISH_CAMERA_SETTLE_MS) / (WISH_DURATION_MS - WISH_CAMERA_SETTLE_MS));
+  if (reduced) {
+    const alpha = opacity(p);
+    return {
+      ripples: [{width: 38+8*p,alpha:alpha*.72}],
+      hearts: [{x:0,y:-28-Math.round(5*p),size:2,alpha}],
+      sparks: [-1,1].map(side=>({x:side*16,y:-26,size:1,alpha:alpha*(.55+.45*Math.sin(p*Math.PI*2)**2)})),
+    };
+  }
   return {
     ripples: [0, .15].flatMap(delay => {
       const age = (p - delay) / .70;
