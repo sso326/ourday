@@ -36,7 +36,7 @@ import { createVenueLink, type VenueLink } from './venue-link';
 export interface U6ServerModuleOptions {
   readonly guests: Pick<GuestIdentityApi, 'getGuestFromRequest'>;
   readonly gardenState: GardenStateReader & Pick<GardenStateWriter, 'changeMode'>;
-  readonly channel: Pick<GardenChannelApi, 'registerChannelAuthorizer'>;
+  readonly channel: Pick<GardenChannelApi, 'registerChannelAuthorizer' | 'publish'>;
   readonly adminAccess: AdminAccessApi;
   readonly records: Pick<GardenRecordsReader, 'listVisibleFlowers'>;
   readonly photos: Pick<PhotosReader, 'listApprovedPhotos'>;
@@ -114,6 +114,7 @@ export async function createU6ServerModule(
     async registerRoutes(app) {
       await registerFestivalRoutes(app, { guests: options.guests, frames, logger });
       await registerFestivalAdminRoutes(app, {
+        channel: options.channel,
         adminAccess: options.adminAccess,
         gardenState: options.gardenState,
         frames,

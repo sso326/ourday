@@ -32,6 +32,7 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
   return function FestivalOverlay({
     gardenState,
     sendHeart,
+    finale,
     heartPulse,
     portrait,
   }: GardenOverlayProps) {
@@ -52,7 +53,7 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
     }, [gardenState.modeChangedAt]);
     const view = useSyncExternalStore(layer.subscribe, layer.getView);
     const frame = useSyncExternalStore(store.subscribe, store.getState);
-    if (!view.active) return null;
+    if (!view.active && !finale) return null;
     const reduced = deps.reducedMotion();
     const petalsUrl = urlOf(art.fallingPetals);
     const photoFrames = art.photoFrames
@@ -64,7 +65,7 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
         {view.welcome && !reduced && <div className="u6-ceremony-light" aria-hidden="true" />}
         <Hearts pulse={heartPulse ?? 0} />
         <div className="u6-chip" data-testid="festival-chip">
-          <span>✿ 결혼식 축제</span>
+          <span>{finale ? '행진 엔딩' : '✿ 결혼식 축제'}</span>
           <button
             type="button"
             disabled={busy || !sendHeart}
@@ -73,15 +74,15 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
               wait(true);
             }}
           >
-            ♥ 하트 보내기
+            {finale ? '♥ 두 사람에게 하트 보내기' : '♥ 하트 보내기'}
           </button>
-          {portrait && (
+          {!finale && portrait && (
             <button type="button" onClick={() => show(true)}>
               단체사진
             </button>
           )}
         </div>
-        {picture && (
+        {!finale && picture && (
           <div className="u6-picture" role="dialog" aria-label="단체사진">
             {portrait?.(false)}
             <button type="button" onClick={() => show(false)}>
@@ -92,19 +93,19 @@ export function createFestivalOverlay(deps: FestivalOverlayDeps) {
         {!reduced && art.fallingPetals && petalsUrl && (
           <PetalsOverlay url={petalsUrl} sheet={art.fallingPetals} />
         )}
-        {view.welcome && (
+        {!finale && view.welcome && (
           <WelcomeToast
             background={urlOf(art.welcome)}
             weddingDate={gardenState.weddingInfo.weddingDate}
             onClose={layer.closeWelcome}
           />
         )}
-        {!view.welcome && frame.status === 'playing' && folded && (
+        {!finale && !view.welcome && frame.status === 'playing' && folded && (
           <button className="u6-frame-reopen" type="button" onClick={() => setFolded(false)}>
             축하 액자 펼치기
           </button>
         )}
-        {!view.welcome && frame.status === 'playing' && !folded && (
+        {!finale && !view.welcome && frame.status === 'playing' && !folded && (
           <div className="u6-guest-frame-wrap">
             <button
               className="u6-frame-fold"

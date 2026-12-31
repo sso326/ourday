@@ -153,6 +153,12 @@ export function GardenScreen({
   const [attempt, setAttempt] = useState(0);
   const [viewFailed, setViewFailed] = useState(false);
   const readyCount = useRef(0);
+  const [finaleEnd,setFinaleEnd]=useState(0);
+  useEffect(()=>{
+    if(!finaleEnd)return;
+    const timer=setTimeout(()=>setFinaleEnd(0),Math.max(0,finaleEnd-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[finaleEnd]);
   const [heartPulse, pulse] = useState(0);
   const roster = useRef<RemoteGuests | null>(null);
   const [bubbleConnected, setBubbleConnected] = useState(false);
@@ -370,6 +376,7 @@ export function GardenScreen({
       }
       if (event.type === 'ready') {
         // Catch-up after (re)connecting: redraw others from the snapshot (C3, U2 BR7.4).
+        setFinaleEnd(0);
         remote.reset(event.snapshot, event.seq);
         view.showGuests(rehearsal ? rehearsalAvatars.map((avatar,i)=>({
             guestId:'sample-'+i,nickname:'하객 '+(i+1),avatar,seq:0,
@@ -385,7 +392,9 @@ export function GardenScreen({
       if (event.type !== 'message') return;
       const m = event.message;
       if (rehearsal && m.type.startsWith('presence')) return;
-      if (m.type === 'presenceJoined') {
+      if(m.type==='weddingFinale' && !rehearsal){
+        setFinaleEnd(Date.now()+m.payload.remainingMs);
+      } else if (m.type === 'presenceJoined') {
         const change = remote.joined(m.payload, m.seq);
         if (change.type === 'joined') view.addGuest(change.guest);
       } else if (m.type === 'presenceAvatarChanged') {
@@ -405,6 +414,7 @@ export function GardenScreen({
         if (m.payload.text === '💗') pulse(n => n + 1);
         if (!venue) view.showBubble?.(m.payload.guestId, m.payload.text);
       } else if (m.type === 'gardenStateChanged') {
+        if(m.payload.mode !== 'normal')setFinaleEnd(0);
         onGardenState((current) =>
           current
             ? {
@@ -807,7 +817,7 @@ export function GardenScreen({
           const Overlay = layer.overlay;
           return Overlay ? (
             <PieceBoundary key={layer.id} name={`garden layer ${layer.id} overlay`}>
-              <Overlay gardenState={overlayState} heartPulse={heartPulse}
+              <Overlay gardenState={overlayState} heartPulse={heartPulse} finale={finaleEnd>0 && overlayState.mode==='normal' && !!overlayState.festivalEndedAt}
                 {...(bubbleConnected && self ? { sendHeart: () => sendBubble.current('💗') } : {})}
                 portrait={(demo) => <GroupPortrait boot={boot} demo={demo} venue={venue}
                   avatars={[...(self ? [self.avatar] : []), ...(roster.current?.list() ?? []).map(g => g.avatar)]} />}

@@ -13,6 +13,7 @@
  * BR4.5), without a change to U3.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { FINALE_MS, type GardenChannelApi } from '@contracts/garden-realtime';
 import { ok } from '@contracts/common';
 import { ADMIN_API_PREFIX, type AdminAccessApi } from '@contracts/admin-access';
 import type { GardenStateReader } from '@contracts/garden-state';
@@ -47,6 +48,7 @@ export interface FestivalStatus {
 }
 
 export interface FestivalAdminRoutesDeps {
+  readonly channel: Pick<GardenChannelApi, 'publish'>;
   readonly adminAccess: AdminAccessApi;
   readonly gardenState: GardenStateReader;
   readonly frames: FrameService;
@@ -86,6 +88,23 @@ export async function registerFestivalAdminRoutes(
 
   await app.register(async (scope) => {
     setU6ErrorHandler(scope, deps.logger);
+
+    scope.post(
+      ADMIN_API_PREFIX + '/festival/finale',
+      { bodyLimit: U6_JSON_BODY_LIMIT },
+      async (request, reply) => {
+        if ((await adminOf(request, reply, true)) === null) return reply;
+        const state = await deps.gardenState.getGardenState();
+        if (!state.ok) return sendError(reply, state.error);
+        if (state.value.mode !== 'normal' || !state.value.festivalEndedAt)
+          return sendError(reply, {
+            code: 'MODE_TRANSITION_NOT_ALLOWED',
+            message: 'End the festival first',
+            retryable: false,
+          });
+        return sendResult(reply, deps.channel.publish('weddingFinale', { remainingMs: FINALE_MS }));
+      },
+    );
 
     scope.get(VENUE_FRAME_PATH, async (request, reply) => {
       if ((await adminOf(request, reply, false)) === null) return reply;

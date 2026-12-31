@@ -6,6 +6,7 @@ import {
   call,
   errorCodeOf,
   festivalOn,
+  changeMode,
   festivalStatus,
   heartbeat,
   registerGuest,
@@ -36,6 +37,19 @@ interface StatusBody {
 }
 
 describe('U6 routes', () => {
+  it('only allows the admin finale after a completed festival, leaving the end date intact', async () => {
+    const cue = () => call(server, 'POST', '/admin/api/festival/finale', { cookie });
+    expect((await cue()).status).toBe(409);
+    await festivalOn(server, cookie);
+    expect((await cue()).status).toBe(409);
+    server.clock.advance(61000);
+    await changeMode(server, cookie, 'normal');
+    const ended = valueOf<StatusBody>(await festivalStatus(server, cookie)).festivalEndedAt;
+    expect(ended).toBeTruthy();
+    expect((await cue()).status).toBe(200);
+    expect((await cue()).status).toBe(409);
+    expect(valueOf<StatusBody>(await festivalStatus(server, cookie)).festivalEndedAt).toBe(ended);
+  });
   it('status answers readiness, venue link, festivalEndedAt, wedding date and server time', async () => {
     const status = valueOf<StatusBody>(await festivalStatus(server, cookie));
     expect(status).toEqual({

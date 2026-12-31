@@ -83,6 +83,21 @@ describe('PresenceHub', () => {
     expect(venue.frames.filter(x=>x.type==='presenceBubble').map(x=>x.payload.text)).toEqual(['💗']);
   });
 
+  it('ends the heart relay automatically and refuses overlapping finales',()=>{
+    const venue=new FakeConnection();
+    hub.activate(hub.open(venue),{role:'venue',profile:null,gardenState:null});
+    const a=join('a'), walk=join('walk','memory-walk');
+    const start=()=>hub.publish('weddingFinale',{remainingMs:20000});
+    expect(start().ok).toBe(true);
+    expect(start().ok).toBe(false);
+    expect(walk.connection.types()).not.toContain('weddingFinale');
+    hub.speak(a.session,'💗');
+    clock.advance(20000);
+    hub.speak(a.session,'💗');
+    expect(venue.types().filter(t=>t==='presenceBubble')).toHaveLength(1);
+    expect(start().ok).toBe(true);
+  });
+
   it('isolates movement, snapshots and bubbles by room but counts guests globally', () => {
     const garden = join('garden');
     const a = join('a', 'memory-walk');

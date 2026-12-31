@@ -28,10 +28,11 @@ const AVATAR = {
 };
 
 describe('C3 message shapes', () => {
-  it('defines exactly the thirteen channel message types', () => {
+  it('defines exactly the fourteen channel message types', () => {
     expect([...GARDEN_MESSAGE_TYPES].sort()).toEqual(
       [
         'flowerPlanted',
+        'weddingFinale',
         'gardenStateChanged',
         'messageHidden',
         'messageShown',
@@ -83,6 +84,7 @@ describe('C3 message shapes', () => {
       messageUpdated: { messageId: 'm1', flowerId: 'f1', text: '축하해요' },
       messageHidden: { messageId: 'm1', flowerId: 'f1' },
       messageShown: { messageId: 'm1', flowerId: 'f1', text: '축하해요' },
+      weddingFinale:{remainingMs:20000},
       gardenStateChanged: {
         mode: 'festival',
         photoUploadsOpen: true,

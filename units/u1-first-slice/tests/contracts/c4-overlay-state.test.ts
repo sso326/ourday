@@ -21,7 +21,7 @@ describe('C4 GardenLayerRegistration.overlay receives the garden state', () => {
     expectTypeOf<GardenOverlayProps>().toEqualTypeOf<{
       readonly gardenState: GardenState;
       readonly sendHeart?: () => void;
-      readonly heartPulse?: number;
+      readonly finale?: boolean; readonly heartPulse?: number;
       readonly portrait?: (demo: boolean) => import('react').ReactNode;
     }>();
     expectTypeOf<NonNullable<GardenLayerRegistration['overlay']>>().toEqualTypeOf<

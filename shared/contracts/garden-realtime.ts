@@ -59,6 +59,7 @@ export const SESSION_CLOSED_REASONS = [
 export type SessionClosedReason = (typeof SESSION_CLOSED_REASONS)[number];
 
 export const BUBBLE_DURATION_MS = 6_000;
+export const FINALE_MS = 20_000;
 export const BUBBLE_COOLDOWN_MS = 3_000;
 export const BUBBLE_MAX_LENGTH = 40;
 export const bubbleTextSchema = z
@@ -110,6 +111,7 @@ export const payloadSchemas = {
   messageHidden: z.object({ messageId: z.string(), flowerId: z.string() }),
   messageShown: z.object({ messageId: z.string(), flowerId: z.string(), text: z.string() }),
   /** Wedding info is not carried here. */
+  weddingFinale: z.object({ remainingMs: z.number().int().positive().max(FINALE_MS) }),
   gardenStateChanged: z.object({
     mode: modeSchema,
     photoUploadsOpen: z.boolean(),
@@ -124,7 +126,7 @@ export const payloadSchemas = {
 export type GardenMessageType = keyof typeof payloadSchemas;
 export type GardenPayload<T extends GardenMessageType> = z.infer<(typeof payloadSchemas)[T]>;
 
-/** The ten message types of the garden channel. */
+/** The message types of the garden channel. */
 export const GARDEN_MESSAGE_TYPES = Object.keys(payloadSchemas) as GardenMessageType[];
 /** Types the server sends (every type except presenceMove). */
 export type ServerMessageType = Exclude<GardenMessageType, 'presenceMove' | 'presenceSpeak'>;
@@ -168,6 +170,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   envelopeFor('messageUpdated'),
   envelopeFor('messageHidden'),
   envelopeFor('messageShown'),
+  envelopeFor('weddingFinale'),
   envelopeFor('gardenStateChanged'),
   envelopeFor('sessionClosed'),
 ]);
@@ -234,6 +237,7 @@ export const PUBLISHABLE_MESSAGE_TYPES = [
   'messageUpdated',
   'messageHidden',
   'messageShown',
+  'weddingFinale',
   'gardenStateChanged',
 ] as const satisfies readonly ServerMessageType[];
 export type PublishableMessageType = (typeof PUBLISHABLE_MESSAGE_TYPES)[number];

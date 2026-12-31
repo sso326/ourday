@@ -15,6 +15,7 @@
  * No pixel pictures (C5 BR5.5).
  */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { FINALE_MS } from '@contracts/garden-realtime';
 import type { AdminTabProps } from '@contracts/admin-console-slots';
 import type { Result } from '@contracts/common';
 import {
@@ -100,6 +101,16 @@ export function createModeTab(options: { timers?: FestivalTimers } = {}) {
     const [loadFailed, setLoadFailed] = useState(false);
     const [view, dispatch] = useReducer(modeTabReducer, IDLE);
     const [undoNotice, setUndoNotice] = useState<string | null>(null);
+    const [cue, setCue] = useState<'idle' | 'sending' | 'playing' | 'failed'>('idle');
+    useEffect(() => {
+      if (cue === 'playing') return timers.schedule(() => setCue('idle'), FINALE_MS);
+      return undefined;
+    }, [cue]);
+    async function playFinale() {
+      setCue('sending');
+      const result = await api.request('POST', '/festival/finale');
+      if (mounted.current) setCue(result.ok ? 'playing' : 'failed');
+    }
     const [undoing, setUndoing] = useState(false);
     const [, setTick] = useState(0);
     const viewRef = useRef(view);
@@ -255,7 +266,7 @@ export function createModeTab(options: { timers?: FestivalTimers } = {}) {
 
     const { summary, status } = data;
     const serverNow = timers.now() + data.offsetMs;
-    const busy = view.phase !== 'idle';
+    const busy = view.phase !== 'idle' || cue === 'sending' || cue === 'playing';
     const active: ModeAction | null =
       view.phase === 'idle' ? null : (view as { action: ModeAction }).action;
     const notice = view.phase === 'idle' ? noticeText(view.notice, view.noticeFor) : null;
@@ -364,6 +375,33 @@ export function createModeTab(options: { timers?: FestivalTimers } = {}) {
           </ol>
         </div>
 
+        {summary.mode === 'normal' && status.festivalEndedAt && (
+          <section className="admin-card u6-mode-card">
+            <h3 className="admin-card-title">행진 엔딩</h3>
+            <p>
+              행진이 끝나면 눌러 주세요. 20초 동안 웨딩정원에서 하트를 보내고 큰 화면에서 함께 볼 수
+              있어요.
+            </p>
+            {!status.venue.connected && (
+              <p className="admin-warning">큰 화면 연결을 확인해 주세요.</p>
+            )}
+            <button
+              className="admin-button admin-button-primary"
+              type="button"
+              disabled={busy || undoing || !status.venue.connected}
+              onClick={playFinale}
+            >
+              {cue === 'playing'
+                ? '행진 엔딩 재생 중'
+                : cue === 'sending'
+                  ? '시작하는 중…'
+                  : '행진 엔딩 시작'}
+            </button>
+            {cue === 'failed' && (
+              <p role="alert">이미 재생 중이거나 시작할 수 없어요. 정원 상태를 확인해 주세요.</p>
+            )}
+          </section>
+        )}
         {summary.mode === 'memory' && (
           <p className="admin-notice" data-testid="memory-note">
             {COPY.admin.memoryNote}

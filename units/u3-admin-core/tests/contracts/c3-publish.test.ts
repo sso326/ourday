@@ -33,10 +33,11 @@ describe('C3 GardenChannelApi.publish', () => {
     await server.close();
   });
 
-  it('lists exactly the five publishable types', () => {
+  it('lists exactly the six publishable types', () => {
     expect([...PUBLISHABLE_MESSAGE_TYPES].sort()).toEqual(
       [
         'flowerPlanted',
+        'weddingFinale',
         'gardenStateChanged',
         'messageHidden',
         'messageShown',

@@ -724,13 +724,29 @@
   color: #f0a4ac;
   animation: u6-rise 3s ease-out both;
 }
-.u6-hearts span:nth-child(even) { color: #f6b7b5; }
-.u6-hearts svg { display: block; width: 100%; }
+.u6-hearts span:nth-child(even) {
+  color: #f6b7b5;
+}
+.u6-hearts svg {
+  display: block;
+  width: 100%;
+}
 @keyframes u6-rise {
-  0% {opacity:0; transform:translate(-50%,0) scale(.7)}
-  20%,65% {opacity:.94}
-  50% {transform:translate(calc(-50% + 6px),-18vh)}
-  100% {opacity:0;transform:translate(-50%,-37vh) scale(.82)}
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.7);
+  }
+  20%,
+  65% {
+    opacity: 0.94;
+  }
+  50% {
+    transform: translate(calc(-50% + 6px), -18vh);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -37vh) scale(0.82);
+  }
 }
 .u6-finale i {
   position: absolute;
@@ -868,5 +884,14 @@
   30%,
   75% {
     opacity: 1;
+  }
+}
+
+.u6-exit-petals .u6-finale i {
+  animation-iteration-count: infinite;
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  .u6-rehearsal strong {
+    display: none;
   }
 }

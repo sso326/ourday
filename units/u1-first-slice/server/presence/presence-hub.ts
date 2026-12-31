@@ -101,6 +101,8 @@ export interface ActivateInput {
 }
 
 export class PresenceHub {
+  // Transient cue, bounded by server time even if a client sleeps or disconnects.
+  private finaleUntil = 0;
   private readonly sessions = new Set<Session>();
   private readonly guests = new Map<string, GuestPresence>();
   private seq = 0;
@@ -190,6 +192,9 @@ export class PresenceHub {
       snapshot,
       gardenState: input.gardenState,
     });
+    const remainingMs = Math.ceil(this.finaleUntil - this.deps.clock.monotonicMs());
+    if (remainingMs > 0 && session.room === 'garden' && input.gardenState?.mode === 'normal')
+      this.send(session, 'weddingFinale', {remainingMs});
   }
 
   private placeGuest(session: Session, profile: GuestProfile): void {
@@ -277,7 +282,7 @@ export class PresenceHub {
     const packet = this.encode('presenceBubble', { guestId: session.guestId, text: parsed.data });
     if (!packet) return;
     for (const recipient of this.sessions) {
-      const venueHeart = recipient.role === 'venue' && recipient.festival && session.room === 'garden' && parsed.data === '💗';
+      const venueHeart = recipient.role === 'venue' && (recipient.festival || now < this.finaleUntil) && session.room === 'garden' && parsed.data === '💗';
       if (recipient.state === 'active' && (recipient.role === 'guest' || venueHeart) && recipient.room === session.room)
         this.write(recipient, packet);
     }
@@ -352,7 +357,14 @@ export class PresenceHub {
       }
       const parsed = payloadSchemas[type].safeParse(payload);
       if (!parsed.success) return err('INVALID_MESSAGE', `invalid ${type} payload`);
+      if (type === 'weddingFinale' && 'remainingMs' in parsed.data) {
+        const now = this.deps.clock.monotonicMs();
+        if (now < this.finaleUntil) return err('MODE_TRANSITION_NOT_ALLOWED','Finale already playing');
+        this.finaleUntil = now + parsed.data.remainingMs;
+        return ok({sent:this.broadcast(type,parsed.data,null,'garden')});
+      }
       if (type === 'gardenStateChanged' && 'mode' in parsed.data) {
+        if(parsed.data.mode !== 'normal') this.finaleUntil=0;
         for (const session of this.sessions) session.festival = parsed.data.mode === 'festival';
       }
       return ok({ sent: this.broadcast(type, parsed.data, null) });
